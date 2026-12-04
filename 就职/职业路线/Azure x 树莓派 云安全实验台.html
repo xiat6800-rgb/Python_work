@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azure × 树莓派 — L4 云安全实验台</title>
+<style>
+  :root{
+    --bg:#0a0f0c;
+    --bg2:#0f1613;
+    --card:#121a16;
+    --card2:#16211b;
+    --line:#26332c;
+    --pcb:#2ea043;         /* PCB 阻焊绿 */
+    --pcb-bright:#3ddc84;
+    --az:#4aa3ff;          /* Azure 蓝 */
+    --az-dim:#1f4e79;
+    --txt:#e3ede7;
+    --txt2:#8fa79a;
+    --warn:#e8a33d;
+    --danger:#e5534b;
+    --mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--txt);
+    font-family:"Segoe UI","Hiragino Sans","Yu Gothic UI","Microsoft YaHei",system-ui,sans-serif;
+    font-size:15px;line-height:1.75;
+    background-image:
+      linear-gradient(rgba(46,160,67,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(46,160,67,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+  }
+  a{color:var(--az);text-decoration:none;border-bottom:1px dotted var(--az-dim)}
+  a:hover{color:var(--pcb-bright);border-bottom-color:var(--pcb)}
+  code{font-family:var(--mono);font-size:.86em;background:#0b120e;border:1px solid var(--line);
+       padding:1px 5px;border-radius:4px;color:#a8e6b8;white-space:nowrap;overflow-x:auto}
+  pre{font-family:var(--mono);font-size:12.5px;background:#080d0b;border:1px solid var(--line);
+      border-left:2px solid var(--pcb);border-radius:0 6px 6px 0;padding:12px 14px;overflow-x:auto;
+      line-height:1.65;color:#c8d8ce;margin:10px 0}
+  pre .c{color:#5f7a6a}
+
+  /* ── 顶栏 ── */
+  header{
+    position:sticky;top:0;z-index:50;background:rgba(10,15,12,.93);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  .hwrap{max-width:1080px;margin:0 auto;padding:12px 22px 10px;
+         display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--pcb-bright);
+        text-transform:uppercase;white-space:nowrap}
+  .logo b{color:var(--az)}
+  .bar{flex:1;min-width:140px;height:5px;background:#0b120e;border-radius:3px;overflow:hidden;
+       border:1px solid var(--line)}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pcb),var(--pcb-bright));
+         transition:width .3s}
+  .pct{font-family:var(--mono);font-size:12px;color:var(--txt2);white-space:nowrap}
+  .pct b{color:var(--pcb-bright)}
+
+  main{max-width:1080px;margin:0 auto;padding:26px 22px 90px}
+
+  h1{font-size:clamp(24px,4vw,36px);line-height:1.25;margin:8px 0 6px;letter-spacing:-.01em}
+  h1 em{font-style:normal;color:var(--pcb-bright)}
+  .sub{color:var(--txt2);font-size:14px;margin-bottom:22px}
+  .sub span{color:var(--az)}
+
+  h2{font-size:19px;margin:0 0 4px;letter-spacing:.01em;display:flex;align-items:baseline;gap:10px}
+  h2 .no{font-family:var(--mono);font-size:12px;color:var(--pcb);letter-spacing:.1em}
+  h3{font-size:15px;margin:22px 0 6px;color:var(--pcb-bright);font-weight:600;
+     padding-left:9px;border-left:3px solid var(--pcb)}
+  p{margin:8px 0}
+
+  section{background:var(--card);border:1px solid var(--line);border-radius:10px;
+          padding:20px 22px 16px;margin:0 0 16px;scroll-margin-top:64px}
+  section.az{border-color:#1c3b57;background:linear-gradient(180deg,#0e1620,var(--card))}
+  section.az h3{color:var(--az);border-left-color:var(--az)}
+  .lead{color:var(--txt2);font-size:13.5px;margin:2px 0 14px}
+
+  /* ── 清单 ── */
+  .chk{display:flex;gap:11px;align-items:flex-start;padding:7px 10px;border-radius:6px;
+       cursor:pointer;transition:background .14s;border:1px solid transparent}
+  .chk:hover{background:var(--card2);border-color:var(--line)}
+  .chk input{appearance:none;-webkit-appearance:none;width:17px;height:17px;flex:0 0 17px;
+             margin-top:4px;border:1.5px solid #3d5147;border-radius:4px;background:#0b120e;
+             cursor:pointer;position:relative;transition:.15s}
+  .chk input:checked{background:var(--pcb);border-color:var(--pcb-bright)}
+  .chk input:checked::after{content:"";position:absolute;left:4.5px;top:1.5px;width:5px;height:9px;
+             border:solid #04120a;border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .chk span{font-size:14px;flex:1}
+  .chk input:checked + span{color:#6f8a7b;text-decoration:line-through;text-decoration-color:#3d5147}
+  .tag{font-family:var(--mono);font-size:10.5px;padding:1px 6px;border-radius:3px;
+       letter-spacing:.06em;vertical-align:1px;white-space:nowrap;margin-left:5px}
+  .tag.pi{background:#12331f;color:var(--pcb-bright);border:1px solid #1f5233}
+  .tag.nb{background:#102437;color:var(--az);border:1px solid #1f4e79}
+  .tag.az{background:#1a1527;color:#b9a6ff;border:1px solid #3b3060}
+
+  /* ── 表格 ── */
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0}
+  .tbl th{text-align:left;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+          color:var(--txt2);font-weight:600;padding:7px 10px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:8px 10px;border-bottom:1px solid #1a241f;vertical-align:top}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl td:first-child{font-family:var(--mono);font-size:12.5px;color:var(--pcb-bright);white-space:nowrap}
+  .tbl .money{font-family:var(--mono);color:var(--warn);white-space:nowrap}
+
+  /* ── 提示块 ── */
+  .note{border-radius:0 7px 7px 0;padding:11px 14px;margin:12px 0;font-size:13.5px;
+        border-left:3px solid var(--az);background:#0d1620;color:#c9dced}
+  .note b{color:var(--az)}
+  .warn{border-left-color:var(--warn);background:#1a1509;color:#e8d9bb}
+  .warn b{color:var(--warn)}
+  .danger{border-left-color:var(--danger);background:#1c0f0e;color:#f0c9c6}
+  .danger b{color:var(--danger)}
+  .good{border-left-color:var(--pcb);background:#0c1710;color:#c5e3cf}
+  .good b{color:var(--pcb-bright)}
+
+  /* ── 拓扑图 ── */
+  .topo{background:#080d0b;border:1px solid var(--line);border-radius:9px;padding:6px;margin:14px 0 6px}
+  svg{width:100%;height:auto;display:block}
+  .nd{fill:#101a14;stroke:#2b3d33;stroke-width:1.4;transition:.18s;cursor:help}
+  .nd:hover{fill:#16281d;stroke:var(--pcb-bright)}
+  .nd.azure{fill:#0c1520;stroke:#22405c}
+  .nd.azure:hover{fill:#11202f;stroke:var(--az)}
+  .nd-t{fill:#d8e8de;font-family:"Segoe UI","Hiragino Sans",sans-serif;font-size:12.5px;font-weight:600;pointer-events:none}
+  .nd-s{fill:#7d9a8a;font-family:"Cascadia Mono",Consolas,monospace;font-size:10px;pointer-events:none}
+  .lnk{stroke:#2f4a3a;stroke-width:1.5;fill:none}
+  .lnk.dash{stroke-dasharray:5 5;stroke:#3c5f4a}
+  .lnk.az{stroke:#2a4a6b}
+  .cap{fill:#5f7a6a;font-family:"Cascadia Mono",Consolas,monospace;font-size:9.5px;letter-spacing:.06em}
+
+  /* ── 时间线 ── */
+  .tl{position:relative;margin:16px 0 6px;padding-left:26px}
+  .tl::before{content:"";position:absolute;left:7px;top:5px;bottom:5px;width:2px;
+              background:linear-gradient(180deg,var(--pcb),var(--az-dim),transparent)}
+  .tli{position:relative;margin-bottom:16px}
+  .tli::before{content:"";position:absolute;left:-24px;top:6px;width:9px;height:9px;border-radius:50%;
+               background:var(--bg);border:2px solid var(--pcb)}
+  .tli:nth-child(n+4)::before{border-color:var(--az)}
+  .tli b{font-family:var(--mono);font-size:11.5px;color:var(--pcb-bright);letter-spacing:.07em;
+         display:block;margin-bottom:2px}
+  .tli:nth-child(n+4) b{color:var(--az)}
+  .tli p{margin:0;font-size:13.5px;color:#c2d6c9}
+
+  /* ── 按钮/导航 ── */
+  .nav{display:flex;gap:7px;flex-wrap:wrap;margin:18px 0 20px}
+  .nav a{font-size:12px;font-family:var(--mono);padding:5px 10px;border-radius:5px;
+         border:1px solid var(--line);background:var(--card);color:var(--txt2);border-bottom:1px solid var(--line)}
+  .nav a:hover{color:var(--pcb-bright);border-color:var(--pcb);background:var(--card2)}
+  .btn{font-family:var(--mono);font-size:11.5px;padding:5px 11px;border-radius:5px;cursor:pointer;
+       background:transparent;border:1px solid var(--line);color:var(--txt2);transition:.15s}
+  .btn:hover{border-color:var(--danger);color:var(--danger)}
+  footer{max-width:1080px;margin:0 auto;padding:0 22px 40px;color:#5f7a6a;font-size:12px;
+         font-family:var(--mono);border-top:1px solid var(--line);padding-top:14px}
+  @media(max-width:620px){
+    main{padding:18px 13px 70px}
+    section{padding:16px 14px 12px}
+    .chk{padding:7px 4px}
+    pre{font-size:11.5px}
+    .tbl{font-size:12.5px}
+  }
+  @media print{body{background:#fff;color:#000}.nav,.btn,header{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="logo">AZURE <b>×</b> RASPBERRY PI <span style="color:#3d5147">/</span> L4</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="pct"><b id="pn">0</b> / <span id="pt">0</span></div>
+    <button class="btn" id="reset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <h1>L4 云体系 — <em>Azure 实践台</em></h1>
+  <p class="sub">日本网络安全工程师知识体系 · 第 4 层 ｜ 主攻 <span>Azure</span>（学校课程）· 观测点 <span>树莓派</span> · 控制台 笔记本</p>
+
+  <div class="nav">
+    <a href="#s0">00 分工</a>
+    <a href="#s1">01 环境</a>
+    <a href="#s2">02 身份</a>
+    <a href="#s3">03 数据</a>
+    <a href="#s4">04 IMDS</a>
+    <a href="#s5">05 防守</a>
+    <a href="#s6">06 闭环</a>
+    <a href="#s7">07 成本</a>
+    <a href="#s8">08 时间线</a>
+    <a href="#s9">09 红线</a>
+  </div>
+
+  <!-- 00 -->
+  <section id="s0">
+    <h2><span class="no">00</span> 三个角色的分工（先定，别乱）</h2>
+    <p class="lead">云实验最容易犯的错：在树莓派上装 <code>az</code> CLI。Linux ARM64 上 Azure CLI 安装麻烦、依赖 Python 虚拟环境、还容易被 pip 弄脏系统 Python。</p>
+    <table class="tbl">
+      <tr><th>角色</th><th>机器</th><th>干什么</th><th>不干什么</th></tr>
+      <tr><td>控制台</td><td>笔记本（WSL2）</td><td><code>az</code> CLI、ROADtools、写脚本、看 Portal</td><td>不常驻、不抓包</td></tr>
+      <tr><td>观测点</td><td>树莓派</td><td>cowrie 蜜罐、tcpdump 镜像口、Pi-hole DNS 日志、常驻探测</td><td>不装 az CLI、不做云侧操作</td></tr>
+      <tr><td>靶体</td><td>Azure 订阅</td><td>VM / Storage / Key Vault / Entra ID</td><td>不长期开着烧额度</td></tr>
+    </table>
+    <div class="note good"><b>为什么这样分：</b>和你已有的原则一致——笔记本写代码、树莓派只跑常驻服务。云侧的一切操作留在 WSL2，出问题重装 WSL 就行，不污染 Pi。</div>
+
+    <h3>拓扑（悬停看说明）</h3>
+    <div class="topo">
+      <svg viewBox="0 0 1000 400" role="img" aria-label="Azure 与树莓派实验拓扑">
+        <!-- 连线 -->
+        <path class="lnk dash" d="M250 105 C330 105 340 175 385 185"/>
+        <path class="lnk dash" d="M250 300 C330 300 340 240 385 215"/>
+        <path class="lnk az"   d="M555 200 L650 200"/>
+        <text class="cap" x="565" y="193">TAILSCALE (¥0)</text>
+
+        <!-- 笔记本 -->
+        <g class="nd-wrap">
+          <rect class="nd" x="55" y="70" width="195" height="70" rx="8"/>
+          <text class="nd-t" x="70" y="98">笔记本 / WSL2</text>
+          <text class="nd-s" x="70" y="116">az CLI · ROADtools</text>
+          <text class="nd-s" x="70" y="130">脚本 · Portal</text>
+          <title>控制台。所有 az 命令在这里跑。WSL2 里 pip 装 ROADtools，不打乱 Windows 环境。</title>
+        </g>
+
+        <!-- 树莓派 -->
+        <g class="nd-wrap">
+          <rect class="nd" x="55" y="255" width="195" height="105" rx="8"/>
+          <text class="nd-t" x="70" y="281">树莓派（观测点）</text>
+          <text class="nd-s" x="70" y="299">cowrie :2222</text>
+          <text class="nd-s" x="70" y="314">tcpdump → USB SSD</text>
+          <text class="nd-s" x="70" y="329">Pi-hole DNS log</text>
+          <text class="nd-s" x="70" y="344">systemd 常驻</text>
+          <title>只做观测与常驻。抓镜像口流量、收蜜罐日志、记 DNS。不跑 az CLI，不装 IDE。</title>
+        </g>
+
+        <!-- Tailscale -->
+        <g class="nd-wrap">
+          <rect class="nd" x="375" y="168" width="175" height="64" rx="32"/>
+          <text class="nd-t" x="440" y="196">tailnet</text>
+          <text class="nd-s" x="405" y="213">私网 · 无公网端口</text>
+          <title>树莓派与 Azure VM 加入同一 tailnet，等于模拟「オンプレ ⇄ クラウド」的私网接続，不花一分钱，也不用开 NSG 入站规则。</title>
+        </g>
+
+        <!-- Azure 容器 -->
+        <rect x="650" y="45" width="300" height="315" rx="10" fill="none" stroke="#22405c" stroke-width="1.4" stroke-dasharray="7 6"/>
+        <text class="cap" x="666" y="66" fill="#4aa3ff">AZURE SUBSCRIPTION</text>
+
+        <g class="nd-wrap">
+          <rect class="nd azure" x="672" y="78" width="256" height="52" rx="7"/>
+          <text class="nd-t" x="686" y="101">VM (B1s) + Managed Identity</text>
+          <text class="nd-s" x="686" y="118">IMDS · 169.254.169.254</text>
+          <title>最小规格 Linux VM。挂 Managed Identity 并故意多给一个过宽的角色分配 —— 这就是「权限过大」的可复现样本。</title>
+        </g>
+        <g class="nd-wrap">
+          <rect class="nd azure" x="672" y="144" width="256" height="52" rx="7"/>
+          <text class="nd-t" x="686" y="167">Storage Account</text>
+          <text class="nd-s" x="686" y="184">Blob / SAS token</text>
+          <title>先确认默认禁止匿名访问（2023 年起 Azure 默认关闭公共访问），再显式打开做对比实验，做完立刻关。</title>
+        </g>
+        <g class="nd-wrap">
+          <rect class="nd azure" x="672" y="210" width="256" height="52" rx="7"/>
+          <text class="nd-t" x="686" y="233">Key Vault</text>
+          <text class="nd-s" x="686" y="250">Secret · Private Endpoint</text>
+          <title>存一个假 secret，然后演示「谁能读到它」完全由 RBAC 决定 —— 身份问题就是数据问题。</title>
+        </g>
+        <g class="nd-wrap">
+          <rect class="nd azure" x="672" y="276" width="256" height="52" rx="7"/>
+          <text class="nd-t" x="686" y="299">Entra ID</text>
+          <text class="nd-s" x="686" y="316">服务主体 · RBAC · PIM</text>
+          <title>真正的战场。服务主体 secret、过宽的 role assignment、未启用的 PIM、Conditional Access 的 exclusion。</title>
+        </g>
+      </svg>
+    </div>
+    <p style="font-size:12px;color:#5f7a6a;font-family:var(--mono);margin-top:2px">
+      数据流向：笔记本下发操作 → tailnet → Azure 资源变更 → 日志回流 → 树莓派侧观测到流量与扫描
+    </p>
+  </section>
+
+  <!-- 01 -->
+  <section id="s1">
+    <h2><span class="no">01</span> 环境准备（一次做完，约 2 小时）</h2>
+    <p class="lead">Azure for Students：$100 / 12 个月，学校邮箱注册，<b style="color:var(--pcb-bright)">无需信用卡</b>。对你来说这是零成本入口，先去领。</p>
+    <label class="chk"><input type="checkbox" data-id="p1-1"><span>用<b>学校邮箱</b>注册 Azure for Students，确认额度到账 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p1-2"><span>Portal 里设置<b>成本警报</b>（Budget alert），阈值 ¥500 / ¥1000 各一条 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p1-3"><span>WSL2 里装 <code>az</code> CLI，<code>az login</code> 成功 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p1-4"><span>建一个专用资源组 <code>rg-seclab</code>，所有实验都放里面 —— 结束时<b>整组删除</b> <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p1-5"><span>树莓派上升级 Tailscale，确认 <code>tailscale status</code> 能看到笔记本 <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p1-6"><span>记录基线<b>每月固定成本</b>（应为 ¥0），写进实验笔记 <span class="tag nb">笔记本</span></span></label>
+
+    <pre><span class="c"># WSL2 — Azure CLI 的安装与登录</span>
+curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash
+az login
+az account show --output table
+
+<span class="c"># 专用资源组（结束时一把删，避免残留计费）</span>
+az group create --name rg-seclab --location japaneast
+
+<span class="c"># 成本护栏：预算 + 警报</span>
+az consumption budget create --amount 1500 \
+  --budget-name budget-seclab --category cost \
+  --time-grain monthly --start-date 2026-11-01</pre>
+    <div class="note warn"><b>学校订阅 ≠ 你的订阅。</b>学校发的 Azure for Education 通常是老师给你的资源组，权限只有 Contributor 甚至 Reader，做不了「改 RBAC / 建服务主体」这类实验。<b>必须用自己注册的 Azure for Students 个人订阅</b>才能练身份层。</div>
+  </section>
+
+  <!-- 02 -->
+  <section id="s2" class="az">
+    <h2><span class="no">02</span> 身份层 — Azure 的真正战场</h2>
+    <p class="lead">Azure 现场事故里 80% 出在 Entra ID，不是网络、不是防火墙。学校里教「配 VNet 和 NSG」的部分，恰恰是安全权重最低的部分。</p>
+
+    <h3>2-1 服务主体与 secret 泄露</h3>
+    <label class="chk"><input type="checkbox" data-id="p2-1"><span>创建服务主体，观察 <code>az ad sp create-for-rbac</code> <b>把密码明文打在终端上</b> —— 这就是泄露的起点 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-2"><span>故意给该服务主体 <code>Owner</code> 而非 <code>Reader</code>，记录「过宽授权」的可复现步骤 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-3"><span>用 WSL2 装 ROADtools，<code>roadrecon auth</code> + <code>roadrecon gather</code> 枚举租户 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-4"><span>从枚举结果里找出「谁有 Directory Role」，写成日文报告的<b>影響度</b>段落 <span class="tag nb">笔记本</span></span></label>
+
+    <pre><span class="c"># 服务主体 —— 注意输出里的 password 只显示这一次</span>
+az ad sp create-for-rbac --name sp-seclab \
+  --role Owner --scopes /subscriptions/&lt;SUB_ID&gt;
+
+<span class="c"># 身份枚举（在 venv 里装，不要污染系统 Python）</span>
+python3 -m venv ~/.venv/roadtools &amp;&amp; source ~/.venv/roadtools/bin/activate
+pip install roadrecon
+roadrecon auth --username you@example.com
+roadrecon gather
+roadrecon gui   <span class="c"># 浏览租户关系图</span></pre>
+
+    <h3>2-2 过宽的 RBAC 与控制面权限</h3>
+    <label class="chk"><input type="checkbox" data-id="p2-5"><span>理解作用域四级：管理组 → 订阅 → 资源组 → 资源，逐级写进笔记 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-6"><span>复现「Managed Identity + 过宽角色 = 从 VM 内直接改订阅资源」 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-7"><span>检查自定义角色里有没有 <code>*/write</code> 通配（等价于隐形提权） <span class="tag nb">笔记本</span></span></label>
+
+    <h3>2-3 Conditional Access 与 PIM（日本现场高频考点）</h3>
+    <label class="chk"><input type="checkbox" data-id="p2-8"><span>读懂一条 CA 策略：<b>条件</b>（用户/设备/位置/风险）→ <b>控制</b>（MFA/合规设备）→ <b>排除</b> <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-9"><span>找出「exclusion 过宽」为何是真实事故第一成因，用一段话解释给自己听 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-10"><span>确认 PIM 与「常設 Global Admin」的差别，能说出为什么默认应该是 <b>无常設权限</b> <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p2-11"><span>查一遍租户里有没有 Guest 邀请的历史（学校租户通常一团糟，正好当反例） <span class="tag az">AZURE</span></span></label>
+
+    <div class="note danger"><b>红线：</b>学校租户、公司租户的 Entra ID <b>绝对不要</b>拿 ROADtools 扫。只扫你自己注册的租户。扫描他人租户在日本属不正アクセス禁止法范围，进职历书时这条写错就是永久污点。</div>
+  </section>
+
+  <!-- 03 -->
+  <section id="s3" class="az">
+    <h2><span class="no">03</span> 数据层 — Storage 与 Key Vault</h2>
+    <p class="lead">「S3 公开桶」在 Azure 的对应物是 Storage Account 的匿名访问。注意：Azure 自 2023 年起<b>默认禁止</b> blob 匿名访问，所以现代现场事故更多是 SAS token 泄露，而不是「忘了关开关」。</p>
+    <label class="chk"><input type="checkbox" data-id="p3-1"><span>建 Storage Account，确认 <code>AllowBlobPublicAccess</code> 默认是 <b>false</b> <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p3-2"><span>显式打开匿名访问 → 从不带凭证的客户端能读到 → <b>立刻关掉</b>，记录前后差异 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p3-3"><span>生成一个最长有效期的 SAS token，说明它为何是「隐形后门」（不受 RBAC 约束、无法单独吊销） <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p3-4"><span>Key Vault 存一个假 secret，演示「读不读得到」完全由 RBAC 决定 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p3-5"><span>给 Key Vault 加 Private Endpoint，从外部确认已不可达 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p3-6"><span>用树莓派 <code>curl</code> 打一遍公开的 blob / SAS URL，看 PoC 从<b>外部视角</b>长什么样 <span class="tag pi">树莓派</span></span></label>
+
+    <pre><span class="c"># 观察默认值（关键：现代 Azure 默认不公开）</span>
+az storage account show -n stseclab001 -g rg-seclab \
+  --query "allowBlobPublicAccess"
+
+<span class="c"># 树莓派侧验证（PoC 的外部视角）</span>
+curl -sI "https://stseclab001.blob.core.windows.net/pub/test.txt"
+curl -s  "https://stseclab001.blob.core.windows.net/pub/test.txt?&lt;SAS&gt;"</pre>
+    <div class="note"><b>写报告的差别：</b>SAS 泄露的「修正案」不是「关掉公开访问」，而是<b>缩短有效期 + 使用 user delegation SAS + 迁移到 Managed Identity</b>。这层区别，就是拿分和拿满分之间的差距。</div>
+  </section>
+
+  <!-- 04 -->
+  <section id="s4" class="az">
+    <h2><span class="no">04</span> 计算层 — 从树莓派打 IMDS</h2>
+    <p class="lead">AWS 的「SSRF → IMDSv1 → 窃取临时凭证」（Capital One 2019）在 Azure 上有一道关键差别：<b>Azure IMDS 要求请求头 <code>Metadata: true</code></b>。而多数 SSRF 无法自定义请求头 —— 所以这条链在 Azure 上天然更难成立。这一点能讲清楚，比背 OWASP 列表值钱。</p>
+    <label class="chk"><input type="checkbox" data-id="p4-1"><span>建最小规格 VM（B1s, Linux），挂 Managed Identity <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p4-2"><span>加入同一 tailnet，验证笔记本与 Pi 都能私网访问它 <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p4-3"><span>在 VM 内 curl IMDS，<b>去掉 header</b> 看返回什么（400） <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p4-4"><span>带 header 成功取到 access token，再调 ARM API 列出订阅资源 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p4-5"><span>用树莓派上的靶场（DVWA 等）做一次 SSRF，<b>实测能否加上 header</b> <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p4-6"><span>结论写进笔记：Azure 上这条链成立的必要条件是什么 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p4-7"><span>做一次 <b>Azure Bastion / Just-in-Time</b> 的替代方案对比，说明为何它是防守侧的正确做法 <span class="tag az">AZURE</span></span></label>
+
+    <pre><span class="c"># 在 VM 内部执行 —— 无 header：被拒（这就是 Azure 比 AWS IMDSv1 安全的地方）</span>
+curl -s "http://169.254.169.254/metadata/instance?api-version=2021-02-01"
+<span class="c"># → 400 Bad Request</span>
+
+<span class="c"># 带 header：拿到元数据</span>
+curl -s -H Metadata:true \
+  "http://169.254.169.254/metadata/instance?api-version=2021-02-01" | head -c 300
+
+<span class="c"># 拿 Managed Identity 的 access token（Azure 上等价于「凭证窃取」）</span>
+curl -s -H Metadata:true \
+  "http://169.254.169.254/metadata/identity/oauth2/token?api-version=2018-02-01&amp;resource=https://management.azure.com/"</pre>
+    <div class="note good"><b>和树莓派计划咬合：</b>这在结构上就是你做过的 SSRF —— 从应用侧发一个「服务器能到、攻击者到不了」的请求。区别只在 header 这个约束。同一个心智模型，两层都通用。</div>
+  </section>
+
+  <!-- 05 -->
+  <section id="s5" class="az">
+    <h2><span class="no">05</span> 防守侧 — 日志与检测</h2>
+    <p class="lead">SC-500 的重点就是这一层：Defender for Cloud（CSPM）+ Sentinel（SIEM）。但 Sentinel 按 GB 计费，<b>做实验能烧光 $100</b>，必须设 daily cap。</p>
+    <label class="chk"><input type="checkbox" data-id="p5-1"><span>打开 Defender for Cloud 的<b>免费层</b>（CSPM 基线），看一遍 Secure Score 和错误配置建议 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p5-2"><span>建 Log Analytics workspace，<b>设置 daily cap = 0.1GB</b> 后再启用 <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p5-3"><span>把 Activity Log 和 Entra sign-in log 接到 workspace <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p5-4"><span>用 KQL 查：谁在什么时间做了 role assignment（<code>AzureActivity</code>） <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p5-5"><span>用 KQL 查：来自陌生国家/失败多次的登录（<code>SigninLogs</code>） <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p5-6"><span>把 2-1 里自己创建服务主体的操作，<b>从日志里找回来</b> —— 这是攻防闭环 <span class="tag az">AZURE</span></span></label>
+
+    <pre><span class="c">// 谁动了 RBAC</span>
+AzureActivity
+| where OperationNameValue contains "roleAssignments/write"
+| project TimeGenerated, Caller, OperationNameValue, ResourceGroup
+| sort by TimeGenerated desc
+
+<span class="c">// 登录失败与异常地域</span>
+SigninLogs
+| where ResultType != 0
+| summarize Fail=count() by IPAddress, Location, UserPrincipalName
+| where Fail &gt; 3
+| sort by Fail desc</pre>
+    <div class="note warn"><b>成本红线：</b>Sentinel（$2.46/GB 量级）只在<b>最后一周</b>开一次做截图演示，用完就关。日常查询只用 Log Analytics 的免费保留期，别开长期保留。</div>
+  </section>
+
+  <!-- 06 -->
+  <section id="s6">
+    <h2><span class="no">06</span> 与树莓派的日志闭环（这是你的产出物）</h2>
+    <p class="lead">这一步把 L1（Linux）、L3（Python）、L4（Azure）串成一个东西。<b>面试时能拿出手的就是它。</b></p>
+    <label class="chk"><input type="checkbox" data-id="p6-1"><span>树莓派 cowrie 日志按日轮转，输出统一 JSON 行 <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p6-2"><span>Azure 侧导出一份 Activity Log / SigninLogs CSV（代表云侧事件） <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p6-3"><span>写 Python 脚本：合并两份日志 → 输出「本周被谁打了 + 谁改了权限」日报 <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p6-4"><span>同一脚本用 systemd timer 在 Pi 上每日跑一次，写日志到 <code>journalctl</code> <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p6-5"><span>把日报格式做成<b>日文</b>（日付・検知件数・影響範囲・推奨対応） <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p6-6"><span>整理进 GitHub repo，README 用日文写实验目的与结论 <span class="tag nb">笔记本</span></span></label>
+
+    <pre><span class="c"># 树莓派上常驻（systemd timer 每天 07:00）</span>
+<span class="c"># /etc/systemd/system/seclab-report.timer</span>
+[Unit]
+Description=Daily security report
+[Timer]
+OnCalendar=*-*-* 07:00:00
+Persistent=true
+[Install]
+WantedBy=timers.target
+
+<span class="c"># 启用与查看</span>
+sudo systemctl enable --now seclab-report.timer
+journalctl -u seclab-report -f</pre>
+    <div class="note good"><b>为什么这一步最关键：</b>日本现场的交付物是「報告書」，不是「我会用 Azure」。能把两边日志合成一份日文日报，说明你同时具备 观测（Pi）→ 分析（Python）→ 云侧理解（Azure）→ 交付（日语）四件事。</div>
+  </section>
+
+  <!-- 07 -->
+  <section id="s7">
+    <h2><span class="no">07</span> 成本表（$100 额度怎么花完才不亏）</h2>
+    <table class="tbl">
+      <tr><th>资源</th><th>规格 / 用量</th><th>月成本（约）</th><th>对策</th></tr>
+      <tr><td>VM</td><td>B1s Linux，按需 2h/次</td><td class="money">≈ ¥10 / 次</td><td>用完 <code>deallocate</code>（不是 stop）</td></tr>
+      <tr><td>Storage</td><td>1GB · LRS</td><td class="money">≈ ¥5</td><td>实验后删容器</td></tr>
+      <tr><td>Key Vault</td><td>少量操作</td><td class="money">≈ ¥0</td><td>—</td></tr>
+      <tr><td>Defender for Cloud</td><td>免费层 CSPM</td><td class="money">¥0</td><td>别开付费计划</td></tr>
+      <tr><td>Log Analytics</td><td>daily cap 0.1GB</td><td class="money">≈ ¥40</td><td>必须设 cap</td></tr>
+      <tr><td>Sentinel</td><td>$2.46/GB 量级</td><td class="money">危险</td><td>只在最后一周开</td></tr>
+      <tr><td>Tailscale</td><td>个人免费额度</td><td class="money">¥0</td><td>—</td></tr>
+    </table>
+    <label class="chk"><input type="checkbox" data-id="p7-1"><span>每次实验结束确认资源组内<b>只剩 0 个运行中资源</b> <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p7-2"><span>月末核对实际消费 vs 预算警报，写进笔记 <span class="tag nb">笔记本</span></span></label>
+    <div class="note"><b>价格以官方 Pricing Calculator 为准</b>，上表只用来判断量级。日元按 1USD≈¥150 粗算。</div>
+  </section>
+
+  <!-- 08 -->
+  <section id="s8">
+    <h2><span class="no">08</span> 6 周时间线</h2>
+    <div class="tl">
+      <div class="tli"><b>WEEK 1 — 环境与基线</b><p>领 Azure for Students、成本警报、WSL2 装 az CLI、Pi 升级 Tailscale。目标：花 0 元把管道打通。</p></div>
+      <div class="tli"><b>WEEK 2 — 身份层（上）</b><p>服务主体、过宽 RBAC、ROADtools 枚举自己的租户。产出：一页「过宽授权」可复现步骤。</p></div>
+      <div class="tli"><b>WEEK 3 — 身份层（下）</b><p>Conditional Access 的 exclusion、PIM、Guest。产出：日文「影響度／推奨対応」草稿。</p></div>
+      <div class="tli"><b>WEEK 4 — 数据与 IMDS</b><p>Storage 匿名访问与 SAS、Key Vault + Private Endpoint；VM + Managed Identity，Pi 侧打 SSRF 验证 header 约束。</p></div>
+      <div class="tli"><b>WEEK 5 — 防守与检测</b><p>Defender for Cloud 免费层、Log Analytics（设 cap）、KQL 查 role assignment 与异常登录。把自己 WEEK 2 的操作从日志找回来。</p></div>
+      <div class="tli"><b>WEEK 6 — 闭环与交付</b><p>Pi 上 systemd timer 跑日文日报；GitHub repo 整理；可选开 Sentinel 做一次演示截图。</p></div>
+    </div>
+    <div class="note good"><b>与 SC-500 的对应：</b>WEEK 2–3 覆盖 Entra / RBAC / PIM；WEEK 5 覆盖 Defender / Sentinel / KQL。这三块正是 SC-500 的主要考点，所以实验做完就等于备考做了一半。<b>AZ-500 已于 2026/8/31 退役，考 SC-500。</b></div>
+  </section>
+
+  <!-- 09 -->
+  <section id="s9">
+    <h2><span class="no">09</span> 红线清单</h2>
+    <label class="chk"><input type="checkbox" data-id="p9-1"><span>绝不扫描学校 / 公司 / 他人租户（不正アクセス禁止法） <span class="tag nb">ALL</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p9-2"><span>绝不在运行中 Env 上做「过宽 RBAC」实验，只在 <code>rg-seclab</code> <span class="tag az">AZURE</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p9-3"><span>绝不把真实 secret / 凭证写进 GitHub（用假值 + 说明） <span class="tag nb">笔记本</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p9-4"><span>绝不把树莓派暴露到公网（只走 Tailscale，不开端口转发） <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p9-5"><span>绝不在 Pi 上装 az CLI / IDE / 本地大模型（与既定分工冲突） <span class="tag pi">树莓派</span></span></label>
+    <label class="chk"><input type="checkbox" data-id="p9-6"><span>离开实验前：<code>az group delete -n rg-seclab</code>，确认计费归零 <span class="tag az">AZURE</span></span></label>
+  </section>
+
+  <section>
+    <h2><span class="no">≡</span> 一句话</h2>
+    <p style="font-size:15px;color:#c9dced;margin:6px 0"><b style="color:var(--pcb-bright)">Azure 的安全重心在身份，不在网络；树莓派的价值在观测，不在算力。</b></p>
+    <p style="font-size:13.5px;color:var(--txt2)">把这两句话做实 —— 用 Pi 抓、用 Python 合、用 Azure 打、用日文交 —— L4 就成立了。剩下的 AWS 只是换一套名词，概念映射表看一眼就够。</p>
+  </section>
+
+</main>
+
+<footer>
+  L4 云体系 · Azure 版 ｜ 本地保存进度（localStorage）｜ 与「树莓派网络与安全实验台」配套使用
+</footer>
+
+<script>
+(function(){
+  var KEY = 'azpi.lab.v1';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.chk input'));
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch(e) { saved = {}; }
+
+  boxes.forEach(function(b){
+    if (saved[b.dataset.id]) b.checked = true;
+    b.addEventListener('change', function(){
+      saved[b.dataset.id] = b.checked;
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch(e){}
+      render();
+    });
+  });
+
+  function render(){
+    var done = boxes.filter(function(b){ return b.checked; }).length;
+    var pct  = boxes.length ? Math.round(done / boxes.length * 100) : 0;
+    document.getElementById('bar').style.width = pct + '%';
+    document.getElementById('pn').textContent  = done;
+    document.getElementById('pt').textContent  = boxes.length;
+  }
+  document.getElementById('reset').addEventListener('click', function(){
+    if (!confirm('清除所有勾选进度？')) return;
+    saved = {};
+    try { localStorage.removeItem(KEY); } catch(e){}
+    boxes.forEach(function(b){ b.checked = false; });
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

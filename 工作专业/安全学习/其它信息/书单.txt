@@ -1,0 +1,2 @@
+Python：Python入门到精通、Flask从入门到进阶、Flask Web开发、Python工匠、流畅的Python、健壮的Python、强劲的Python、Effective Python、Python密码学编程、Python渗透测试、Python黑帽子、Python Security
+Linux：树莓派Linux、Linux快速入门与实战、细说Linux基础知识、Linux使用和管理指南、Linux系统编程

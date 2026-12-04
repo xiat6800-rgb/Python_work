@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berlin Coffee House | 咖啡与时光</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Georgia', serif;
+            background: #f9f6f0;
+            color: #4a3c30;
+            line-height: 1.8;
+        }
+
+        /* Hero Section */
+        .hero {
+            height: 100vh;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" fill="%23e8e0d9" opacity="0.5"/></svg>');
+            background-size: cover;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            padding: 40px;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #5d4a3b;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* Section Styles */
+        section { padding: 80px 20px; max-width: 1200px; margin: 0 auto; }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+            font-size: 2rem;
+            color: #5d4a3b;
+        }
+
+        /* Menu Section */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .menu-item {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .menu-item:hover {
+            transform: scale(1.02);
+        }
+
+        .menu-img {
+            height: 200px;
+            background: linear-gradient(45deg, #d9c8b6, #a89a87);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+        }
+
+        .menu-info { padding: 20px; }
+
+        /* Locations Section */
+        .locations {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .location-item {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        /* Contact Form */
+        .contact-form {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+
+        .form-group { margin-bottom: 25px; }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e8e0d9;
+            border-radius: 8px;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            border-color: #5d4a3b;
+            outline: none;
+        }
+
+        button {
+            background: #5d4a3b;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        button:hover { background: #4a3c30; }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 30px;
+            color: #8a7a6b;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.2rem; }
+            section { padding: 50px 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Berlin Coffee House</h1>
+            <p>在这里，咖啡遇见时光，味道因人而异</p>
+            <button onclick="scrollToMenu()" style="margin-top: 30px; background: white; color: #5d4a3b;">浏览我们的菜单</button>
+        </div>
+    </section>
+
+    <!-- Menu Section -->
+    <section id="menu">
+        <h2 class="section-title">我们的精选☕</h2>
+        <div class="menu-grid" id="menuGrid"></div>
+    </section>
+
+    <!-- Locations Section -->
+    <section id="locations">
+        <h2 class="section-title">我们的位置📍</h2>
+        <div class="locations">
+            <div class="location-item">
+                <h3>柏林主店</h3>
+                <p>Friedrichstraße 123<br>10117 Berlin</p>
+                <p><strong>营业时间：</strong>周一至日 8:00-22:00</p>
+            </div>
+            <div class="location-item">
+                <h3>柏林分店</h3>
+                <p>Mitte 456<br>10178 Berlin</p>
+                <p><strong>营业时间：</strong>周二至日 9:00-21:00</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact">
+        <h2 class="section-title">联系我们📧</h2>
+        <div class="contact-form">
+            <form onsubmit="handleSubmit(event)">
+                <div class="form-group">
+                    <input type="text" placeholder="您的姓名" required>
+                </div>
+                <div class="form-group">
+                    <input type="email" placeholder="您的邮箱" required>
+                </div>
+                <div class="form-group">
+                    <textarea rows="5" placeholder="您的留言..." required></textarea>
+                </div>
+                <button type="submit">发送留言</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        © 2024 Berlin Coffee House | 用心烘焙，温情相伴
+    </footer>
+
+    <script>
+        // 菜单数据
+        const menuItems = [
+            { name: '意式浓咖啡', desc: '使用完整萃取的浓郁咖啡豆' },
+            { name: '拿铁', desc: '柔滑奶油，经典相思' },
+            { name: '卡布奇诺', desc: '浓香咖啡 + 甜美奶泡' },
+            { name: '手冲咖啡', desc: '单品咖啡豆现场冲煮' }
+        ];
+
+        // 渲染菜单
+        document.getElementById('menuGrid').innerHTML = menuItems.map(item => 
+            `<div class="menu-item">
+                <div class="menu-img">${item.name[0]}</div>
+                <div class="menu-info">
+                    <h4>${item.name}</h4>
+                    <p>${item.desc}</p>
+                </div>
+            </div>`
+        ).join('');
+
+        // 滚动到菜单
+        function scrollToMenu() {
+            document.getElementById('menu').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 表单提交（演示）
+        function handleSubmit(e) {
+            e.preventDefault();
+            alert('感谢您的留言！我们会尽快回复您。');
+            e.target.reset();
+        }
+
+        // 添加滚动动画
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = 1;
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('section').forEach(section => {
+            section.style.opacity = 0;
+            section.style.transform = 'translateY(-20px)';
+            section.style.transition = 'all 0.6s ease';
+            observer.observe(section);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>带有循环动画的进度条</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* 加载动画容器 */
+        #loader-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease-out;
+        }
+        
+        .logo {
+            font-size: 3.5rem;
+            margin-bottom: 40px;
+            text-align: center;
+            background: linear-gradient(45deg, #ff8a00, #e52e71, #22c1c3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: pulse 2s infinite;
+        }
+        
+        .logo i {
+            margin-right: 15px;
+        }
+        
+        /* 进度条容器 */
+        .progress-container {
+            width: 80%;
+            max-width: 500px;
+            height: 22px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            margin-bottom: 25px;
+        }
+        
+        /* 进度条 */
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(to right, #ff8a00, #e52e71, #22c1c3);
+            border-radius: 20px;
+            transition: width 0.4s ease;
+            position: relative;
+        }
+        
+        /* 进度百分比 */
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* 新添加的循环动画元素 */
+        .progress-animation {
+            position: absolute;
+            top: -25px;
+            left: 0;
+            width: 20px;
+            height: 20px;
+            background: #fff;
+            border-radius: 50%;
+            animation: moveAlongProgress 2s linear infinite;
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+        }
+        
+        /* 也可以使用图标代替圆点 */
+        .progress-animation i {
+            color: #ff8a00;
+            font-size: 1.2rem;
+            animation: bounce 0.5s ease infinite alternate;
+        }
+        
+        /* 加载提示 */
+        .loading-text {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+        }
+        
+        .loading-text span {
+            display: inline-block;
+            animation: bounce 1.5s infinite;
+        }
+        
+        .loading-text span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .loading-text span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        /* 主要内容 */
+        #content {
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: none;
+        }
+        
+        /* 动画定义 */
+        @keyframes moveAlongProgress {
+            0% {
+                left: 0;
+                transform: translateX(0);
+            }
+            100% {
+                left: 100%;
+                transform: translateX(-100%);
+            }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2.5rem;
+            }
+            
+            .progress-container {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 加载动画 -->
+    <div id="loader-container">
+        <div class="logo">
+            <i class="fas fa-rocket"></i>动态进度条
+        </div>
+        
+        <div class="progress-container">
+            <!-- 添加的循环动画元素 -->
+            <div class="progress-animation">
+                <i class="fas fa-bolt"></i> <!-- 闪电图标 -->
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-text">0%</div>
+            </div>
+        </div>
+        
+        <div class="loading-text">
+            <span>加</span><span>载</span><span>中</span><span>.</span><span>.</span><span>.</span>
+        </div>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div id="content">
+        <h1>页面内容已加载完成</h1>
+        <p>这是一个带有循环动画进度条的加载效果示例。</p>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loaderContainer = document.getElementById('loader-container');
+            const progressBar = document.querySelector('.progress-bar');
+            const progressText = document.querySelector('.progress-text');
+            const content = document.getElementById('content');
+            const progressAnimation = document.querySelector('.progress-animation');
+            
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 5) + 1;
+                
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    
+                    // 停止循环动画
+                    progressAnimation.style.animation = 'none';
+                    
+                    // 加载完成后显示内容
+                    setTimeout(() => {
+                        loaderContainer.style.opacity = '0';
+                        
+                        setTimeout(() => {
+                            loaderContainer.style.display = 'none';
+                            content.style.display = 'block';
+                        }, 800);
+                    }, 500);
+                }
+                
+                progressBar.style.width = progress + '%';
+                progressText.textContent = progress + '%';
+            }, 80);
+        });
+    </script>
+</body>
+</html>

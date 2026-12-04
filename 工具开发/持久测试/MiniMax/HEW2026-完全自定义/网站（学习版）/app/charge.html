@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — アプリ内チャージ画面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="charge">
+<!-- ==================== 本页学习要点 ====================
+     未実装范围的表达方式
+     观察点：页面保留了入口但明确写「Ver0.5 未提供」，这是设计文档要求的手法。
+     对应教程：第1章 整体架构
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>未実装范围的表达方式</b> —— 见 <a href="../learn/ch1-architecture.html">第1章 整体架构</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ アプリ内チャージ</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">TOP-UP</p>
+    <h1>アプリ内チャージ</h1>
+    <p>ポイントの追加と支払い画面への導線です。</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel panel--accent-vermilion">
+      <div class="panel__head">現在の残高 <small>BALANCE</small></div>
+      <div class="panel__body">
+        <div class="balance">
+          <div class="balance__value" id="chargeBalance">0<small>pt</small></div>
+        </div>
+        <p class="fs-13 text-muted mt-2">残高は入札時に即座に差し引かれます。高値更新では前最高入札者へ返還されます。</p>
+        <hr class="divider">
+        <p class="fs-13 mb-1"><strong>他の入手方法</strong></p>
+        <ul class="fs-13 text-muted" style="padding-left:18px;margin:0">
+          <li>ユーザー登録で 1,000pt（1アカウント1回）</li>
+          <li>初出品で 300pt（1アカウント1回）</li>
+          <li>PNGとレイヤーZIPの正式保存で 100pt（日本時間の暦日で1日1回）</li>
+        </ul>
+        <a class="btn btn--sm btn--ghost mt-2" href="bonus.html">ボーナス条件の詳細</a>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel__head">チャージ <small>NOT AVAILABLE IN Ver0.5</small></div>
+      <div class="panel__body">
+        <div class="note note--warn">
+          <strong>Ver0.5 では課金機能を提供していません。</strong><br>
+          Stripe API 連携・テスト決済・実課金・決済によるポイントの加算はいずれも未実装です。
+          本画面は遷移先として用意されているだけです。
+        </div>
+        <div class="row mt-2">
+          <button class="btn btn--ghost" id="disabledPayBtn" disabled>チャージする（未提供）</button>
+          <a class="btn btn--ghost" href="payment.html">支払い画面へ</a>
+        </div>
+        <hr class="divider">
+        <p class="fs-12 text-muted">
+          将来、Stripe連携を実装した場合は、この画面から実決済へ進みます。実課金はイベント運営の方針で定められます。
+        </p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  document.getElementById('chargeBalance').innerHTML = H.yen(H.wallet.balance()) + '<small>pt</small>';
+  document.getElementById('disabledPayBtn').addEventListener('click', () => {
+    H.toast('Ver0.5ではチャージ機能を提供していません', 'err');
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!-- 登录模块，只需要看JS的部分 -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XX交易平台 - 登录</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0f1923 0%, #1a2a3a 50%, #0d1b26 100%);
+  }
+
+  .login-box {
+    width: 420px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 40px 36px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+
+  .login-box h1 {
+    font-size: 22px;
+    color: #1a2a3a;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .login-box .sub {
+    font-size: 13px;
+    color: #999;
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .form-item { margin-bottom: 18px; }
+  .form-item label {
+    display: block;
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 6px;
+  }
+  .form-item input {
+    width: 100%;
+    height: 44px;
+    border: 1px solid #dcdfe6;
+    border-radius: 6px;
+    padding: 0 12px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .form-item input:focus { border-color: #2b7de9; }
+  .form-item input.error { border-color: #e5484d; }
+  .error-msg {
+    font-size: 12px;
+    color: #e5484d;
+    margin-top: 4px;
+    display: none;
+  }
+
+  /* 验证码行 */
+  .captcha-row { display: flex; gap: 10px; }
+  .captcha-row input { flex: 1; }
+  #captchaCanvas {
+    width: 110px;
+    height: 44px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* 密码眼睛 */
+  .pwd-wrap { position: relative; }
+  .toggle-pwd {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #999;
+    font-size: 13px;
+    user-select: none;
+  }
+  .pwd-wrap input { padding-right: 48px; }
+
+  .options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+  .options a { color: #2b7de9; text-decoration: none; }
+
+  .btn-login {
+    width: 100%;
+    height: 46px;
+    background: linear-gradient(90deg, #2b7de9, #1a5fc8);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: opacity .2s;
+  }
+  .btn-login:hover { opacity: .9; }
+  .btn-login:disabled { opacity: .6; cursor: not-allowed; }
+
+  .register-tip {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    margin-top: 18px;
+  }
+  .register-tip a { color: #2b7de9; text-decoration: none; }
+
+  /* 风险提示 */
+  .risk-tip {
+    margin-top: 20px;
+    padding: 10px 12px;
+    background: #fff7e6;
+    border: 1px solid #ffe1b3;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #b8860b;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<div class="login-box">
+  <h1>XX 交易平台</h1>
+  <p class="sub">安全登录，开启您的交易之旅</p>
+
+  <form id="loginForm" novalidate>
+    <!-- 账号 -->
+    <div class="form-item">
+      <label for="account">账号 / 手机号</label>
+      <input type="text" id="account" placeholder="请输入账号或手机号" autocomplete="username">
+      <div class="error-msg" id="accountError"></div>
+    </div>
+
+    <!-- 密码 -->
+    <div class="form-item">
+      <label for="password">登录密码</label>
+      <div class="pwd-wrap">
+        <input type="password" id="password" placeholder="请输入密码" autocomplete="current-password">
+        <span class="toggle-pwd" id="togglePwd">显示</span>
+      </div>
+      <div class="error-msg" id="passwordError"></div>
+    </div>
+
+    <!-- 图形验证码 -->
+    <div class="form-item">
+      <label for="captcha">图形验证码（点击图片刷新）</label>
+      <div class="captcha-row">
+        <input type="text" id="captcha" placeholder="请输入验证码" maxlength="4">
+        <canvas id="captchaCanvas" width="110" height="44" title="点击刷新"></canvas>
+      </div>
+      <div class="error-msg" id="captchaError"></div>
+    </div>
+
+    <div class="options">
+      <label><input type="checkbox" id="remember"> 记住账号</label>
+      <a href="#">忘记密码？</a>
+    </div>
+
+    <button type="submit" class="btn-login" id="btnLogin">登 录</button>
+  </form>
+
+  <p class="register-tip">还没有账号？<a href="#">立即注册</a></p>
+
+  <div class="risk-tip">
+    ⚠️ 温馨提示：交易平台不会以任何形式索取您的密码和验证码。
+    请勿相信任何以“高频交易”“内幕消息”为名的诱导行为，谨防诈骗。
+  </div>
+</div>
+
+<script>
+/* ================================================================
+ * 模块一：图形验证码
+ * 用 Canvas 绘制一个带干扰线、干扰点的 4 位随机验证码
+ * ================================================================ */
+// 获取验证码画布元素，以及它的 2D 绘图上下文（ctx 是所有 Canvas 绘图操作的入口）
+const canvas = document.getElementById('captchaCanvas');
+const ctx = canvas.getContext('2d');
+// 当前验证码的正确答案，供提交表单时比对（只存在内存里，刷新页面就会重新生成）
+let captchaText = '';
+
+// 生成并绘制一帧新的验证码
+function drawCaptcha() {
+  // 字符池：故意去掉了容易混淆的 I、O、1、0，避免用户认错
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  // 随机取 4 个字符拼成验证码：Array.from 创建长度为 4 的数组，
+  // 每一项从字符池中随机取一个字符，最后 join('') 拼成字符串
+  captchaText = Array.from({length: 4}, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+
+  // 背景：铺一层浅灰蓝色打底
+  ctx.fillStyle = '#eef2f7';       // 设置填充颜色
+  ctx.fillRect(0, 0, 110, 44);     // 从 (0,0) 填充整个画布（宽110 高44）
+
+  // 干扰线：随机画 5 条半透明彩色斜线，增加机器自动识别的难度
+  for (let i = 0; i < 5; i++) {
+    ctx.strokeStyle = `rgba(${rand(0,200)},${rand(0,200)},${rand(0,200)},.4)`; // 随机线色，透明度 0.4
+    ctx.beginPath();                      // 开始一条新路径
+    ctx.moveTo(rand(0,110), rand(0,44));  // 起点：画布内随机一点
+    ctx.lineTo(rand(0,110), rand(0,44));  // 终点：另一个随机点
+    ctx.stroke();                         // 把这条线画出来
+  }
+
+  // 文字：把验证码逐个字符绘制到画布上
+  captchaText.split('').forEach((ch, i) => {
+    ctx.save();  // 保存当前画布状态，让下面的平移/旋转只影响这一个字符
+    ctx.font = `${rand(20,26)}px Arial`;   // 字号随机，视觉上更自然
+    ctx.fillStyle = `rgb(${rand(0,100)},${rand(0,100)},${rand(0,100)})`; // 随机深色文字
+    ctx.translate(18 + i * 24, rand(26,34)); // 平移到第 i 个字符的位置（横向间隔 24px）
+    ctx.rotate((Math.random() - 0.5) * 0.5); // 随机旋转 ±0.25 弧度，防止被程序直接识别
+    ctx.fillText(ch, 0, 0);  // 在当前位置画出该字符
+    ctx.restore(); // 恢复画布状态（撤销刚才的平移和旋转）
+  });
+
+  // 干扰点：随机撒 25 个半透明彩色小点
+  for (let i = 0; i < 25; i++) {
+    ctx.fillStyle = `rgba(${rand(0,255)},${rand(0,255)},${rand(0,255)},.5)`;
+    ctx.fillRect(rand(0,110), rand(0,44), 1.5, 1.5); // 1.5x1.5 的小方块充当噪点
+  }
+}
+
+// 工具函数：返回 [min, max] 范围内的随机整数（包含两端）
+function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+// 点击画布就刷新验证码；页面加载时先画第一帧
+canvas.addEventListener('click', drawCaptcha);
+drawCaptcha();
+
+/* ================================================================
+ * 模块二：密码显示 / 隐藏切换
+ * ================================================================ */
+const pwdInput = document.getElementById('password');
+// 点击"显示/隐藏"文字时触发
+document.getElementById('togglePwd').addEventListener('click', function () {
+  // 判断当前是否处于"密码隐藏"状态
+  const isPwd = pwdInput.type === 'password';
+  // 密码态 → 切成文本态（明文显示）；文本态 → 切回密码态
+  pwdInput.type = isPwd ? 'text' : 'password';
+  // 同步更新按钮文字（这里的 this 就是绑定事件的那个 span）
+  this.textContent = isPwd ? '隐藏' : '显示';
+});
+
+/* ================================================================
+ * 模块三：记住账号（页面加载时从 localStorage 恢复）
+ * ================================================================ */
+const accountInput = document.getElementById('account');
+const rememberBox = document.getElementById('remember');
+// 读取上次登录勾选"记住账号"时保存的账号（没保存过则为 null）
+const savedAccount = localStorage.getItem('trade_account');
+if (savedAccount) {
+  accountInput.value = savedAccount; // 回填账号输入框
+  rememberBox.checked = true;        // 同时勾选"记住账号"复选框
+}
+
+/* ================================================================
+ * 模块四：表单验证与提交
+ * ================================================================ */
+// 显示某个字段（account / password / captcha）的错误：输入框标红 + 显示错误文案
+function showError(id, msg) {
+  const input = document.getElementById(id);
+  const error = document.getElementById(id + 'Error'); // 错误提示 div 的 id 规则：字段 id + "Error"
+  input.classList.add('error');  // 添加 CSS 类，触发红色边框
+  error.textContent = msg;       // 写入错误文案
+  error.style.display = 'block'; // 默认 display:none 的提示改为显示
+}
+// 清除某个字段的错误状态：该字段验证通过时调用
+function clearError(id) {
+  const input = document.getElementById(id);
+  const error = document.getElementById(id + 'Error');
+  input.classList.remove('error'); // 移除红色边框
+  error.style.display = 'none';    // 隐藏错误提示
+}
+
+// 监听表单提交（点击"登录"按钮或在输入框中按回车都会触发）
+document.getElementById('loginForm').addEventListener('submit', function (e) {
+  e.preventDefault(); // 阻止表单默认的"跳转/刷新页面"提交行为，改由 JS 接管
+
+  let valid = true; // 整体是否通过验证的标记，任何一项不通过就置为 false
+
+  // 账号验证
+  const account = accountInput.value.trim();      // 去掉首尾空格再校验
+  const isPhone = /^1[3-9]\d{9}$/.test(account);  // 手机号规则：1 开头、第二位 3-9、共 11 位数字
+  if (!account) { showError('account', '请输入账号'); valid = false; }
+  else if (!isPhone && account.length < 4) { showError('account', '账号格式不正确'); valid = false; } // 不是手机号时，至少要 4 个字符
+  else clearError('account');
+
+  // 密码验证
+  const pwd = pwdInput.value;
+  if (!pwd) { showError('password', '请输入密码'); valid = false; }
+  else if (pwd.length < 6) { showError('password', '密码不能少于6位'); valid = false; }
+  else clearError('password');
+
+  // 验证码验证
+  const captcha = document.getElementById('captcha').value.trim();
+  if (!captcha) { showError('captcha', '请输入验证码'); valid = false; }
+  else if (captcha.toUpperCase() !== captchaText) { // 转大写后比对，不区分大小写
+    showError('captcha', '验证码错误');
+    drawCaptcha(); // 刷新：输错一次就换一张新图，防止反复尝试
+    valid = false;
+  } else clearError('captcha');
+
+  // 只要有一项没通过，就不执行后面的登录流程
+  if (!valid) return;
+
+  // 记住账号：勾选了就存入 localStorage；没勾选就删掉旧记录
+  rememberBox.checked
+    ? localStorage.setItem('trade_account', account)
+    : localStorage.removeItem('trade_account');
+
+  // 模拟登录请求（实际项目中替换为 fetch/axios 调用后端接口）
+  const btn = document.getElementById('btnLogin');
+  btn.disabled = true;          // 禁用按钮，防止重复提交
+  btn.textContent = '登录中...'; // 给用户"正在处理"的视觉反馈
+
+  // 用 setTimeout 模拟 1.5 秒的网络请求耗时
+  setTimeout(() => {
+    btn.disabled = false;      // 恢复按钮可点击
+    btn.textContent = '登 录';
+    // 实际项目：根据后端返回的 token 决定跳转
+    alert('登录成功（演示）！\n实际项目中此处应调用后端接口验证并跳转。');
+    // window.location.href = '/dashboard'; // 真实场景：验证通过后跳转到控制台
+  }, 1500);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第3章 计时、撤销与断点续画 — HEW 网页学习版</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">第3章 计时与暂存</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+<div class="study-layout">
+  <aside class="study-side">
+    <div class="study-side__head">章节目录</div>
+    <ol>
+      <li><a href="ch1-architecture.html">整体架构</a></li>
+      <li><a href="ch2-canvas.html">画布与图层</a></li>
+      <li><a href="ch3-timer-storage.html" class="is-on">计时与暂存</a></li>
+      <li><a href="ch4-auction.html">竞拍与积分</a></li>
+      <li><a href="ch5-auth.html">认证与账户</a></li>
+      <li><a href="ch6-styles.html">样式系统</a></li>
+      <li><a href="quiz.html">自测题</a></li>
+    </ol>
+    <div class="study-side__foot"><a href="../index.html">← 返回学习导览</a></div>
+  </aside>
+  <article class="study-body">
+    <div class="chapter-head">
+      <span class="chapter-head__num">CHAPTER 03</span>
+      <h1>计时、撤销与断点续画</h1>
+      <p>这一章讲绘图体验里最「工程」的三块：时间怎么算、撤销怎么实现、关掉浏览器再回来怎么接着画。核心结论是：<strong>时间只存一个绝对时间戳，画面只存一层矢量，暂存只存一份</strong>。</p>
+    </div>
+
+    <div class="objectives">
+      <h3>学习目标</h3>
+      <ul>
+        <li>解释为什么用 <code>deadline</code> 绝对时间戳而不是「剩余秒数」当计时真相</li>
+        <li>说出 <code>tick()</code> 的刷新节奏，以及到点后如何触发 <code>finishDrawing()</code></li>
+        <li>指出 <code>frozen</code> 标志短路了哪些入口，以及为什么图层按钮也要单独上锁</li>
+        <li>解释 <code>history[]</code> 的 50 条上限与 <code>pushHistory()</code> 清空重做栈的规则</li>
+        <li>读懂 <code>applyOp(op, direction)</code> 的「一个操作、正反两个方向」设计</li>
+        <li>从容量、同步/异步、可存结构三方面比较 localStorage 与 IndexedDB</li>
+        <li>说出 <code>saveTemp()</code> 的触发时机，以及 <code>scheduleTempSave()</code> 去抖解决了什么</li>
+        <li>区分「期限内可继续画」与「过期只能读固定图像」两种恢复规则</li>
+        <li>解释为什么正式保存要求合成 PNG 与全图层 ZIP <strong>都</strong>成功</li>
+        <li>说出 ZIP 的四个组成部分与 CRC32 的作用</li>
+      </ul>
+    </div>
+
+    <h2>1. <code>deadline</code>：唯一的时间真相</h2>
+
+    <p>状态里有两个时间字段：<code>duration</code>（这次限定了多少秒）和 <code>deadline</code>（截止时刻）。开始作画时一次性算出 <code>deadline</code>，之后<strong>再也不改</strong>：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">startDrawing()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">startDrawing</span>(sec) {
+  state.duration = sec;
+  state.deadline = Date.<span class="f">now</span>() + sec * <span class="n">1000</span>;
+  state.layers = [<span class="f">createLayer</span>(<span class="s">'レイヤー 1'</span>, <span class="n">0</span>)];
+  state.activeIndex = <span class="n">0</span>;
+  state.history = [];
+  state.redoStack = [];
+  <span class="f">composite</span>();
+  <span class="f">renderLayerList</span>();
+  <span class="f">updateHistoryButtons</span>();
+  <span class="f">startSessionUi</span>();
+  <span class="f">saveTemp</span>();
+  window.HEW.<span class="f">toast</span>(sec + <span class="s">'秒の描画を開始しました。加筆は期限までです。'</span>, <span class="s">'ok'</span>);
+}</div>
+
+    <p>为什么不存「还剩 47 秒」这种递减计数？因为递减计数<strong>只在内存里活着一份</strong>：刷新页面、浏览器把标签页回收、用户在别的标签页待着——计数就丢了或停住了。存绝对时间戳 <code>deadline</code> 就没这个问题：任何时刻想知道剩余多久，都用 <code>deadline - Date.now()</code> 现算。系统时钟被改动时它同样会失真，但那是所有基于墙钟的方案共有的局限。</p>
+
+    <p>本章还会看到，<code>deadline</code> 会随着笔画一起被存进 IndexedDB——这正是「断点续画」能判断「现在还有没有画的时间」的依据。</p>
+
+    <h2>2. <code>tick()</code>：刷新节奏与到点冻结</h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">tick()</span> / <span class="f">formatTime()</span> / <span class="f">startSessionUi()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">tick</span>() {
+  <span class="k">const</span> left = state.deadline - Date.<span class="f">now</span>();
+  el.timerValue.textContent = left &gt; <span class="n">0</span> ? <span class="f">formatTime</span>(left) : <span class="s">'00:00'</span>;
+  el.timer.<span class="f">classList.toggle</span>(<span class="s">'timer--urgent'</span>, left &gt; <span class="n">0</span> &amp;&amp; left &lt;= <span class="n">30000</span>);
+  <span class="k">if</span> (left &lt;= <span class="n">0</span> &amp;&amp; !state.frozen) {
+    <span class="f">finishDrawing</span>(<span class="s">'時間切れ'</span>);
+  }
+}
+<span class="k">function</span> <span class="f">formatTime</span>(ms) {
+  <span class="k">const</span> s = Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">floor</span>(ms / <span class="n">1000</span>));
+  <span class="k">const</span> m = Math.<span class="f">floor</span>(s / <span class="n">60</span>);
+  <span class="k">return</span> <span class="f">String</span>(m).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>) + <span class="s">':'</span> + <span class="f">String</span>(s % <span class="n">60</span>).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>);
+}
+
+<span class="k">function</span> <span class="f">startSessionUi</span>() {
+  el.main.classList.<span class="f">remove</span>(<span class="s">'hide'</span>);
+  el.setup.classList.<span class="f">add</span>(<span class="s">'hide'</span>);
+  <span class="f">tick</span>();
+  <span class="f">setInterval</span>(tick, <span class="n">500</span>);
+}</div>
+
+    <p>三个细节：</p>
+    <ul>
+      <li><strong>刷新节奏是 500ms</strong>，不是 1 秒。因为显示精度只到秒（<code>formatTime()</code> 里的 <code>Math.floor(ms/1000)</code>），但<strong>冻结判定</strong>要尽量准。500ms 的代价是每 0.5 秒重算一次时间戳，开销可以忽略。</li>
+      <li><strong>倒计时最后 30 秒进入警戒态</strong>：<code>left &lt;= 30000</code> 时给计时器加 <code>timer--urgent</code> 类，样式表把它变成朱红色。</li>
+      <li><strong>到点只触发一次</strong>：条件里有 <code>&amp;&amp; !state.frozen</code>，而 <code>finishDrawing()</code> 会把 <code>frozen</code> 置为 <code>true</code>，所以后续 tick 不会重复调用。</li>
+    </ul>
+
+    <p>顺便对照一下：拍卖页的倒计时是 <code>common.js</code> 里的 <code>runTickers()</code>，用的是 <code>setInterval(runTickers, 1000)</code>。两套计时器互不干扰——绘图页只加载 canvas.js，拍卖页只加载 common.js。</p>
+
+    <h2>3. <code>frozen</code>：一个标志短路所有加笔入口</h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">finishDrawing()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">finishDrawing</span>(reason) {
+  state.frozen = <span class="k">true</span>;
+  el.holder.classList.<span class="f">add</span>(<span class="s">'is-frozen'</span>);
+  el.holder.dataset.lock = reason;
+  el.completeBtn.disabled = <span class="k">true</span>;
+  el.undoBtn.disabled = <span class="k">true</span>;
+  el.redoBtn.disabled = <span class="k">true</span>;
+  el.addLayerBtn.disabled = <span class="k">true</span>;
+  el.timer.classList.<span class="f">remove</span>(<span class="s">'timer--urgent'</span>);
+  el.timer.classList.<span class="f">add</span>(<span class="s">'timer--done'</span>);
+  el.timerValue.textContent = <span class="s">'00:00'</span>;
+  el.drawNote.textContent = reason + <span class="s">' — 描画を固定しました。PNGとレイヤーZIPを保存してください（保存の猶予は60秒です）。'</span>;
+  el.drawNote.className = <span class="s">'note note--warn'</span>;
+  el.saveBtn.disabled = <span class="k">false</span>;
+  window.HEW.<span class="f">toast</span>(reason + <span class="s">'。描画を固定しました。'</span>, <span class="s">'ok'</span>);
+}</div>
+
+    <p><code>frozen</code> 的作用是「<strong>冻结画面但保留保存能力</strong>」。设置之后：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>入口</th><th>守卫代码</th><th>冻结后的行为</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>按下笔尖</td><td><code>if (state.frozen || state.saved) return;</code>（onPointerDown）</td><td>直接返回，一个点都不会被记录</td></tr>
+        <tr><td>撤销</td><td><code>if (!state.history.length || state.frozen) return;</code>（undo）</td><td>不响应</td></tr>
+        <tr><td>重做</td><td><code>if (!state.redoStack.length || state.frozen) return;</code>（redo）</td><td>不响应</td></tr>
+        <tr><td>图层操作（新增/删除/顺序/显隐/不透明度）</td><td><code>if (state.frozen || state.saved) { … return; }</code>（layerAction）</td><td>不响应，并提示不能编辑</td></tr>
+        <tr><td>「完成して終了」按钮</td><td><code>el.completeBtn.disabled = true</code></td><td>置灰，不能再手动结束</td></tr>
+        <tr><td>「PNGとZIPを保存する」按钮</td><td><code>el.saveBtn.disabled = false</code></td><td><strong>解禁</strong>——冻结后仍然可以保存</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box--pitfall">
+      <h4>这里补过一个坑：图层按钮最初没上锁</h4>
+      <p>第一版只给「落笔」和「撤销重做」加了 <code>frozen</code> 守卫，图层面板的按钮没管。结果时间一到点，画面画不了了，但用户还能偷偷改图层结构——而设计文档写得很清楚：<strong>保存后不允许加笔，也不允许图层编辑</strong>。修复方式是给 <code>layerAction()</code> 和「レイヤーを追加」按钮都补上同一道守卫，并在冻结时把相关按钮一起置灰。</p>
+      <p>这提醒我们一件事：<strong>状态守卫要覆盖所有能改变数据的入口</strong>，而不是只覆盖最显眼的那个。读老代码时看到「某处有守卫、某处没有」，往往是还没补完的痕迹。</p>
+    </div>
+
+    <p>正式保存成功之后，还有第二道锁：<code>state.saved = true</code>，画布容器的样式从 <code>is-frozen</code> 换成 <code>is-locked</code>，提示语变成「保存済み・加筆できません」。</p>
+
+    <h2>4. 撤销栈：<code>history[]</code> 与 <code>redoStack</code></h2>
+
+    <p>撤销不是「记录快照」，而是「<strong>记录操作</strong>」。每完成一个可撤销的动作，就往 <code>state.history</code> 里塞一个描述这次动作的对象：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">pushHistory()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">pushHistory</span>(op) {
+  state.history.<span class="f">push</span>(op);
+  <span class="k">if</span> (state.history.length &gt; MAX_HISTORY) state.history.<span class="f">shift</span>();
+  state.redoStack.length = <span class="n">0</span>;
+  <span class="f">updateHistoryButtons</span>();
+}</div>
+
+    <p>三行代码，三个规则：</p>
+    <ol class="steps">
+      <li><strong>上限 50 条</strong>：超过 <code>MAX_HISTORY</code> 就 <code>shift()</code> 掉最老的一条。<code>histCount</code> 元素实时显示 <code>N / 50</code>。</li>
+      <li><strong>新操作清空重做栈</strong>：<code>state.redoStack.length = 0</code>。这是所有主流编辑器的统一语义——撤销之后如果又画了新东西，旧的「重做」就不再有效（因为那会凭空造出一段没发生过的历史）。</li>
+      <li><strong>刷新按钮状态</strong>：<code>updateHistoryButtons()</code> 根据两个栈的长度决定「元に戻す / やり直す」按钮是否置灰。</li>
+    </ol>
+
+    <h3>4.1 <code>applyOp(op, direction)</code>：一个操作，两个方向</h3>
+
+    <p>撤销与重做共用一个函数，靠 <code>direction</code> 参数区分。这是「可逆操作」设计的核心——<strong>每个操作对象必须自带足够的信息，让它能被反向执行</strong>：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">applyOp()</span>（节选）</div>
+    <div class="code"><span class="k">function</span> <span class="f">applyOp</span>(op, direction) {
+  <span class="k">if</span> (op.type === <span class="s">'stroke'</span>) {
+    <span class="k">const</span> layer = state.layers.<span class="f">find</span>((l) =&gt; l.id === op.layerId);
+    <span class="k">if</span> (!layer) <span class="k">return</span>;
+    <span class="k">if</span> (direction === <span class="s">'undo'</span>) layer.strokes.<span class="f">pop</span>();
+    <span class="k">else</span> layer.strokes.<span class="f">push</span>(op.stroke);
+    <span class="f">renderLayer</span>(layer);
+  } <span class="k">else if</span> (op.type === <span class="s">'layer-add'</span>) {
+    <span class="k">if</span> (direction === <span class="s">'undo'</span>) {
+      <span class="k">const</span> i = state.layers.<span class="f">findIndex</span>((l) =&gt; l.id === op.layer.id);
+      <span class="k">if</span> (i &gt; -<span class="n">1</span>) state.layers.<span class="f">splice</span>(i, <span class="n">1</span>);
+      state.activeIndex = Math.<span class="f">min</span>(state.activeIndex, state.layers.length - <span class="n">1</span>);
+    } <span class="k">else</span> {
+      state.layers.<span class="f">splice</span>(op.index, <span class="n">0</span>, op.layer);
+      state.activeIndex = op.index;
+    }
+  } <span class="k">else if</span> (op.type === <span class="s">'layer-prop'</span>) {
+    <span class="k">const</span> layer = state.layers.<span class="f">find</span>((l) =&gt; l.id === op.layerId);
+    <span class="k">if</span> (!layer) <span class="k">return</span>;
+    <span class="k">if</span> (direction === <span class="s">'undo'</span>) { layer[op.prop] = op.before; }
+    <span class="k">else</span> { layer[op.prop] = op.after; }
+    <span class="f">renderLayer</span>(layer);
+  } <span class="k">else if</span> (op.type === <span class="s">'layer-order'</span>) {
+    <span class="k">const</span> from = direction === <span class="s">'undo'</span> ? op.to : op.from;
+    <span class="k">const</span> to = direction === <span class="s">'undo'</span> ? op.from : op.to;
+    <span class="k">const</span> [moved] = state.layers.<span class="f">splice</span>(from, <span class="n">1</span>);
+    state.layers.<span class="f">splice</span>(to, <span class="n">0</span>, moved);
+  }
+  <span class="f">composite</span>();
+  <span class="f">renderLayerList</span>();
+}</div>
+
+    <p>一共支持 5 种操作类型，每种都必须能倒着来：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>op.type</th><th>操作对象里记了什么</th><th>undo 怎么做</th><th>redo 怎么做</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>stroke</td><td><code>layerId</code> + 完整的 <code>stroke</code> 对象</td><td><code>strokes.pop()</code>（因为笔画总是追加在末尾）</td><td><code>strokes.push(op.stroke)</code></td></tr>
+        <tr><td>layer-add</td><td><code>index</code>（插入位置）+ <code>layer</code>（整个图层对象）</td><td>按 <code>layer.id</code> 找到并 <code>splice</code> 掉</td><td><code>splice(op.index, 0, op.layer)</code> 插回原位</td></tr>
+        <tr><td>layer-delete</td><td><code>index</code> + 被删的 <code>layer</code> 对象</td><td><code>splice(op.index, 0, op.layer)</code> 插回原位</td><td>按 id 找到并移除</td></tr>
+        <tr><td>layer-prop</td><td><code>layerId</code> + <code>prop</code> + <code>before</code> / <code>after</code></td><td>写入 <code>before</code></td><td>写入 <code>after</code></td></tr>
+        <tr><td>layer-order</td><td><code>from</code> 与 <code>to</code> 两个下标</td><td>交换 from/to 的方向再搬运</td><td>按原方向搬运</td></tr>
+      </tbody>
+    </table>
+
+    <p>两种实现风格的对比很有意思：</p>
+    <ul>
+      <li><code>stroke</code> 走的是「<strong>尾部操作</strong>」——撤销就是弹出最后一个，因为笔画永远追加在末尾。代价是必须保证撤销顺序与绘制顺序一致。</li>
+      <li><code>layer-add</code> / <code>layer-delete</code> 走的是「<strong>按 id 查找</strong>」——撤销时重新找位置。更稳，因为中间可能插入了别的图层。</li>
+    </ul>
+
+    <p>另外注意 <code>applyOp()</code> 结尾统一调 <code>composite()</code> 和 <code>renderLayerList()</code>：不管什么操作，改完模型都要重新合成画面、重新渲染图层面板。<strong>「模型是唯一真身，画面永远是推导结果」</strong>这条规则在这里体现得最彻底。</p>
+
+    <h2>5. 暂存：为什么是 IndexedDB 而不是 localStorage</h2>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>维度</th><th>localStorage</th><th>IndexedDB（本项目用的）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>容量</td><td>通常 5 MB 左右，而且存的是<strong>字符串</strong></td><td>配额大得多（与磁盘空间挂钩），可存结构化对象</td></tr>
+        <tr><td>API 形态</td><td><strong>同步</strong>：<code>setItem()</code> 会立刻阻塞主线程</td><td><strong>异步</strong>：<code>put()</code> 通过 Promise / 事务回调返回</td></tr>
+        <tr><td>能存什么</td><td>只有字符串，所有对象都要先 <code>JSON.stringify</code></td><td>用结构化克隆算法直接存数组和对象，<strong>不用转字符串</strong></td></tr>
+        <tr><td>适合什么</td><td>小而少的配置：会话、余额、收藏、通知</td><td>大而频繁的写入：笔画数组、图层、撤销历史</td></tr>
+      </tbody>
+    </table>
+
+    <p>本项目把两者分得很清楚：<code>localStorage</code> 放第 1 章那张表里的 14 个键；<code>IndexedDB</code> 只放「正在画的那张画」。</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">openDB()</span> / <span class="f">idbPut()</span>（节选）</div>
+    <div class="code"><span class="k">function</span> <span class="f">openDB</span>() {
+  <span class="k">return new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+    <span class="k">if</span> (!(<span class="s">'indexedDB'</span> <span class="k">in</span> window)) { reject(<span class="k">new</span> <span class="f">Error</span>(<span class="s">'IndexedDB を利用できません'</span>)); <span class="k">return</span>; }
+    <span class="k">const</span> req = indexedDB.<span class="f">open</span>(<span class="s">'hew_draw'</span>, <span class="n">1</span>);
+    req.onupgradeneeded = () =&gt; {
+      <span class="k">const</span> db = req.result;
+      <span class="k">if</span> (!db.objectStoreNames.<span class="f">contains</span>(<span class="s">'sessions'</span>)) db.<span class="f">createObjectStore</span>(<span class="s">'sessions'</span>);
+    };
+    req.onsuccess = () =&gt; <span class="f">resolve</span>(req.result);
+    req.onerror = () =&gt; <span class="f">reject</span>(req.error);
+  });
+}
+<span class="k">async function</span> <span class="f">idbPut</span>(key, value) {
+  <span class="k">try</span> {
+    <span class="k">const</span> db = <span class="k">await</span> <span class="f">openDB</span>();
+    <span class="k">await new</span> <span class="f">Promise</span>((resolve, reject) =&gt; {
+      <span class="k">const</span> tx = db.<span class="f">transaction</span>(<span class="s">'sessions'</span>, <span class="s">'readwrite'</span>);
+      tx.objectStore(<span class="s">'sessions'</span>).<span class="f">put</span>(value, key);
+      tx.oncomplete = resolve;
+      tx.onerror = () =&gt; <span class="f">reject</span>(tx.error);
+    });
+    db.<span class="f">close</span>();
+    <span class="k">return</span> <span class="k">true</span>;
+  } <span class="k">catch</span> (e) { <span class="k">return</span> <span class="k">false</span>; }
+}</div>
+
+    <p>三个设计点：</p>
+    <ul>
+      <li><strong>库名 <code>hew_draw</code>、版本 1、对象仓库 <code>sessions</code></strong>。<code>onupgradeneeded</code> 里先判断 <code>contains('sessions')</code> 再创建，避免重复创建报错。</li>
+      <li><strong>用 Promise 包住事务</strong>：IndexedDB 原生是事件回调风格，包一层 Promise 之后就能 <code>await</code>，代码读起来像同步。</li>
+      <li><strong>每次用完 <code>db.close()</code></strong>：不关闭连接会在移动端浏览器里累积连接数。</li>
+      <li><strong>所有错误都吞掉并返回 <code>false</code></strong>：私密模式或配额满时，暂存失败不应该让整个绘图页崩掉。</li>
+    </ul>
+
+    <h2>6. <code>saveTemp()</code>：什么时候写暂存</h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">saveTemp()</span> / <span class="f">scheduleTempSave()</span> / <span class="f">clearTemp()</span></div>
+    <div class="code"><span class="k">let</span> tempTimer = <span class="k">null</span>;
+<span class="k">function</span> <span class="f">scheduleTempSave</span>() {
+  <span class="f">clearTimeout</span>(tempTimer);
+  tempTimer = <span class="f">setTimeout</span>(saveTemp, <span class="n">400</span>);
+}
+<span class="k">async function</span> <span class="f">saveTemp</span>() {
+  <span class="k">if</span> (state.saved) <span class="k">return</span>;
+  <span class="k">const</span> payload = {
+    deadline: state.deadline,
+    duration: state.duration,
+    savedAt: Date.<span class="f">now</span>(),
+    activeIndex: state.activeIndex,
+    layers: state.layers.<span class="f">map</span>((l) =&gt; ({
+      id: l.id, name: l.name, visible: l.visible, opacity: l.opacity, strokes: l.strokes
+    })),
+    history: state.history
+  };
+  <span class="k">const</span> ok = <span class="k">await</span> <span class="f">idbPut</span>(state.tempId, payload);
+  el.saveState.textContent = ok ? <span class="s">'端末に一時保存しました'</span> : <span class="s">'端末への一時保存に失敗しました'</span>;
+}
+<span class="k">async function</span> <span class="f">clearTemp</span>() {
+  <span class="k">await</span> <span class="f">idbDel</span>(state.tempId);
+  el.saveState.textContent = <span class="s">''</span>;
+}</div>
+
+    <p>注意 <code>saveTemp()</code> 存的东西：<strong>不存 canvas 元素</strong>，只存每个图层的元数据与 <code>strokes</code> 数组，再加上 <code>deadline</code> 和 <code>history</code>。因为笔画像素可以由笔画重新画出来，没必要存（也存不了，canvas 元素没法结构化克隆）。</p>
+
+    <p>触发时机有三种：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>时机</th><th>代码位置</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>抬笔（pointerup）</td><td><code>onPointerUp()</code> 末尾 <code>await saveTemp()</code></td><td>规格明确要求：「ペンを離した時点」保存</td></tr>
+        <tr><td>图层操作完成</td><td><code>layerAction()</code> 末尾、<code>addLayerBtn</code> 与 <code>opacityRange</code> 的 change 回调里各调一次</td><td>规格要求：「レイヤー操作完了時」保存</td></tr>
+        <tr><td>撤销 / 重做</td><td><code>undo()</code> / <code>redo()</code> 末尾调 <code>scheduleTempSave()</code></td><td>历史变了，暂存里的 <code>history</code> 也得跟着变</td></tr>
+      </tbody>
+    </table>
+
+    <p><code>scheduleTempSave()</code> 是<strong>去抖</strong>：每调用一次就 <code>clearTimeout</code> 掉上一次，排一个 400ms 后的新定时器。用户连按 20 次 Ctrl+Z，最终只写一次库。反过来，如果每次撤销都立刻写 IndexedDB，会造成大量无意义的写操作。</p>
+
+    <h2>7. 恢复：两种规则</h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">offerRestore()</span></div>
+    <div class="code"><span class="k">async function</span> <span class="f">offerRestore</span>() {
+  <span class="k">const</span> data = <span class="k">await</span> <span class="f">idbGet</span>(state.tempId);
+  <span class="k">if</span> (!data || !data.layers || !data.layers.length) <span class="k">return</span>;
+  <span class="k">const</span> left = data.deadline - Date.<span class="f">now</span>();
+  el.restoreBox.classList.<span class="f">remove</span>(<span class="s">'hide'</span>);
+  <span class="k">if</span> (left &gt; <span class="n">0</span>) {
+    el.restoreText.textContent = <span class="s">`このブラウザには前回の描画が残っています（期限まで残り ${formatTime(left)}）。`</span>;
+    el.restoreBtn.textContent = <span class="s">'前回の描画を復元する'</span>;
+    el.restoreBtn.onclick = <span class="k">async</span> () =&gt; {
+      <span class="f">applySession</span>(data);
+      el.restoreBox.classList.<span class="f">add</span>(<span class="s">'hide'</span>);
+      window.HEW.<span class="f">toast</span>(<span class="s">'前回の描画を復元しました'</span>, <span class="s">'ok'</span>);
+    };
+  } <span class="k">else</span> {
+    el.restoreText.textContent = <span class="s">'このブラウザには前回の描画が残っていますが、期限を過ぎています。加筆はできません。固定画像の保存のみ行えます。'</span>;
+    el.restoreBtn.textContent = <span class="s">'固定された画像を読み込む'</span>;
+    el.restoreBtn.onclick = <span class="k">async</span> () =&gt; {
+      <span class="f">applySession</span>(data);
+      state.frozen = <span class="k">true</span>;
+      el.holder.classList.<span class="f">add</span>(<span class="s">'is-frozen'</span>);
+      el.holder.dataset.lock = <span class="s">'期限切れ・固定画像'</span>;
+      el.drawNote.className = <span class="s">'note note--warn'</span>;
+      el.drawNote.textContent = <span class="s">'期限を過ぎているため加筆はできません。保存のみ行えます。'</span>;
+      el.completeBtn.disabled = <span class="k">true</span>;
+      el.saveBtn.disabled = <span class="k">false</span>;
+      el.restoreBox.classList.<span class="f">add</span>(<span class="s">'hide'</span>);
+    };
+  }
+}</div>
+
+    <p>分支点只有一个：<code>data.deadline - Date.now()</code> 是正还是负。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th></th><th>期限内（left &gt; 0）</th><th>已过期（left ≤ 0）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>按钮文案</td><td>「前回の描画を復元する」</td><td>「固定された画像を読み込む」</td></tr>
+        <tr><td>恢复后能否加笔</td><td><strong>能</strong>，继续用原来的 deadline 计时</td><td><strong>不能</strong>，<code>state.frozen = true</code></td></tr>
+        <tr><td>画布提示</td><td>正常进入绘图状态</td><td>「期限切れ・固定画像」</td></tr>
+        <tr><td>能做什么</td><td>继续画、撤销、正式保存</td><td>只能正式保存（导出 PNG 与 ZIP）</td></tr>
+      </tbody>
+    </table>
+
+    <p>「期限内可以继续画」之所以成立，是因为 <code>deadline</code> 本身被存进了暂存数据：恢复时拿回同一个绝对时刻，剩余时间自然接着上次算，而不是重新给一份完整的限时。</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">applySession()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">applySession</span>(data) {
+  state.deadline = data.deadline;
+  state.duration = data.duration;
+  state.layers = data.layers.<span class="f">map</span>((l, i) =&gt; {
+    <span class="k">const</span> layer = <span class="f">createLayer</span>(l.name, i);
+    layer.id = l.id; layer.visible = l.visible; layer.opacity = l.opacity; layer.strokes = l.strokes || [];
+    <span class="f">renderLayer</span>(layer);
+    <span class="k">return</span> layer;
+  });
+  state.activeIndex = Math.<span class="f">min</span>(data.activeIndex || <span class="n">0</span>, state.layers.length - <span class="n">1</span>);
+  state.history = data.history || [];
+  <span class="f">composite</span>();
+  <span class="f">renderLayerList</span>();
+  <span class="f">updateHistoryButtons</span>();
+  el.setup.classList.<span class="f">add</span>(<span class="s">'hide'</span>);
+  el.main.classList.<span class="f">remove</span>(<span class="s">'hide'</span>);
+  <span class="f">startSessionUi</span>();
+}</div>
+
+    <p>注意两点：</p>
+    <ul>
+      <li>恢复时会<strong>重新建一层新的离屏 canvas</strong>（<code>createLayer()</code>），把存下来的笔画重新画上去。因为 IndexedDB 里存的本来就是笔画，不是位图。</li>
+      <li><code>state.history = data.history || []</code>——<strong>撤销历史也一起恢复了</strong>，所以恢复之后还能继续 Ctrl+Z。</li>
+    </ul>
+
+    <h2>8. 正式保存：PNG 与 ZIP 都要成功</h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">saveFormal()</span>（节选）</div>
+    <div class="code"><span class="k">async function</span> <span class="f">saveFormal</span>() {
+  el.saveBtn.disabled = <span class="k">true</span>;
+  el.saveBtn.textContent = <span class="s">'保存中…'</span>;
+  <span class="k">try</span> {
+    <span class="f">composite</span>();
+    <span class="k">const</span> pngBytes = <span class="k">await</span> <span class="f">canvasToBytes</span>(ctx.canvas);
+    <span class="k">const</span> entries = [];
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; state.layers.length; i++) {
+      <span class="k">const</span> layer = state.layers[i];
+      <span class="k">const</span> bytes = <span class="k">await</span> <span class="f">canvasToBytes</span>(layer.canvas);
+      entries.<span class="f">push</span>({ name: `layers/${String(i + <span class="n">1</span>).<span class="f">padStart</span>(<span class="n">2</span>, <span class="s">'0'</span>)}_${layer.name}.png`, data: bytes });
+    }
+    <span class="k">const</span> manifest = {
+      format: <span class="s">'hew-layers/1'</span>,
+      artworkId: <span class="s">'draft-'</span> + Date.<span class="f">now</span>(),
+      canvas: { width: SIZE, height: SIZE },
+      createdAt: <span class="k">new</span> Date().<span class="f">toISOString</span>(),
+      note: <span class="s">'編集履歴（元に戻す・やり直し）は含みません。非表示レイヤーも含みます。'</span>,
+      layers: state.layers.<span class="f">map</span>((l, i) =&gt; ({
+        index: i, name: l.name, file: entries[i].name, visible: l.visible, opacity: l.opacity
+      }))
+    };
+    entries.<span class="f">push</span>({ name: <span class="s">'manifest.json'</span>, data: <span class="k">new</span> TextEncoder().<span class="f">encode</span>(<span class="f">JSON.stringify</span>(manifest, <span class="k">null</span>, <span class="n">2</span>)) });
+    <span class="k">const</span> zipBlob = window.HEW.<span class="f">makeZip</span>(entries);
+    <span class="k">const</span> zipBytes = <span class="k">new</span> Uint8Array(<span class="k">await</span> zipBlob.<span class="f">arrayBuffer</span>());
+
+    <span class="k">const</span> draft = {
+      id: <span class="s">'d-'</span> + Date.<span class="f">now</span>(),
+      title: <span class="s">'無題の作品'</span>,
+      saved: <span class="k">true</span>,
+      createdAt: Date.<span class="f">now</span>(),
+      pngSize: pngBytes.length,
+      zipSize: zipBytes.length,
+      layerCount: state.layers.length,
+      preview: ctx.canvas.<span class="f">toDataURL</span>(<span class="s">'image/png'</span>)
+    };
+    <span class="k">const</span> drafts = window.HEW.store.<span class="f">get</span>(<span class="s">'hew.drafts'</span>, []);
+    drafts.<span class="f">unshift</span>(draft);
+    window.HEW.store.<span class="f">set</span>(<span class="s">'hew.drafts'</span>, drafts);
+
+    <span class="c">// 端末の一時データは正式保存成功後に削除</span>
+    <span class="k">await</span> <span class="f">clearTemp</span>();
+    state.saved = <span class="k">true</span>;
+    state.frozen = <span class="k">true</span>;
+    <span class="c">/* … 提示文案、按钮状态、出品設定へ 跳转 … */</span>
+  } <span class="k">catch</span> (e) {
+    console.<span class="f">error</span>(<span class="s">'保存に失敗しました'</span>, e);
+    el.saveBtn.disabled = <span class="k">false</span>;
+    el.saveBtn.textContent = <span class="s">'PNGとZIPを保存する'</span>;
+    el.drawNote.className = <span class="s">'note note--danger'</span>;
+    el.drawNote.textContent = <span class="s">'保存に失敗しました。60秒の猶予内に再試行してください。'</span>;
+    window.HEW.<span class="f">toast</span>(<span class="s">'保存に失敗しました'</span>, <span class="s">'err'</span>);
+  }
+}</div>
+
+    <p>「正式保存」的定义是<strong>两件事都成功</strong>：</p>
+    <ol class="steps">
+      <li><strong>合成 PNG 成功</strong>——<code>composite()</code> 把所有可见图层叠到主画布，然后 <code>canvasToBytes(ctx.canvas)</code> 导出。注意这里导的是<strong>主画布</strong>（合成结果），不是某一层。</li>
+      <li><strong>全图层 ZIP 成功</strong>——每张图层各导一张 PNG，加上 <code>manifest.json</code>，打包成 ZIP。<code>manifest.json</code> 里记录了画布尺寸、创建时间、每个图层的名字 / 文件名 / 可见性 / 不透明度。</li>
+      <li><strong>两者都成了</strong>才写入 <code>hew.drafts</code>，并设置 <code>state.saved = true</code>、<code>state.frozen = true</code>，删除 IndexedDB 里的暂存。</li>
+    </ol>
+
+    <p>任何一步抛错都会掉进 <code>catch</code>：按钮恢复可点，提示「60秒の猶予内に再試行してください」，暂存数据<strong>保留</strong>（因为 <code>clearTemp()</code> 在最后才调用）。这个顺序是刻意的——先确认成果落袋，再清理草稿。</p>
+
+    <p>ZIP 里<strong>包含非显示图层</strong>，manifest 的 <code>note</code> 字段也明说了：「編集履歴（元に戻す・やり直し）は含みません。非表示レイヤーも含みます。」</p>
+
+    <h2>9. ZIP 格式原理</h2>
+
+    <p>ZIP 不是一个「压缩包 API」，而是一种<strong>文件格式规范</strong>。整个文件由三段组成：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>组成</th><th>魔数</th><th>作用</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>本地文件头（Local File Header）</td><td><code>0x04034b50</code></td><td>每个文件一个，记录文件名、时间、CRC32、压缩后大小、原始大小，后面紧跟文件数据</td></tr>
+        <tr><td>中央目录（Central Directory）</td><td><code>0x02014b50</code></td><td>每个文件一项，是全文件的「目录」：文件名、CRC32、大小、本地文件头在文件中的偏移量</td></tr>
+        <tr><td>结束记录（EOCD）</td><td><code>0x06054b50</code></td><td>记录条目总数、中央目录的大小与起始偏移。解压工具靠它找到中央目录</td></tr>
+      </tbody>
+    </table>
+
+    <p>本项目的 <code>makeZip()</code> 用的是 <strong>stored（不压缩）</strong> 方式：压缩方法字段写 0，文件数据原样存放。理由很简单——PNG 本身已经是压缩格式，再套一层 deflate 收益极小，反而要引入压缩算法。</p>
+
+    <div class="code-head">js/common.js → <span class="f">crc32()</span> 与 <span class="f">makeZip()</span>（节选）</div>
+    <div class="code"><span class="k">const</span> CRC_TABLE = (() =&gt; {
+  <span class="k">const</span> t = <span class="k">new</span> Uint32Array(<span class="n">256</span>);
+  <span class="k">for</span> (<span class="k">let</span> n = <span class="n">0</span>; n &lt; <span class="n">256</span>; n++) {
+    <span class="k">let</span> c = n;
+    <span class="k">for</span> (<span class="k">let</span> k = <span class="n">0</span>; k &lt; <span class="n">8</span>; k++) c = (c &amp; <span class="n">1</span>) ? (<span class="n">0xEDB88320</span> ^ (c &gt;&gt;&gt; <span class="n">1</span>)) : (c &gt;&gt;&gt; <span class="n">1</span>);
+    t[n] = c &gt;&gt;&gt; <span class="n">0</span>;
+  }
+  <span class="k">return</span> t;
+})();
+<span class="k">function</span> <span class="f">crc32</span>(bytes) {
+  <span class="k">let</span> c = <span class="n">0xFFFFFFFF</span>;
+  <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) &amp; <span class="n">0xFF</span>] ^ (c &gt;&gt;&gt; <span class="n">8</span>);
+  <span class="k">return</span> (c ^ <span class="n">0xFFFFFFFF</span>) &gt;&gt;&gt; <span class="n">0</span>;
+}</div>
+
+    <div class="code-head">js/common.js → <span class="f">makeZip()</span>（本地文件头与中央目录）</div>
+    <div class="code"><span class="k">const</span> lh = <span class="k">new</span> Uint8Array(<span class="n">30</span> + nameBytes.length);
+<span class="k">const</span> dv = <span class="k">new</span> DataView(lh.buffer);
+dv.<span class="f">setUint32</span>(<span class="n">0</span>, <span class="n">0x04034b50</span>, <span class="k">true</span>);   <span class="c">// 本地文件头签名</span>
+dv.<span class="f">setUint16</span>(<span class="n">4</span>, <span class="n">20</span>, <span class="k">true</span>);            <span class="c">// 需要解压器版本 2.0</span>
+dv.<span class="f">setUint16</span>(<span class="n">6</span>, <span class="n">0x0800</span>, <span class="k">true</span>);          <span class="c">// 通用标志位：文件名为 UTF-8</span>
+dv.<span class="f">setUint16</span>(<span class="n">8</span>, <span class="n">0</span>, <span class="k">true</span>);               <span class="c">// 压缩方法 0 = stored</span>
+dv.<span class="f">setUint32</span>(<span class="n">14</span>, crc, <span class="k">true</span>);               <span class="c">// CRC32</span>
+dv.<span class="f">setUint32</span>(<span class="n">18</span>, data.length, <span class="k">true</span>);       <span class="c">// 压缩后大小</span>
+dv.<span class="f">setUint32</span>(<span class="n">22</span>, data.length, <span class="k">true</span>);       <span class="c">// 原始大小</span>
+dv.<span class="f">setUint16</span>(<span class="n">26</span>, nameBytes.length, <span class="k">true</span>);
+lh.<span class="f">set</span>(nameBytes, <span class="n">30</span>);
+parts.<span class="f">push</span>(lh, data);
+
+<span class="k">const</span> ch = <span class="k">new</span> Uint8Array(<span class="n">46</span> + nameBytes.length);
+<span class="k">const</span> cv = <span class="k">new</span> DataView(ch.buffer);
+cv.<span class="f">setUint32</span>(<span class="n">0</span>, <span class="n">0x02014b50</span>, <span class="k">true</span>);   <span class="c">// 中央目录项签名</span>
+cv.<span class="f">setUint32</span>(<span class="n">16</span>, crc, <span class="k">true</span>);
+cv.<span class="f">setUint32</span>(<span class="n">42</span>, offset, <span class="k">true</span>);            <span class="c">// 本地文件头的偏移量</span>
+ch.<span class="f">set</span>(nameBytes, <span class="n">46</span>);
+central.<span class="f">push</span>(ch);
+offset += lh.length + data.length;</div>
+
+    <p>CRC32 的作用是<strong>校验文件有没有损坏</strong>：解压工具读到数据后会重算一遍 CRC32，和文件头里记录的值比对，不一致就报「文件损坏」。它用的是标准的反射式多项式 <code>0xEDB88320</code>，配合 256 项查表，一字节一次查表，速度很快。</p>
+
+    <p>整个 <code>makeZip()</code> 最后把所有片段拼成一个 <code>Blob</code>：</p>
+
+    <div class="code-head">js/common.js → <span class="f">makeZip()</span>（收尾）</div>
+    <div class="code"><span class="k">const</span> eocd = <span class="k">new</span> Uint8Array(<span class="n">22</span>);
+<span class="k">const</span> ev = <span class="k">new</span> DataView(eocd.buffer);
+ev.<span class="f">setUint32</span>(<span class="n">0</span>, <span class="n">0x06054b50</span>, <span class="k">true</span>);   <span class="c">// EOCD 签名</span>
+ev.<span class="f">setUint16</span>(<span class="n">8</span>, entries.length, <span class="k">true</span>);      <span class="c">// 本盘条目数</span>
+ev.<span class="f">setUint16</span>(<span class="n">10</span>, entries.length, <span class="k">true</span>);     <span class="c">// 总条目数</span>
+ev.<span class="f">setUint32</span>(<span class="n">12</span>, cdSize, <span class="k">true</span>);             <span class="c">// 中央目录大小</span>
+ev.<span class="f">setUint32</span>(<span class="n">16</span>, offset, <span class="k">true</span>);             <span class="c">// 中央目录起始偏移</span>
+<span class="k">return new</span> <span class="f">Blob</span>(parts.<span class="f">concat</span>(central, [eocd]), { type: <span class="s">'application/zip'</span> });</div>
+
+    <p>三个魔数 <code>0x04034b50</code> / <code>0x02014b50</code> / <code>0x06054b50</code> 在小端序下对应 ASCII 的 <code>PK\3\4</code>、<code>PK\1\2</code>、<code>PK\5\6</code>——这就是所有 ZIP 文件都以 <code>PK</code> 开头的原因。</p>
+
+    <h2>10. 实现时踩过的坑</h2>
+
+    <div class="box box--pitfall">
+      <h4>坑一：把 <code>ctx.main</code> 存成了 2D 上下文，PNG / ZIP 导出直接报错</h4>
+      <p>早期的写法把「画布元素」和「画布上下文」塞进了同一个键，导致导出时拿错了对象：</p>
+      <div class="code-head">错误的写法（会报错）</div>
+      <div class="code"><span class="c">// ctx.main 里放的是 canvas 元素，但后面又当成上下文用</span>
+ctx.main = document.<span class="f">getElementById</span>(<span class="s">'drawCanvas'</span>);
+<span class="c">// …某处又执行 ctx.main = canvas.getContext('2d')，把元素覆盖掉了…</span>
+<span class="c">// 于是 saveFormal() 里这一行炸了：</span>
+<span class="k">const</span> pngBytes = <span class="k">await</span> <span class="f">canvasToBytes</span>(ctx.canvas);
+<span class="c">// → TypeError: canvas.toBlob is not a function</span></div>
+      <p>报错信息指向 <code>toBlob</code>，但真正的原因是「上下文没有 <code>toBlob</code>，只有元素才有」。正确做法是<strong>把两个「面」用两个名字分开存</strong>：</p>
+      <div class="code-head">js/canvas.js → <span class="f">init()</span>（现在的正确写法）</div>
+      <div class="code">ctx.canvas = canvas;               <span class="c">// ← canvas 元素：导出 PNG / ZIP 时用</span>
+ctx.main = canvas.<span class="f">getContext</span>(<span class="s">'2d'</span>);    <span class="c">// ← 2D 上下文：composite() 合成时用</span></div>
+      <p>教训：同一个对象的不同「面」（DOM 元素 / 上下文 / 数据）一定要用不同的名字分开存，别图省事共用一个 key——出错的报错信息会离真正的原因十万八千里。</p>
+    </div>
+
+    <div class="box box--pitfall">
+      <h4>坑二：改了 <code>canvas.js</code> 之后，浏览器还是跑旧代码</h4>
+      <p>调计时器的时候改了几行 <code>canvas.js</code>，刷新页面却毫无变化——因为 <code>draw.html</code> 里引用的是 <code>../js/canvas.js?v=1</code>，URL 没变，浏览器直接用了缓存里的旧副本。</p>
+      <p>修法就是第 1 章那条规则：<strong>改过 CSS / JS 之后把 <code>?v=N</code> 的 N 加一</strong>。绘图页尤其容易踩，因为它的交互全靠 JS，一旦用了旧文件，症状是「我明明改了却没反应」，很容易怀疑到逻辑上去。</p>
+      <div class="code-head">app/draw.html → <span class="f">&lt;script&gt;</span> 标签</div>
+      <div class="code">&lt;script src="../js/common.js?v=<span class="n">1</span>"&gt;&lt;/script&gt;
+&lt;script src="../js/canvas.js?v=<span class="n">1</span>"&gt;&lt;/script&gt;</div>
+      <p>调试时也可以在 DevTools 的 Network 面板勾上 <b>Disable cache</b>，再配合「清空缓存并硬性重新加载」（Ctrl+Shift+R）。</p>
+    </div>
+
+    <div class="box box--try">
+      <h4>动手实验：亲手把计时、撤销、断点续画各触发一遍</h4>
+      <ol>
+        <li><strong>制造一次时间到点</strong>：打开 <a href="../app/draw.html" target="_blank">绘图页</a>，选「10秒」开始，画两笔。等它自己冻结（计时器变绿、画布出现「保存済み・加筆できません」提示条）。这时再试着画一笔——画不上去。</li>
+        <li><strong>手动触发冻结</strong>：重新开始一次，在控制台执行 <code>HEWDraw.state.deadline = Date.now() + 2000;</code>。大约两秒后 <code>tick()</code> 就会发现时间到点并调用 <code>finishDrawing()</code>。这证明「时间真相只有 <code>deadline</code> 一个」。</li>
+        <li><strong>验证去抖</strong>：在控制台连着执行 <code>HEWDraw.undo(); HEWDraw.undo(); HEWDraw.undo();</code>（多次），同时盯着页面上的 <code>saveState</code> 文字。撤销会立刻改变画面，但「端末に一時保存しました」要等 400ms 之后才出现——这就是 <code>scheduleTempSave()</code> 的去抖。</li>
+        <li><strong>断点续画（期限内）</strong>：开始一次 30 秒的作画，画几笔后<strong>直接刷新页面</strong>。页面会出现「前回の描画」面板，写着剩余时间。点「前回の描画を復元する」，画面回来了——再按 Ctrl+Z，你甚至能把恢复回来的笔画撤销掉，因为 <code>history</code> 也被存下来了。</li>
+        <li><strong>断点续画（已过期）</strong>：开始一次 10 秒的作画，画几笔，等它自动冻结，然后刷新页面。这次恢复面板会写「期限を過ぎています」，按钮变成「固定された画像を読み込む」。点它——画布能显示，但<strong>画不上去</strong>，只能保存。这就是两条恢复规则的分野。</li>
+        <li><strong>正式保存</strong>：在期限内画完，点「PNGとZIPを保存する」。成功后页面提示「正式保存が完了しました（合成PNG … MiB / レイヤーZIP … MiB / 全Nレイヤー）」，并出现「出品設定へ」按钮。到第 4 章就会讲它怎么变成一场竞拍。</li>
+      </ol>
+    </div>
+
+    <nav class="prevnext">
+      <a href="ch2-canvas.html"><span>← 上一章</span><b>画布与图层：把「画画」变成数据</b></a>
+      <a class="is-next" href="ch4-auction.html"><span>下一章 →</span><b>竞拍与积分</b></a>
+    </nav>
+
+    <p class="fs-12 text-muted">读完这一章，去 <a href="quiz.html">自测题</a> 检验一下，然后再进入下一章。</p>
+  </article>
+</div>
+</body>
+</html>

@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第4章 竞拍与积分：一次入札背后的校验 — HEW 网页学习版</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">第4章 竞拍与积分</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+<div class="study-layout">
+  <aside class="study-side">
+    <div class="study-side__head">章节目录</div>
+    <ol>
+      <li><a href="ch1-architecture.html">整体架构</a></li>
+      <li><a href="ch2-canvas.html">画布与图层</a></li>
+      <li><a href="ch3-timer-storage.html">计时与暂存</a></li>
+      <li><a href="ch4-auction.html" class="is-on">竞拍与积分</a></li>
+      <li><a href="ch5-auth.html">认证与账户</a></li>
+      <li><a href="ch6-styles.html">样式系统</a></li>
+      <li><a href="quiz.html">自测题</a></li>
+    </ol>
+    <div class="study-side__foot"><a href="../index.html">← 返回学习导览</a></div>
+  </aside>
+  <article class="study-body">
+    <div class="chapter-head">
+      <span class="chapter-head__num">CHAPTER 04</span>
+      <h1>竞拍与积分：一次入札背后的校验</h1>
+      <p>把一次点击拆成八道校验、一个成本模型和一组成对出现的消费与返还——看懂这三条，就看懂了整个竞拍系统。</p>
+    </div>
+
+    <div class="objectives">
+      <h3>学习目标</h3>
+      <ul>
+        <li>能照着 <code class="code-inline">placeBid()</code> 的源码顺序，说出一次入札会被哪几道关卡拦下、为什么是这个顺序。</li>
+        <li>能解释「最高入札者自己加价只扣差额」的成本模型，并举出算例。</li>
+        <li>能证明「余额永不为负」这条不变式，并指出它依赖哪几行代码。</li>
+        <li>能说清自动入札的上限额规则、1pt 竞升、停止语义和「上限不得低于已受理入札额」。</li>
+        <li>能解释竞拍状态机的三个终态，以及取消与再出品各自的前置条件。</li>
+        <li>知道商品详情页为什么<strong>没有</strong>独立的入札页面（这是设计要求，不是缺功能）。</li>
+      </ul>
+    </div>
+
+    <h2>1. 代码地图：一条入札会经过哪些文件</h2>
+    <p>先建立空间感。竞拍相关逻辑并不集中在某个 <code class="code-inline">auction.js</code> 里，而是横跨三层：<code class="code-inline">js/common.js</code> 存放共享的领域逻辑，<code class="code-inline">app/auction.html</code> 负责页面交互，<code class="code-inline">app/admin.html</code> 负责管理侧的例外处理。</p>
+
+    <div class="code-head">js/common.js・app/auction.html・app/admin.html（函数分布）</div>
+    <div class="tree"><span class="d">js/</span>
+<span class="d">common.js</span>
+  <span class="f">placeBid()</span>           <span class="c">// 入札校验 + 消费 + 返还 + 受理</span>
+  <span class="f">auctionState()</span>       <span class="c">// 竞拍状态的读取与初始化</span>
+  <span class="f">saveAuctionState()</span>   <span class="c">// 竞拍状态的写回（localStorage）</span>
+  <span class="f">wallet.add()</span>         <span class="c">// 余额增减 + 交易履历追加</span>
+  <span class="f">resolveEndAt()</span>       <span class="c">// 每件作品独立的截止时刻</span>
+<span class="d">app/</span>
+<span class="d">auction.html</span>
+  <span class="f">bidForm</span>              <span class="c">// 调用 placeBid() 并渲染结果</span>
+  <span class="f">autoBidForm</span>          <span class="c">// 设定自动入札上限</span>
+  <span class="f">autoBidStop</span>          <span class="c">// 停止自动入札</span>
+  <span class="f">cancelBtn / relistBtn</span> <span class="c">// 出品者：取消 / 再出品</span>
+<span class="d">admin.html</span>
+  <span class="f">askReason()</span>          <span class="c">// 理由必填的确认弹窗</span>
+  <span class="f">data-cancel</span>          <span class="c">// 管理者取消 + 未返还分返还</span></div>
+
+    <p>注意这里的分工：<strong>校验逻辑放在 <code class="code-inline">common.js</code>，页面只负责调用和渲染</strong>。这样做的直接好处是——<code class="code-inline">placeBid()</code> 返回的是一个结构化的结果对象，页面根据 <code class="code-inline">res.ok</code> 和 <code class="code-inline">res.error</code> 决定显示什么文案，而不必自己重新判断「余额够不够」。</p>
+
+    <h2>2. <code class="code-inline">placeBid()</code> 的校验顺序</h2>
+    <p>函数开头有一段注释，直接写明了设计书里的五个条件：</p>
+
+    <div class="code-head">js/common.js → placeBid()</div>
+    <div class="code"><span class="c">/**</span>
+<span class="c"> * 入札を検証して受理する（同一トランザクション相当のローカル処理）</span>
+<span class="c"> * 条件: 開催中 / 期限前 / 本人出品禁止 / 現在価格+1以上 / 残高十分</span>
+<span class="c"> */</span>
+<span class="f">placeBid</span>(artworkId, amount) {
+  const s = <span class="f">session</span>();
+  <span class="k">if</span> (!s.loggedIn) <span class="k">return</span> { ok: <span class="k">false</span>, error: <span class="s">'login'</span>, message: <span class="s">'入札にはログインが必要です。'</span> };
+
+  <span class="k">const</span> art = ARTWORKS.<span class="f">find</span>((a) =&gt; String(a.id) === String(artworkId));
+  <span class="k">if</span> (!art) <span class="k">return</span> { ok: <span class="k">false</span>, message: <span class="s">'作品が見つかりません。'</span> };
+  <span class="k">if</span> (art.artist === s.username) <span class="k">return</span> { ok: <span class="k">false</span>, message: <span class="s">'自分の出品には入札できません。'</span> };
+
+  <span class="k">const</span> st = <span class="f">auctionState</span>(artworkId);
+  <span class="k">const</span> now = Date.now();
+  <span class="k">if</span> (art.endAt &lt;= now) <span class="k">return</span> { ok: <span class="k">false</span>, message: <span class="s">'締め切りのため入札を受け付けていません。'</span> };
+  <span class="k">if</span> (st.cancelled) <span class="k">return</span> { ok: <span class="k">false</span>, message: <span class="s">'この出品は取り消されています。'</span> };
+
+  <span class="k">const</span> value = Math.<span class="f">floor</span>(Number(amount));
+  <span class="k">if</span> (!isFinite(value) || value &lt;= <span class="n">0</span>) <span class="k">return</span> { ok: <span class="k">false</span>, message: <span class="s">'入札額を入力してください。'</span> };
+  <span class="k">if</span> (value &lt;= st.currentPrice) {
+    <span class="k">return</span> { ok: <span class="k">false</span>, message: `入札額は現在価格（${<span class="f">yen</span>(st.currentPrice)}pt）を上回る必要があります。` };
+  }</div>
+
+    <p>把上面这段翻译成一张检查单，顺序就是它在源码里的顺序：</p>
+
+    <ol class="steps">
+      <li><strong>是否已登录</strong>　<code class="code-inline">session().loggedIn</code> 为假直接返回，并打上 <code class="code-inline">error: 'login'</code>。页面靠这个标记决定要不要跳登录页。</li>
+      <li><strong>作品是否存在</strong>　按 <code class="code-inline">id</code> 在 <code class="code-inline">ARTWORKS</code> 里找。找不到就是脏数据，直接拒绝。</li>
+      <li><strong>是不是自己的作品</strong>　<code class="code-inline">art.artist === s.username</code> 就拒绝——出品者给自己的作品抬价没有意义，会破坏价格发现的公平性。</li>
+      <li><strong>是否还在截止时间之前</strong>　比较 <code class="code-inline">art.endAt &lt;= now</code>。注意基准是<strong>服务器受理时刻</strong>，不是点击时刻。</li>
+      <li><strong>是否已被取消</strong>　<code class="code-inline">st.cancelled</code> 为真就拒绝。</li>
+      <li><strong>金额本身是否合法</strong>　<code class="code-inline">Math.floor(Number(amount))</code> 把输入规整成整数；非数或非正数直接拒绝。</li>
+      <li><strong>是否超过当前价格</strong>　必须严格大于 <code class="code-inline">st.currentPrice</code>，也就是至少 1pt 的加价。</li>
+      <li><strong>余额是否充足</strong>　最后一道关卡，详见下一节。</li>
+    </ol>
+
+    <div class="box box--note">
+      <h4>为什么要按这个顺序</h4>
+      <p>前四道是<strong>状态校验</strong>（这件事本身是否还成立），第五道之后是<strong>数值校验</strong>（你给的数是否够）。把便宜的判断放前面：一是短路返回快，二是错误提示更准确——用户看到的应该是「这件已经结束了」，而不是「你的余额不够」这种会误导人的提示。</p>
+    </div>
+
+    <h2>3. 成本模型：最高入札者自己加价只扣差额</h2>
+    <p>这是整个积分系统最容易被忽略、也最省事的一处设计。想象你在竞拍里已经以 500pt 领先，此时你再出 800pt：</p>
+
+    <ul>
+      <li><strong>错误做法</strong>：扣 800pt，只剩 200pt 可用；</li>
+      <li><strong>本原型的做法</strong>：只扣 <code class="code-inline">800 − 500 = 300pt</code>，因为前 500pt 本来就在你手里。</li>
+    </ul>
+
+    <p>源码里就是一行三元表达式：</p>
+
+    <div class="code-head">js/common.js → placeBid()（成本与余额判定）</div>
+    <div class="code">    const top = st.bids[<span class="n">0</span>];
+    <span class="k">const</span> isTop = top &amp;&amp; top.bidder === s.username;
+    <span class="k">const</span> cost = isTop ? value - st.currentPrice : value;   <span class="c">// 最高入札者自身の増額は差額だけ消費</span>
+    <span class="k">const</span> balance = wallet.<span class="f">balance</span>();
+    <span class="k">if</span> (balance &lt; cost) {
+      <span class="k">return</span> { ok: <span class="k">false</span>, error: <span class="s">'points'</span>, message: `残高が不足しています（必要 ${<span class="f">yen</span>(cost)}pt / 残高 ${<span class="f">yen</span>(balance)}pt）。` };
+    }</div>
+
+    <p>三个变量各司其职：<code class="code-inline">st.bids[0]</code> 是当前最高入札（数组用 <code class="code-inline">unshift</code> 把新记录放在头部，所以索引 0 就是最高价），<code class="code-inline">isTop</code> 判断这条最高价是不是自己的，<code class="code-inline">cost</code> 决定真正要从余额里扣多少。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>场景</th><th>当前价格</th><th>本次出价</th><th>isTop</th><th>实际消费 cost</th><th>余额检查用谁</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>首次参与竞拍</td><td>500pt</td><td>700pt</td><td>false</td><td>700pt</td><td>700pt</td></tr>
+        <tr><td>自己已经是最高者，自己加价</td><td>500pt</td><td>800pt</td><td>true</td><td>300pt（差额）</td><td>300pt</td></tr>
+        <tr><td>自己已经是最高者，被别人超掉后又超回来</td><td>900pt</td><td>1000pt</td><td>false</td><td>1000pt</td><td>1000pt</td></tr>
+      </tbody>
+    </table>
+
+    <p>第三行值得停一下：被人超掉时你的那一笔已经被<strong>返还</strong>了，所以再次出价要重新拿出全额；而自己连续加价只需要补差额。这正好把下一节的返还逻辑也带出来了。</p>
+
+    <h2>4. 消费与返还成对：余额永不为负</h2>
+    <p>积分系统最怕两件事：钱扣了货没了，以及余额被扣成负数。原型用两条规则同时解决：</p>
+
+    <ol class="steps">
+      <li><strong>先检查后扣款</strong>　<code class="code-inline">if (balance &lt; cost) return ...</code> 出现在 <code class="code-inline">wallet.add(-cost, ...)</code> 之前，而且用的是严格小于。所以扣款发生时余额一定够，扣完仍然 ≥ 0。</li>
+      <li><strong>返还只加不扣</strong>　返还走的是 <code class="code-inline">wallet.add(top.amount, ...)</code>，金额为正，只会增加余额。</li>
+      <li><strong>返还带幂等标记</strong>　每条最高入札记录上有 <code class="code-inline">refunded</code> 标记，被返还过就打上 <code class="code-inline">true</code>，之后任何路径再碰到它都不会重复返还。</li>
+    </ol>
+
+    <div class="code-head">js/common.js → placeBid()（消费与返还）</div>
+    <div class="code">    <span class="c">// 前最高入札者への返還（このプロトタイプでは自分の残高だけを管理する）</span>
+    <span class="k">let</span> refunded = <span class="n">0</span>;
+    <span class="k">if</span> (top &amp;&amp; !isTop) {
+      <span class="k">if</span> (top.bidder === s.username) {
+        wallet.<span class="f">add</span>(top.amount, `返還（${art.title}）`, { auctionId: art.id });
+        refunded = top.amount;
+      }
+      top.refunded = <span class="k">true</span>;
+    }
+    wallet.<span class="f">add</span>(-cost, `入札（${art.title}）`, { auctionId: art.id });
+
+    st.currentPrice = value;
+    st.bids.<span class="f">unshift</span>({ id: <span class="s">'b'</span> + Date.now(), bidder: s.username, amount: value, at: now, auto: <span class="k">false</span>, me: <span class="k">true</span> });
+    <span class="f">saveAuctionState</span>(art.id, st);</div>
+
+    <div class="box box--pitfall">
+      <h4>踩过的坑：把「别人被顶掉的入札」退款记到了自己头上</h4>
+      <p>最初的写法是：只要有人被顶掉，就直接 <code class="code-inline">wallet.add(top.amount, ...)</code> 给自己加钱。结果很荒唐——你把别人的出价顶掉了，系统却把这笔钱退到了<strong>你的</strong>余额上，等于白嫖了别人的保证金。修正的关键就是上面那个 <code class="code-inline">if (top.bidder === s.username)</code> 守卫：<strong>只有被顶掉的那个人是你，才可以把钱退给你</strong>。</p>
+      <p>顺带一个读代码时会愣一下的细节：在 <code class="code-inline">placeBid()</code> 里，<code class="code-inline">!isTop</code> 已经蕴含了「最高入札者不是我」，所以内层的 <code class="code-inline">top.bidder === s.username</code> 永远不会成立——<code class="code-inline">placeBid()</code> 返回的 <code class="code-inline">refunded</code> 恒为 0。这不是 bug，而是原型的诚实之处：它只维护<strong>当前登录用户自己</strong>的钱包，别人被顶掉时我们只能打上 <code class="code-inline">refunded</code> 标记，真正的入账要在服务端完成。真正会退钱到你余额的，是下一节的管理者取消路径。</p>
+    </div>
+
+    <h2>5. 余额不足：要给出下一步，不能只报错</h2>
+    <p>校验失败只是第一步。校验通过之后还有一整套用户可见的处理，特别是余额不足这一种——用户如果只看到一句「余额不足」，就只能干瞪眼。</p>
+
+    <div class="code-head">app/auction.html → 入札フォーム送信（残高不足時の導線）</div>
+    <div class="code">    const res = H.<span class="f">placeBid</span>(art.id, bidAmount.value);
+    <span class="k">if</span> (!res.ok) {
+      <span class="k">if</span> (res.error === <span class="s">'points'</span>) {
+        msgBox.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;'</span> + res.message +
+          <span class="s">' &lt;a href="charge.html"&gt;チャージ画面へ&lt;/a&gt;&lt;/div&gt;'</span>;
+      } <span class="k">else</span> <span class="k">if</span> (res.error === <span class="s">'login'</span>) {
+        msgBox.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;'</span> + res.message + <span class="s">'&lt;/div&gt;'</span>;
+      } <span class="k">else</span> {
+        msgBox.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;'</span> + res.message + <span class="s">'&lt;/div&gt;'</span>;
+      }
+      H.<span class="f">toast</span>(res.message, <span class="s">'err'</span>);
+      <span class="k">return</span>;
+    }</div>
+
+    <div class="box box--pitfall">
+      <h4>踩过的坑：余额不足时只弹一句错误</h4>
+      <p>最早版本只做了 <code class="code-inline">H.toast(res.message, 'err')</code>，用户看到「残高が不足しています」就结束了，可原型里根本没有真实的充值入口。改成在 <code class="code-inline">res.error === 'points'</code> 分支里额外挂一个 <code class="code-inline">&lt;a href="charge.html"&gt;チャージ画面へ&lt;/a&gt;</code>，把「知道了」变成「现在就能去处理」。设计书也明确要求：<strong>只有入札所需积分不足时，才允许从商品详情页跳到应用内充值页</strong>。</p>
+    </div>
+
+    <h2>6. 自动入札：上限额、1pt 竞升与停止语义</h2>
+    <p>自动入札解决的是「我不想一直盯着页面」的问题。用户给出上限额，系统在有人出价时自动加价追上去，直到触顶。原型里，设定逻辑写在商品详情页：</p>
+
+    <div class="code-head">app/auction.html → 自動入札の設定</div>
+    <div class="code">    <span class="k">const</span> max = Math.<span class="f">floor</span>(Number(autoMax.value));
+    <span class="k">if</span> (!isFinite(max) || max &lt;= st.currentPrice) {
+      H.<span class="f">toast</span>(<span class="s">'上限額は現在価格より大きくしてください'</span>, <span class="s">'err'</span>);
+      <span class="k">return</span>;
+    }
+    <span class="k">const</span> top = st.bids[<span class="n">0</span>];
+    <span class="k">const</span> isTop = top &amp;&amp; top.bidder === session.username;
+    <span class="k">const</span> need = isTop ? max - st.currentPrice : max;
+    <span class="k">if</span> (H.wallet.<span class="f">balance</span>() &lt; need) {
+      H.<span class="f">toast</span>(<span class="s">'次の入札に必要な残高が不足しています。残高 '</span> + H.<span class="f">yen</span>(H.wallet.<span class="f">balance</span>()) + <span class="s">'pt / 必要 '</span> + H.<span class="f">yen</span>(need) + <span class="s">'pt'</span>, <span class="s">'err'</span>);
+      <span class="k">return</span>;
+    }
+    st.autoBids[session.username] = max;
+    H.<span class="f">saveAuctionState</span>(art.id, st);</div>
+
+    <p>规则可以整理成六条，每一条都能在上面的代码或状态结构里找到落点：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>规则</th><th>含义</th><th>源码依据</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>上限额必须大于当前价格</td><td>否则设置直接被拒绝</td><td>max &lt;= st.currentPrice 的早退分支</td></tr>
+        <tr><td>设置时必须备足「下一次入札所需余额」</td><td>本人已是最高者时按差额算，否则按上限全额算</td><td>need = isTop ? max - currentPrice : max</td></tr>
+        <tr><td>上限额本身可以超过余额</td><td>不需要一次冻结上限全额的额度，只冻结「下一次要出的那一档」</td><td>余额判定用的是 need 而不是 max</td></tr>
+        <tr><td>1pt 逐级竞升</td><td>别人加价后只追 1pt，不是一口气跳到上限</td><td>st.autoBids[user] 只记上限，实际加价在服务端循环中完成</td></tr>
+        <tr><td>停止后已受理的入札仍然有效</td><td>停止只是「不再继续跟价」，已经出价的钱不退、竞价不撤销</td><td>停止按钮只 delete st.autoBids[user]，不动 st.bids</td></tr>
+        <tr><td>上限不得低于已受理的入札额</td><td>因为当前价格就等于已受理的最高入札额，上限必须严格大于它</td><td>同上：max &lt;= st.currentPrice 被拒绝</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-head">app/auction.html → 自動入札の停止</div>
+    <div class="code">  document.<span class="f">getElementById</span>(<span class="s">'autoBidStop'</span>).addEventListener(<span class="s">'click'</span>, () =&gt; {
+    <span class="k">if</span> (!st.autoBids[session.username]) { H.<span class="f">toast</span>(<span class="s">'設定はありません'</span>, <span class="s">'err'</span>); <span class="k">return</span>; }
+    <span class="k">delete</span> st.autoBids[session.username];
+    H.<span class="f">saveAuctionState</span>(art.id, st);
+    <span class="f">renderAuto</span>();
+    H.<span class="f">toast</span>(<span class="s">'自動入札を停止しました。受理済みの入札はそのまま残ります。'</span>);
+  });</div>
+
+    <p>状态结构本身只存一个「谁、设了多少上限」的映射表，上限额就是全部信息：</p>
+
+    <div class="code-head">js/common.js → auctionState()</div>
+    <div class="code">      map[id] = {
+        currentPrice: art.price,
+        startPrice: art.start,
+        bids: seeds.<span class="f">reverse</span>(),
+        autoBids: {},          <span class="c">// bidder -&gt; maxAmount</span>
+        status: art.status,
+        winnerId: <span class="k">null</span>,
+        finalPrice: <span class="k">null</span>,
+        cancelled: <span class="k">false</span>
+      };</div>
+
+    <h2>7. 竞拍状态机：active → ended / cancelled</h2>
+    <p>竞拍对象由四个字段刻画：<code class="code-inline">status</code>（active / ended）、<code class="code-inline">cancelled</code>（是否被取消）、<code class="code-inline">winnerId</code>（落札者）、<code class="code-inline">finalPrice</code>（落札额）。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>状态</th><th>进入条件</th><th>还能入札吗</th><th>页面上显示</th><th>积分动作</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>active</td><td>出品确认后立即开始（endAt = 出品时刻 + 举办时长）</td><td>可以</td><td>入札フォーム可用 + 剩余时间倒计时</td><td>每次入札扣款 / 被顶掉时返还</td></tr>
+        <tr><td>ended（有入札）</td><td>超过 endAt 且存在已受理入札</td><td>不可以</td><td>朱印「落札決定」+ 落札者与落札额</td><td>落札额一次性加给出品者</td></tr>
+        <tr><td>ended（无入札）</td><td>超过 endAt 但没有任何入札</td><td>不可以</td><td>灰印「未落札」</td><td>没有任何消费，也不返还</td></tr>
+        <tr><td>cancelled</td><td>本人取消（无入札）或管理者取消（理由必填）</td><td>不可以</td><td>灰印「取消」+ 说明「取引履歴は保持されます」</td><td>管理者取消时返还未返还分</td></tr>
+      </tbody>
+    </table>
+
+    <p>终态的渲染在 <code class="code-inline">renderEnded()</code> 里，用的正是 CSS 里定义的「印章」视觉语言——成功用青玉色，取消与未落札用灰色：</p>
+
+    <div class="code-head">app/auction.html → renderEnded()</div>
+    <div class="code">    state.innerHTML = st.cancelled
+      ? <span class="s">'&lt;div class="stamp stamp--muted"&gt;取消&lt;/div&gt;&lt;p class="mt-2 fs-13"&gt;この出品は取り消されました。取引履歴は保持されます。&lt;/p&gt;'</span>
+      : (st.bids.length
+        ? <span class="s">'&lt;div class="stamp stamp--jade"&gt;落札&lt;br&gt;決定&lt;/div&gt;&lt;p class="mt-2 fs-13"&gt;落札者 &lt;b&gt;'</span> +
+          (winner ? winner.bidder : <span class="s">'—'</span>) + <span class="s">'&lt;/b&gt; ／ 落札額 &lt;b class="num"&gt;'</span> + H.<span class="f">yen</span>(st.finalPrice || st.currentPrice) +
+          <span class="s">' pt&lt;/b&gt;&lt;/p&gt;&lt;p class="fs-12 text-muted"&gt;結果確定待ちの間は入札できません。確定後、作者と落札者は原寸PNGとレイヤーZIPをダウンロードできます。&lt;/p&gt;'</span>
+        : <span class="s">'&lt;div class="stamp stamp--muted"&gt;未落札&lt;/div&gt;&lt;p class="mt-2 fs-13"&gt;入札がなかったため落札は成立しません。ポイントの消費も発生していません。&lt;/p&gt;'</span>);</div>
+
+    <div class="box box--note">
+      <h4>原型与真实系统的差别</h4>
+      <p>原型里「是否已结束」是页面加载时用 <code class="code-inline">art.endAt &lt;= Date.now()</code> 现算的；而 <code class="code-inline">winnerId</code> 和 <code class="code-inline">finalPrice</code> 这两个字段虽然已经建模，却要等真实服务端的「落札確定」任务来写入。设计书里对应的是一条硬要求：<strong>落札確定时把落札额全额一次性加给出品者，不做手续费，落札者不重复扣款，重复执行也不会重复加钱或重复通知。</strong></p>
+    </div>
+
+    <h2>8. 为什么没有独立的入札页面</h2>
+    <p>第一次浏览 <code class="code-inline">app/</code> 目录时，很容易以为「缺了一个 bid.html」。其实这是设计书上明确写死的：</p>
+
+    <div class="code-head">設計・要件/画面遷移図.md → 画面遷移図（正本引用）</div>
+    <div class="code">- 入札結果は商品詳細画面内に再表示し、専用の入札画面には遷移しない。
+- 画面番号3の入札画面は廃止済みである。</div>
+
+    <div class="code-head">設計・要件/要件定義書.md → 5.4 手動入札・ポイントの消費と返却</div>
+    <div class="code">- 商品詳細画面内で金額を入力・確認・確定する。専用の入札画面は設けず、
+  成功後は同じ画面で最新価格と結果を表示する。</div>
+
+    <p>理由很实际：入札是一个<strong>高频、需要即时反馈</strong>的动作。多一次页面跳转意味着用户要在两个页面之间来回切换才能看到「我出价成功了没」「现在多少价了」「谁在领先」。所以原型把入札表单直接放进商品详情页右侧的 <code class="code-inline">.bid-box</code> 面板里，入札成功后<strong>原地重绘</strong>当前价格、快捷加价按钮和入札历史，不做任何跳转：</p>
+
+    <ul>
+      <li>提交成功 → <code class="code-inline">refreshPrice()</code> 更新当前价格与余额行；</li>
+      <li>→ <code class="code-inline">renderQuick()</code> 按新的当前价格重算 +1 / +10 / +50 / +100 的快捷按钮；</li>
+      <li>→ <code class="code-inline">renderHistory()</code> 重绘入札历史表，并给自己的行加 <code class="code-inline">is-me</code> 高亮。</li>
+    </ul>
+
+    <p>同理，「余额不足」时也只允许跳到<strong>应用内</strong>的充值页——这是唯一一条允许离开详情页的出向链接，也是设计书的原文要求。</p>
+
+    <h2>9. 取消与再出品：两条规则要分清</h2>
+    <p>「取消」和「再出品」是两件不同的事，前置条件也不同。商品详情页里，出品者操作面板被作者本人才能看到：</p>
+
+    <div class="code-head">app/auction.html → 出品者の操作（取消・再出品）</div>
+    <div class="code">    document.<span class="f">getElementById</span>(<span class="s">'cancelBtn'</span>).addEventListener(<span class="s">'click'</span>, () =&gt; {
+      <span class="k">if</span> (ended) { H.<span class="f">toast</span>(<span class="s">'終了日時は過ぎているため取り消せません'</span>, <span class="s">'err'</span>); <span class="k">return</span>; }
+      <span class="k">if</span> (st.bids.length &gt; <span class="n">0</span>) { H.<span class="f">toast</span>(<span class="s">'入札が1件もあるため、本人の取り消しはできません'</span>, <span class="s">'err'</span>); <span class="k">return</span>; }
+      st.cancelled = <span class="k">true</span>;
+      H.<span class="f">saveAuctionState</span>(art.id, st);
+      H.<span class="f">toast</span>(<span class="s">'出品を取り消しました。履歴は保持されます。'</span>, <span class="s">'ok'</span>);
+      <span class="f">renderEnded</span>();
+      document.<span class="f">getElementById</span>(<span class="s">'cancelBtn'</span>).disabled = <span class="k">true</span>;
+    });
+    document.<span class="f">getElementById</span>(<span class="s">'relistBtn'</span>).addEventListener(<span class="s">'click'</span>, () =&gt; {
+      <span class="k">if</span> (st.winnerId) { H.<span class="f">toast</span>(<span class="s">'落札済みの作品は再出品できません'</span>, <span class="s">'err'</span>); <span class="k">return</span>; }
+      <span class="k">if</span> (!ended &amp;&amp; !st.cancelled) { H.<span class="f">toast</span>(<span class="s">'開催中の出品は取り消してから再出品してください'</span>, <span class="s">'err'</span>); <span class="k">return</span>; }
+      location.href = <span class="s">'listing.html?relist='</span> + art.id;
+    });</div>
+
+    <p>本人取消的条件是三条同时成立：<strong>開催中</strong>、<strong>结束时间之前</strong>、<strong>一件已受理入札都没有</strong>。已经有别人押了钱，就不能一撤了之——否则等于给最高入札者一个「无风险反悔」的机会。</p>
+
+    <p>管理者取消则宽松得多：入札之后也能取消，但必须<strong>填写理由</strong>，并且要<strong>返还未返还的金额</strong>、<strong>停止全部自动入札</strong>：</p>
+
+    <div class="code-head">app/admin.html → 管理者の取り消し（理由必須・未返還分のみ返還）</div>
+    <div class="code">      <span class="c">// 未返還分の全額返還（返還済みの入札は二重返還しない）</span>
+      <span class="k">const</span> top = st.bids[<span class="n">0</span>];
+      <span class="k">let</span> refunded = <span class="n">0</span>;
+      <span class="k">if</span> (top &amp;&amp; !top.refunded) {
+        <span class="k">if</span> (top.bidder === H.<span class="f">session</span>().username) {
+          H.wallet.<span class="f">add</span>(top.amount, <span class="s">'返還（管理者取消：'</span> + art.title + <span class="s">'）'</span>, { auctionId: art.id });
+          refunded = top.amount;
+        }
+        top.refunded = <span class="k">true</span>;
+      }
+      st.cancelled = <span class="k">true</span>;
+      st.cancelReason = reason;
+      st.cancelAt = Date.now();
+      <span class="c">// 自動入札の停止</span>
+      Object.<span class="f">keys</span>(st.autoBids).<span class="f">forEach</span>((k) =&gt; <span class="k">delete</span> st.autoBids[k]);
+      H.<span class="f">saveAuctionState</span>(art.id, st);</div>
+
+    <p>三道保险值得逐一读：<code class="code-inline">!top.refunded</code> 保证不是第二次返还；<code class="code-inline">top.bidder === H.session().username</code> 保证退给<strong>被顶掉的那个人</strong>而不是操作者；<code class="code-inline">top.refunded = true</code> 把这次返还标记掉，后续任何路径都不会再退一次。</p>
+
+    <p>再出品则是<strong>创建一场全新的竞拍</strong>，而不是复活旧的那场：</p>
+
+    <div class="code-head">app/listing.html → 再出品は新しいオークションを作る</div>
+    <div class="code">    <span class="k">const</span> id = relistArt ? <span class="s">'re'</span> + relistArt.id : <span class="s">'c'</span> + now;
+    ...
+    <span class="k">if</span> (relistArt) {
+      <span class="c">// 新しいオークションを作る。過去の履歴は消さない。</span>
+      artwork.relistedFrom = relistArt.id;
+    }
+    H.<span class="f">addArtwork</span>(artwork);
+    <span class="c">// 競売状態を初期化（現在価格＝開始価格）</span>
+    <span class="k">const</span> st = H.<span class="f">auctionState</span>(id);
+    st.currentPrice = price;
+    st.startPrice = price;
+    st.bids = [];
+    H.<span class="f">saveAuctionState</span>(id, st);</div>
+
+    <p>新竞拍拿到新 id（<code class="code-inline">'re' + 原id</code>），入札列表清空，当前价格回到开始价格；旧竞拍作为一条历史记录留在列表里，出品・落札履历里仍然能查到。设计书对此有一句精确的话：<strong>「未落札・取消済みも公開履歴として残し、下書きへ戻さない」</strong>——作品可以回到竞拍市场，但回不到下架状态。</p>
+
+    <h2>10. 积分交易历史：wallet.add()</h2>
+    <p>账户页的「取引履歴」表格读的就是钱包的 <code class="code-inline">txs</code> 数组。每一次余额变动都必须留痕，追加逻辑只有一个函数：</p>
+
+    <div class="code-head">js/common.js → wallet.add()</div>
+    <div class="code">    <span class="f">add</span>(amount, label, meta) {
+      <span class="k">const</span> w = <span class="k">this</span>.all();
+      w.balance += amount;
+      w.txs.<span class="f">unshift</span>({
+        id: Date.now(), type: amount &gt;= <span class="n">0</span> ? <span class="s">'bonus'</span> : <span class="s">'bid'</span>,
+        label, amount, at: Date.now(),
+        auctionId: (meta &amp;&amp; meta.auctionId) || <span class="k">null</span>
+      });
+      store.<span class="f">set</span>(<span class="s">'hew.wallet'</span>, w);
+      <span class="k">return</span> w.balance;
+    }</div>
+
+    <p>三个设计点：</p>
+
+    <ul>
+      <li><strong>余额与履历同源</strong>　余额和流水存在同一个对象里，一起写入 <code class="code-inline">hew.wallet</code>，不会出现「钱扣了但流水没记」的裂缝。</li>
+      <li><strong>新记录插在头部</strong>　<code class="code-inline">unshift</code> 让最新的排在最前，账户页直接 <code class="code-inline">map</code> 出来就是倒序，不用再排一次。</li>
+      <li><strong>type 按正负自动判定</strong>　正数记为 <code class="code-inline">bonus</code>，负数记为 <code class="code-inline">bid</code>。原型省掉了第三种类型；种子数据里其实存在 <code class="code-inline">'refund'</code> 这个类型，说明真实系统要区分「返还」和「奖励」——两者都是加钱，但对账口径不同。</li>
+    </ul>
+
+    <p>附带看一个余额计算的细节：钱包第一次被读取时，会把种子交易全部求和作为初始余额。</p>
+
+    <div class="code-head">js/common.js → wallet.all()</div>
+    <div class="code">    <span class="f">all</span>() {
+      <span class="k">const</span> w = store.<span class="f">get</span>(<span class="s">'hew.wallet'</span>, <span class="k">null</span>);
+      <span class="k">if</span> (!w) {
+        <span class="k">const</span> balance = TRANSACTIONS.<span class="f">reduce</span>((sum, t) =&gt; sum + t.amount, <span class="n">0</span>);
+        store.<span class="f">set</span>(<span class="s">'hew.wallet'</span>, { balance, txs: TRANSACTIONS });
+        <span class="k">return</span> { balance, txs: TRANSACTIONS };
+      }
+      <span class="k">return</span> w;
+    }</div>
+
+    <h2>11. 动手实验</h2>
+
+    <div class="lab">
+      <div class="lab__head"><b>LAB</b> 亲手验证「差额扣款」与「余额不为负」</div>
+      <div class="lab__body">
+        <ol class="steps">
+          <li><strong>打开开发者工具</strong>　在 <code class="code-inline">app/home.html</code> 按 F12，切到 <b>Console</b> 标签页。</li>
+          <li><strong>看一眼当前余额和最高价</strong>　执行 <code class="code-inline">HEW.wallet.balance()</code> 和 <code class="code-inline">HEW.auctionState(101).currentPrice</code>。记下两个数字。</li>
+          <li><strong>先当一次「被顶掉的人」</strong>　在 Console 里执行 <code class="code-inline">HEW.session()</code>，看返回的 <code class="code-inline">username</code> 是不是 <code class="code-inline">saki_ysk</code>。如果不是你，就在页面右上角点「ログアウト」，换成作品作者以外的身份再回来。</li>
+          <li><strong>自己给自己抬价</strong>　找到一件<strong>不是你自己的</strong>作品（作者列不是你的用户名），记下它当前的最高价与最高入札者。反复出价直到最高入札者变成你自己，然后再出一次更高的价。</li>
+          <li><strong>对照观察</strong>　看余额变化量是不是恰好等于「新出价 − 当前价格」的差额，而不是新出价的全额。再出一次让<strong>别人</strong>（用另一个浏览器标签或无痕窗口切成别的用户名）超掉你，观察你的余额有没有被退回来。</li>
+          <li><strong>验证不变式</strong>　每次操作后执行 <code class="code-inline">HEW.wallet.balance()</code>，确认它始终 ≥ 0。再故意输入一个远超余额的数字，确认入札被拒绝、余额纹丝不动。</li>
+        </ol>
+        <p class="fs-12 text-muted">提示：<code class="code-inline">HEW.auctionState(id)</code> 会把状态写回 localStorage，所以观察完可以打开 <b>Application → Local Storage</b> 直接看 <code class="code-inline">hew.auctions</code> 与 <code class="code-inline">hew.wallet</code> 的 JSON 长得什么样。</p>
+      </div>
+    </div>
+
+    <div class="box box--try">
+      <h4>再试一步：读懂「返还」为什么不在 placeBid 里发生</h4>
+      <p>在 Console 里连续执行下面两句，比较结果：</p>
+      <p><code class="code-inline">HEW.auctionState(101).bids[0]</code> 和 <code class="code-inline">HEW.auctionState(101).bids[0].refunded</code>。</p>
+      <p>当最高入札者是你自己时，第一句里的 <code class="code-inline">bidder</code> 就是你的用户名，第二句是 <code class="code-inline">undefined</code>（还没被返还过）。当你被别人顶掉后再看，两句的差别就体现出来了：<code class="code-inline">refunded</code> 变成 <code class="code-inline">true</code>，表示「这一笔已经处理过返还，不会再退第二次」。然后去 <code class="code-inline">app/admin.html</code> 用「理由付きで取り消す」取消一场竞拍，回来再看 <code class="code-inline">HEW.wallet.txs()</code> 的第一条——那才是真正落到你余额上的返还记录。</p>
+    </div>
+
+    <div class="box box--note">
+      <h4>原型与真实系统的差别（再强调一次）</h4>
+      <p>原型里「入札受理」是一段同步的本地逻辑；真实系统必须在<strong>一个数据库事务</strong>里锁定竞拍行与入札者行、校验最新价格与余额，再同时更新价格、入札、余额和流水，并且让重复提交不会重复扣款。设计书原文：「残高更新・入札・取引履歴は同一トランザクションで処理し、残高は負にしない」。</p>
+    </div>
+
+    <p>做完 <a href="quiz.html">自测题</a> 再来下一章：下一章讲认证与账户，也就是「谁可以按下这个按钮」的另一半。</p>
+
+    <nav class="prevnext">
+      <a href="ch3-timer-storage.html"><span>← 上一章</span><b>计时、撤销与断点续画</b></a>
+      <a class="is-next" href="ch5-auth.html"><span>下一章 →</span><b>认证与账户：用户名、密码与一次性恢复码</b></a>
+    </nav>
+  </article>
+</div>
+</body>
+</html>

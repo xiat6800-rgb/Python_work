@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 出品設定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="listing">
+<!-- ==================== 本页学习要点 ====================
+     表单校验、出品状态跳转与再出品分支
+     观察点：把举办时间选成超过事件剩余时间会被拒绝；URL 上的 ?relist= 会切换成再出品模式。
+     对应教程：第1章 整体架构
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>表单校验、出品状态跳转与再出品分支</b> —— 见 <a href="../learn/ch1-architecture.html">第1章 整体架构</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ <a href="account.html">アカウント</a> ／ 出品設定</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">LISTING SETTINGS</p>
+    <h1 id="listingTitle">出品設定</h1>
+    <p id="listingLead">下書きを選んで、タイトル・説明・タグ・開始価格・開催時間を決めて公開してください。公開と同時にオークションが開始します。</p>
+  </div>
+
+  <div class="detail">
+    <!-- 下書き -->
+    <section>
+      <div class="panel">
+        <div class="panel__head">出品する下書き <small>DRAFT</small></div>
+        <div class="panel__body">
+          <div id="relistNotice"></div>
+          <div class="draft-picker" id="draftPicker"></div>
+          <div class="draft-preview mt-2">
+            <img id="draftPreview" src="" alt="下書きのプレビュー">
+            <div class="draft-preview__meta">
+              <dl class="kv" id="draftMeta"></dl>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel mt-2">
+        <div class="panel__head">公開前の確認 <small>CONFIRMATION</small></div>
+        <div class="panel__body">
+          <div class="note note--warn">
+            公開すると、作者と落札確定済みの落札者に原寸PNGと全レイヤーZIPを配布します。
+            <strong>非表示のレイヤーもZIPに含まれます。</strong>編集履歴（元に戻す・やり直し）は含まれません。
+          </div>
+          <div class="note mt-2">
+            開催時間は 5分・10分・15分・20分から選びます。締め切り直前の入札でも自動延長はしません。
+            終了日時を過ぎた後の入札は受け付けません。
+          </div>
+          <div class="note mt-2">
+            正式保存後にアプリ内での加筆・レイヤー編集・データの差し替えはできません。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- フォーム -->
+    <aside class="detail__side">
+      <div class="panel panel--accent">
+        <div class="panel__head">出品情報 <small>LISTING</small></div>
+        <div class="panel__body">
+          <form id="listingForm" class="stack">
+            <div class="field">
+              <label class="field__label" for="title">タイトル <span class="field__req">必須</span></label>
+              <input class="input" id="title" type="text" maxlength="200" placeholder="作品のタイトル">
+            </div>
+
+            <div class="field">
+              <label class="field__label" for="description">説明</label>
+              <textarea class="textarea" id="description" maxlength="1000" placeholder="作品についての説明"></textarea>
+            </div>
+
+            <div class="field">
+              <label class="field__label">タグ <span class="field__hint">既存タグから複数選択（AND検索に対応）</span></label>
+              <div class="tool-row" id="tagPicker"></div>
+              <p class="fs-12 text-muted mt-1" id="tagCount">選択中のタグ：0</p>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label class="field__label" for="startPrice">開始価格 <span class="field__req">必須</span></label>
+                <input class="input input--num" id="startPrice" type="number" min="0" step="1" value="0" inputmode="numeric">
+                <p class="fs-12 text-muted">0以上の整数pt。最低落札価格は使いません。</p>
+              </div>
+              <div class="field">
+                <label class="field__label" for="duration">開催時間 <span class="field__req">必須</span></label>
+                <select class="select" id="duration">
+                  <option value="5">5分</option>
+                  <option value="10" selected>10分（既定）</option>
+                  <option value="15">15分</option>
+                  <option value="20">20分</option>
+                </select>
+                <p class="fs-12 text-muted" id="eventRemain">イベント終了まで確保できる時間だけ選べます。</p>
+              </div>
+            </div>
+
+            <div id="listingMessage"></div>
+
+            <button class="btn btn--vermilion btn--lg btn--block" type="submit">公開してオークションを開始する</button>
+            <p class="fs-12 text-muted center">公開後は下書きへ戻せません。出品情報の編集は可能ですが、画像の差し替えはできません。</p>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  const params = new URLSearchParams(location.search);
+  const relistId = params.get('relist');
+  const session = H.session();
+  const chosen = [];
+
+  /* 下書きの候補 */
+  const saved = H.store.get('hew.drafts', []);
+  const drafts = saved.length
+    ? saved.map((d) => ({ id: d.id, title: d.title, tags: d.tags || [], preview: d.preview, saved: true, layerCount: d.layerCount || 1, createdAt: d.createdAt }))
+    : H.DRAFTS.map((d) => ({ ...d, preview: H.artOf('draft-' + d.id) }));
+
+  const relistArt = relistId ? H.ARTWORKS.find((a) => String(a.id) === String(relistId)) : null;
+
+  function renderDrafts() {
+    const box = H.qs('#draftPicker');
+    box.innerHTML = drafts.map((d) => `
+      <button class="draft-item" data-draft="${d.id}">
+        <img src="${d.preview || H.artOf('draft-' + d.id)}" alt="">
+        <span class="draft-item__title">${d.title}</span>
+        <span class="draft-item__meta">${d.saved ? '保存済み' : '未保存'} ／ ${d.tags.map((t) => '#' + t).join(' ') || 'タグなし'}</span>
+      </button>`).join('');
+    box.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-draft]');
+      if (!btn) return;
+      H.qsa('.draft-item', box).forEach((b) => b.classList.remove('is-on'));
+      btn.classList.add('is-on');
+      const d = drafts.find((x) => x.id === btn.dataset.draft);
+      H.qs('#draftPreview').src = d.preview || H.artOf('draft-' + d.id);
+      H.qs('#draftMeta').innerHTML = [
+        ['タイトル', d.title],
+        ['保存状態', d.saved ? 'PNG・ZIPともに保存済み' : '未保存（出品できません）'],
+        ['レイヤー数', (d.layerCount || 1) + ' レイヤー'],
+        ['作成日時', H.fmtDateTime(d.createdAt || Date.now())]
+      ].map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+    });
+    if (drafts.length) box.querySelector('.draft-item').click();
+  }
+
+  /* タグ選択 */
+  function renderTags() {
+    H.qs('#tagPicker').innerHTML = H.TAGS.map((t) => `<button type="button" class="tool" data-tag="${t}">#${t}</button>`).join('');
+    H.qs('#tagPicker').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-tag]');
+      if (!btn) return;
+      const tag = btn.dataset.tag;
+      const i = chosen.indexOf(tag);
+      if (i === -1) {
+        chosen.push(tag);
+        btn.classList.add('is-on');
+      } else {
+        chosen.splice(i, 1);
+        btn.classList.remove('is-on');
+      }
+      H.qs('#tagCount').textContent = '選択中のタグ：' + (chosen.length ? chosen.map((t) => '#' + t).join(' ') : '0');
+    });
+  }
+
+  /* イベント終了の残り時間（簡易：開催日の終わりまで） */
+  const eventEnd = new Date();
+  eventEnd.setHours(18, 0, 0, 0);
+  if (eventEnd.getTime() < Date.now()) eventEnd.setDate(eventEnd.getDate() + 1);
+  const remainMin = Math.floor((eventEnd.getTime() - Date.now()) / 60000);
+  H.qs('#eventRemain').textContent = 'イベント終了は ' + H.fmtDateTime(eventEnd.getTime()) + '（残り約 ' + remainMin + '分）。';
+
+  /* 再出品モード */
+  if (relistArt) {
+    H.qs('#listingTitle').textContent = '再出品設定';
+    H.qs('#listingLead').textContent = '「' + relistArt.title + '」を新しいオークションとして出品し直します。過去の履歴は保持されます。';
+    H.qs('#relistNotice').innerHTML =
+      '<div class="note note--warn">再出品では画像とレイヤーを編集できません。落札済みの作品、開催中の別のオークションがある作品、非公開の作品は再出品できません。</div>';
+    H.qs('#title').value = relistArt.title;
+    H.qs('#startPrice').value = relistArt.start;
+    chosen.push.apply(chosen, relistArt.tags);
+    H.qs('#draftPicker').innerHTML =
+      '<div class="draft-item is-on"><img src="' + H.artOf(relistArt.id) + '" alt=""><span class="draft-item__title">' +
+      relistArt.title + '</span><span class="draft-item__meta">保存済みの作品（再出品）</span></div>';
+    H.qs('#draftPreview').src = H.artOf(relistArt.id);
+    H.qs('#draftMeta').innerHTML =
+      '<dt>出品状態</dt><dd>' + (relistArt.status === 'ended' ? '終了（未落札）' : '出品中') + '</dd>' +
+      '<dt>過去の入札</dt><dd>' + H.auctionState(relistArt.id).bids.length + ' 件（履歴として保持）</dd>';
+    renderTags();
+    H.qsa('#tagPicker .tool').forEach((b) => {
+      if (relistArt.tags.indexOf(b.dataset.tag) > -1) b.classList.add('is-on');
+    });
+    H.qs('#tagCount').textContent = '選択中のタグ：' + chosen.length;
+  } else {
+    renderDrafts();
+    renderTags();
+  }
+
+  /* 出品 */
+  H.qs('#listingForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = H.qs('#listingMessage');
+    const title = H.qs('#title').value.trim();
+    const price = Math.floor(Number(H.qs('#startPrice').value));
+    const dur = Number(H.qs('#duration').value);
+
+    if (!session.loggedIn) {
+      msg.innerHTML = '<div class="msg msg--err">出品にはログインが必要です。</div>';
+      return;
+    }
+    if (!relistArt) {
+      const on = H.qs('.draft-item.is-on');
+      if (!on) { msg.innerHTML = '<div class="msg msg--err">下書きを選んでください。</div>'; return; }
+      const d = drafts.find((x) => x.id === on.dataset.draft);
+      if (!d.saved) { msg.innerHTML = '<div class="msg msg--err">PNGとZIPが保存された下書きのみ出品できます。</div>'; return; }
+    }
+    if (!title) { msg.innerHTML = '<div class="msg msg--err">タイトルを入力してください。</div>'; return; }
+    if (!isFinite(price) || price < 0) { msg.innerHTML = '<div class="msg msg--err">開始価格は0以上の整数ptで入力してください。</div>'; return; }
+    if (dur > remainMin) {
+      msg.innerHTML = '<div class="msg msg--err">イベント終了までに開催時間 ' + dur + ' 分を確保できません。残り約 ' + remainMin + ' 分です。</div>';
+      return;
+    }
+    if (!chosen.length) { msg.innerHTML = '<div class="msg msg--err">タグを1つ以上選択してください。</div>'; return; }
+
+    const now = Date.now();
+    const id = relistArt ? 're' + relistArt.id : 'c' + now;
+    const src = relistArt ? relistArt : (drafts.find((x) => x.id === H.qs('.draft-item.is-on').dataset.draft) || {});
+    const artwork = {
+      id: id,
+      title: title,
+      artist: session.username,
+      disp: session.disp,
+      tags: chosen.slice(),
+      start: price,
+      price: price,
+      mins: dur,
+      sec: src.sec || 60,
+      bids: 0,
+      endAt: now + dur * 60000,
+      status: 'active',
+      description: H.qs('#description').value.trim(),
+      preview: src.preview || null,
+      custom: true
+    };
+    if (relistArt) {
+      // 新しいオークションを作る。過去の履歴は消さない。
+      artwork.relistedFrom = relistArt.id;
+    }
+    H.addArtwork(artwork);
+    // 競売状態を初期化（現在価格＝開始価格）
+    const st = H.auctionState(id);
+    st.currentPrice = price;
+    st.startPrice = price;
+    st.bids = [];
+    H.saveAuctionState(id, st);
+
+    // 初出品ボーナス（1アカウント1回）
+    const w = H.wallet.all();
+    const hasFirstListing = w.txs.some((t) => t.label.indexOf('初出品') > -1);
+    if (!hasFirstListing) {
+      H.wallet.add(300, 'ボーナス（初出品）');
+      H.toast('初出品ボーナス 300pt を付与しました', 'ok');
+    }
+    H.pushNotification({
+      type: 'auction_ending',
+      title: '出品を開始しました',
+      body: '「' + title + '」のオークションを開始しました。終了は ' + H.fmtDateTime(artwork.endAt) + ' です。',
+      auctionId: id
+    });
+    msg.innerHTML = '<div class="msg msg--ok">公開しました。オークションを開始しています。</div>';
+    setTimeout(() => { location.href = 'auction.html?id=' + id; }, 900);
+  });
+})();
+</script>
+</body>
+</html>

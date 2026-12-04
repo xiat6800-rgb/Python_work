@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Linux 入门学习手册 · 正文</title>
+<style>
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+  @page { size: A4 portrait; margin: 18mm 16mm 16mm 16mm; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans GB", sans-serif;
+    color: #1F2933; font-size: 10pt; line-height: 1.52;
+  }
+  a { color: #166534; text-decoration: none; }
+
+  /* ---------- 目录 ---------- */
+  .toc-wrap { break-before: page; }
+  .toc-title { font-size: 20pt; font-weight: 800; color: #10241A; margin: 0 0 2mm 0; letter-spacing: .02em; }
+  .toc-sub { font-size: 9.5pt; color: #6B7A83; margin: 0 0 8mm 0; }
+  .toc { margin: 0; }
+  .toc-row {
+    display: flex; align-items: baseline; gap: 2mm;
+    text-decoration: none; color: #26343C; font-size: 10pt;
+    padding: 1.7mm 0; border-bottom: .5pt dotted #D3DBDF; break-inside: avoid;
+  }
+  .toc-row .n { color: #166534; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 9mm; }
+  .toc-row .t { flex: 1 1 auto; }
+  .toc-row .t small { color: #8A959C; font-size: 8.8pt; margin-left: 2mm; }
+  .toc-row .dots { flex: 0 1 auto; border-bottom: .5pt dotted #B9C4CA; transform: translateY(-2mm); }
+  .toc-row .p { color: #166534; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .toc-row.sub { padding-left: 9mm; font-size: 9.6pt; color: #4A5760; border-bottom: none; padding-top: 1.2mm; padding-bottom: 1.2mm; }
+  .toc-row.sub .n { color: #9AA5AC; font-weight: 500; }
+
+  /* ---------- 章节 ---------- */
+  .chapter { break-before: auto; margin-top: 7mm; }
+  .chapter::before { content: ""; display: block; height: .5pt; background: #DCE3E7; margin-bottom: 4mm; }
+  .appendix { break-before: page; margin-top: 0; }
+  .appendix::before { display: none; }
+  .kicker { font-size: 8.6pt; letter-spacing: .2em; color: #166534; font-weight: 700; text-transform: uppercase; break-after: avoid; }
+  h1.ch-title { font-size: 17.5pt; font-weight: 800; color: #10241A; margin: 1.5mm 0 0; line-height: 1.3; letter-spacing: .01em; }
+  .ch-lead { font-size: 9.6pt; color: #55636C; margin: 2.5mm 0 0; }
+  h2 { font-size: 11.8pt; font-weight: 700; color: #10241A; margin: 4.5mm 0 1.8mm; break-after: avoid; padding-left: 3mm; border-left: 2.4pt solid #166534; }
+  h3 { font-size: 10pt; font-weight: 700; color: #2B3940; margin: 3mm 0 1.2mm; break-after: avoid; }
+  p { margin: 0 0 2mm 0; }
+  ul, ol { margin: 0 0 2.2mm 0; padding-left: 5.2mm; }
+  li { margin-bottom: 0.8mm; }
+  strong { color: #10241A; }
+
+  .goal { background: #F2F7F4; border-left: 2.4pt solid #166534; padding: 3mm 3.5mm; margin: 3.5mm 0 4mm; border-radius: 2pt; }
+  .goal b { color: #166534; }
+  .goal ul { margin: 1.2mm 0 0 0; padding-left: 5mm; }
+  .goal li { font-size: 9.4pt; color: #33424A; }
+
+  pre {
+    background: #16212B; color: #E6EDF3; font-family: "Cascadia Mono", Consolas, "SF Mono", "Courier New", "Microsoft YaHei", monospace;
+    font-size: 8.5pt; line-height: 1.45; padding: 2.8mm 3.5mm; border-radius: 2.5pt;
+    margin: 2mm 0 2.8mm; white-space: pre-wrap; word-break: break-word; break-inside: avoid;
+  }
+  pre .c { color: #8FA6B4; }
+  code { font-family: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei", monospace; font-size: 9pt; background: #EDF1F3; padding: 0 .8mm; border-radius: 2pt; color: #10241A; }
+
+  .note { background: #FFF8EC; border-left: 2.4pt solid #B45309; padding: 2.8mm 3.5mm; margin: 2.5mm 0 3.2mm; border-radius: 2pt; font-size: 9.4pt; color: #4A3B1E; break-inside: avoid; }
+  .note b { color: #8A4B08; }
+  .ref { background: #F4F6F7; border-left: 2.4pt solid #9AA5AC; padding: 2.8mm 3.5mm; margin: 3mm 0 0; border-radius: 2pt; font-size: 9.2pt; color: #3C4A52; break-inside: avoid; }
+  .ref b { color: #26343C; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3.2mm; font-size: 8.7pt; break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  thead th { background: #EEF3F1; color: #10241A; font-size: 8.4pt; text-align: left; padding: 1.6mm 2mm; border-bottom: 1pt solid #C9D6D0; font-weight: 700; }
+  tbody td { padding: 1.5mm 2mm; border-bottom: .5pt solid #E2E8EA; vertical-align: top; color: #33424A; }
+  tbody tr:nth-child(even) { background: #FAFBFB; }
+  tbody td b { color: #10241A; }
+  .nowrap { white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .center { text-align: center; }
+  .small { font-size: 8.6pt; color: #6B7A83; }
+
+  .steps { counter-reset: st; margin: 2mm 0 4mm; padding: 0; list-style: none; }
+  .steps li { counter-increment: st; position: relative; padding-left: 8mm; margin-bottom: 2.2mm; }
+  .steps li::before {
+    content: counter(st); position: absolute; left: 0; top: .3mm;
+    width: 5.2mm; height: 5.2mm; border-radius: 50%; background: #166534; color: #fff;
+    font-size: 8pt; font-weight: 700; text-align: center; line-height: 5.2mm;
+  }
+  .kbd {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.6pt; background: #fff;
+    border: .6pt solid #B9C4CA; border-bottom-width: 1.6pt; border-radius: 2.5pt;
+    padding: .3mm 1.4mm; color: #26343C;
+  }
+  .two-col { columns: 2; column-gap: 8mm; }
+  .two-col li { break-inside: avoid; margin-bottom: 1.4mm; }
+  .split { display: flex; gap: 6mm; }
+  .split > div { flex: 1 1 0; }
+
+  /* ---------- 封面 ---------- */
+  .cover { break-after: page; padding-top: 2mm; }
+  .cover .eyebrow { font-size: 8.8pt; letter-spacing: .18em; color: #166534; font-weight: 700; text-transform: uppercase; }
+  .cover .rule { height: 2.2pt; background: #166534; width: 34mm; margin: 4mm 0 0; }
+  .cover h1 { font-size: 29pt; line-height: 1.18; margin: 7mm 0 0; letter-spacing: .02em; font-weight: 800; color: #10241A; }
+  .cover h1 em { font-style: normal; color: #166534; }
+  .cover .subtitle { font-size: 12.5pt; color: #46535C; margin: 5mm 0 0; line-height: 1.45; font-weight: 500; }
+  .cover .hero { margin-top: 11mm; padding: 8mm 9mm; background: #F2F7F4; border-left: 3pt solid #166534; border-radius: 2pt; }
+  .cover .hero p { margin: 0 0 3mm 0; font-size: 10pt; color: #2B3940; }
+  .cover .hero p:last-child { margin-bottom: 0; }
+  .cover .facts { margin-top: 11mm; width: 100%; border-collapse: collapse; }
+  .cover .facts td { padding: 3.4mm 0; border-bottom: .5pt solid #DCE3E7; font-size: 9.3pt; color: #3C4A52; vertical-align: top; }
+  .cover .facts td.k { width: 26mm; color: #166534; font-weight: 700; letter-spacing: .04em; }
+  .cover .preview { margin-top: 11mm; }
+  .cover .preview h3 { font-size: 8.6pt; letter-spacing: .16em; color: #6B7A83; margin: 0 0 3.5mm 0; font-weight: 700; }
+  .cover .preview ol { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 10mm; counter-reset: coverli; }
+  .cover .preview li { font-size: 9.1pt; color: #33424A; padding: 1.6mm 0 1.6mm 7mm; position: relative; border-bottom: .5pt dotted #D3DBDF; break-inside: avoid; counter-increment: coverli; }
+  .cover .preview li::before { content: counter(coverli, decimal-leading-zero); position: absolute; left: 0; color: #166534; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cover-foot { margin-top: 12mm; padding-top: 3.5mm; border-top: .5pt solid #DCE3E7; font-size: 8.5pt; color: #7A868E; display: flex; justify-content: space-between; }
+
+  @media screen {
+    html { background: #d0d0d0; }
+    body { padding: 20px 0; }
+    .sheet { width: 210mm; min-height: 297mm; margin: 0 auto 20px; background: #fff;
+      box-shadow: 0 4px 24px rgba(0,0,0,.18); padding: 18mm 16mm 16mm 16mm; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<!-- ============ 封面 ============ -->
+<section class="cover" id="cover">
+  <div class="eyebrow">微信读书 Linux 主题书目 · 精选学习手册</div>
+  <div class="rule"></div>
+  <h1>Linux <em>入门</em>学习手册</h1>
+  <div class="subtitle">面向零基础读者的 4 周通关指南<br>命令速查 · 动手实验 · 常见报错 · 自检清单</div>
+
+  <div class="hero">
+    <p>本手册不是又一本 Linux 教材，而是把 <strong>10 本微信读书上的 Linux 主题好书</strong>拆成一条能走完的路：每一章告诉你「现在该读哪本书的哪一节、敲哪几条命令、坑在哪里」。</p>
+    <p>所有书目数据（书名、作者、推荐值、评价人数、出版社、ISBN）均取自微信读书接口实时数据，链接可直接跳转阅读。</p>
+  </div>
+
+  <table class="facts">
+    <tr><td class="k">适合人群</td><td>完全没接触过 Linux、但想把它用起来或转行运维的开发 / 测试 / 学生</td></tr>
+    <tr><td class="k">学习周期</td><td>4 周 × 每天 1.5 小时，约 42 小时可独立完成日常运维操作</td></tr>
+    <tr><td class="k">核心工具</td><td>Shell 基础、文件与权限、文本三剑客、进程排查、软件包管理、Shell 脚本、SSH 远程</td></tr>
+    <tr><td class="k">配套书目</td><td>10 本微信读书 Linux 主题书籍，含推荐值、评价人数与阅读入口</td></tr>
+  </table>
+
+  <div class="preview">
+    <h3>手册目录</h3>
+    <ol>
+      <li>学习路线图：4 周计划与书目导航</li>
+      <li>环境准备：虚拟机 / WSL / 树莓派三选一</li>
+      <li>终端与 Shell 基础</li>
+      <li>文件系统与目录操作</li>
+      <li>文本三剑客：grep / sed / awk</li>
+      <li>用户身份与文件权限</li>
+      <li>进程管理与系统状态排查</li>
+      <li>软件包管理</li>
+      <li>Shell 脚本入门</li>
+      <li>网络配置与 SSH 远程管理</li>
+      <li>附录 A：命令速查表</li>
+      <li>附录 B：常见报错与排查手册</li>
+      <li>附录 C：自检清单与练习</li>
+      <li>附录 D：书目来源与说明</li>
+    </ol>
+  </div>
+
+  <div class="cover-foot">
+    <span>Linux 入门学习手册 · v1.0 · 2026 年 11 月 12 日</span>
+    <span>数据来源：微信读书</span>
+  </div>
+</section>
+
+<!-- ============ 目录 ============ -->
+<section class="toc-wrap" id="toc">
+  <div class="kicker">Contents</div>
+  <h1 class="toc-title">目录</h1>
+  <p class="toc-sub">点击任意条目可直接跳转 · 页码对应本 PDF 实际页码</p>
+
+  <nav class="toc">
+    <a class="toc-row" href="#guide"><span class="n">00</span><span class="t">导读：怎样用这本手册<small>三种学习方式与练习规则</small></span><span class="dots"></span><span class="p">@@P:guide@@</span></a>
+    <a class="toc-row" href="#ch1"><span class="n">01</span><span class="t">学习路线图：4 周计划与书目导航</span><span class="dots"></span><span class="p">@@P:ch1@@</span></a>
+    <a class="toc-row" href="#ch2"><span class="n">02</span><span class="t">环境准备：虚拟机 / WSL / 树莓派三选一</span><span class="dots"></span><span class="p">@@P:ch2@@</span></a>
+    <a class="toc-row" href="#ch3"><span class="n">03</span><span class="t">终端与 Shell 基础</span><span class="dots"></span><span class="p">@@P:ch3@@</span></a>
+    <a class="toc-row" href="#ch4"><span class="n">04</span><span class="t">文件系统与目录操作</span><span class="dots"></span><span class="p">@@P:ch4@@</span></a>
+    <a class="toc-row" href="#ch5"><span class="n">05</span><span class="t">文本三剑客：grep / sed / awk 与管道重定向</span><span class="dots"></span><span class="p">@@P:ch5@@</span></a>
+    <a class="toc-row" href="#ch6"><span class="n">06</span><span class="t">用户身份与文件权限</span><span class="dots"></span><span class="p">@@P:ch6@@</span></a>
+    <a class="toc-row" href="#ch7"><span class="n">07</span><span class="t">进程管理与系统状态排查</span><span class="dots"></span><span class="p">@@P:ch7@@</span></a>
+    <a class="toc-row" href="#ch8"><span class="n">08</span><span class="t">软件包管理</span><span class="dots"></span><span class="p">@@P:ch8@@</span></a>
+    <a class="toc-row" href="#ch9"><span class="n">09</span><span class="t">Shell 脚本入门</span><span class="dots"></span><span class="p">@@P:ch9@@</span></a>
+    <a class="toc-row" href="#ch10"><span class="n">10</span><span class="t">网络配置与 SSH 远程管理</span><span class="dots"></span><span class="p">@@P:ch10@@</span></a>
+    <a class="toc-row" href="#appa"><span class="n">A</span><span class="t">附录 A：命令速查表</span><span class="dots"></span><span class="p">@@P:appa@@</span></a>
+    <a class="toc-row" href="#appb"><span class="n">B</span><span class="t">附录 B：常见报错与排查手册</span><span class="dots"></span><span class="p">@@P:appb@@</span></a>
+    <a class="toc-row" href="#appc"><span class="n">C</span><span class="t">附录 C：自检清单与练习</span><span class="dots"></span><span class="p">@@P:appc@@</span></a>
+    <a class="toc-row" href="#appd"><span class="n">D</span><span class="t">附录 D：书目来源与说明</span><span class="dots"></span><span class="p">@@P:appd@@</span></a>
+  </nav>
+
+  <h2 style="margin-top:8mm">章节 × 优先配套书目</h2>
+  <table style="font-size:8.5pt">
+    <thead><tr><th style="width:40mm">章节</th><th style="width:46mm">优先配套书目</th><th style="width:40mm">章节</th><th>优先配套书目</th></tr></thead>
+    <tbody>
+      <tr><td>01 学习路线图</td><td>《Linux就该这么学》</td><td>06 用户与权限</td><td>《Linux就该这么学》第 5 章</td></tr>
+      <tr><td>02 环境准备</td><td>《Linux就该这么学》第 1 章</td><td>07 进程与排查</td><td>《Linux是怎样的工作》第 3–4 章</td></tr>
+      <tr><td>03 终端与 Shell</td><td>《Linux命令行大全》第一部分</td><td>08 软件包管理</td><td>《趣学Linux：基础篇》第 8 章</td></tr>
+      <tr><td>04 文件与目录</td><td>《细说Linux基础知识》文件系统</td><td>09 Shell 脚本</td><td>《Linux命令行与shell脚本编程大全》</td></tr>
+      <tr><td>05 文本三剑客</td><td>《Linux就该这么学》第 3 章</td><td>10 网络与 SSH</td><td>《Linux就该这么学》第 9 章</td></tr>
+      <tr><td>附录 A 命令速查</td><td>《Linux命令行大全》随查</td><td>附录 B 报错排查</td><td>《Linux运维之道》随查</td></tr>
+      <tr><td>附录 C 自检清单</td><td>四本书全部回看</td><td>附录 D 书目来源</td><td>微信读书书单</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 导读 ============ -->
+<section class="chapter" id="guide">
+  <div class="kicker">00 · Guide</div>
+  <h1 class="ch-title">导读：怎样用这本手册</h1>
+  <p class="ch-lead">先说清楚一件事：Linux 不难，难的是没人告诉你第一步敲什么。这本手册把 10 本好书拆成一条 4 周的路，每一章都能独立完成。</p>
+
+  <div class="goal">
+    <b>学完本手册你将能够</b>
+    <ul>
+      <li>独立装好一台 Linux 环境（虚拟机 / WSL / 树莓派任选其一）并确认系统信息</li>
+      <li>熟练使用 Shell 完成文件、文本、权限、进程、软件、网络六类日常操作</li>
+      <li>看懂 <code>ls -l</code>、<code>ps aux</code>、<code>systemctl status</code> 这类输出并定位问题</li>
+      <li>写出可执行的 Shell 脚本并用定时任务自动运行</li>
+      <li>知道每章该配哪本书的哪一节，读书不再是漫无目的</li>
+    </ul>
+  </div>
+
+  <h2>三种学习方式，按你的时间选</h2>
+  <div class="split">
+    <div>
+      <h3>A. 速通型（3 天，每天 2 小时）</h3>
+      <p>只读第 01、02、03、06、07、08、09 章，每章动手敲一遍命令，不看代码讲解，目的是先能“用起来”。</p>
+      <h3>B. 系统型（4 周，每天 1.5 小时）</h3>
+      <p>按章节顺序全读，每天完成“动手实验”小节的命令，配合对应书章节做延伸阅读，第 4 周结束时做附录 C 自检。</p>
+    </div>
+    <div>
+      <h3>C. 排障型（已有使用经验）</h3>
+      <p>直接从附录 B 常见报错表和第 07 章系统状态排查入手，再回头读第 05、09 章补文本处理与脚本的短板。</p>
+    </div>
+  </div>
+
+  <h2>每章的固定结构</h2>
+  <table>
+    <thead><tr><th style="width:32mm">板块</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><b>学习目标</b></td><td>开头的绿色框，列出本章要拿到的能力，读完能对照勾选</td></tr>
+      <tr><td><b>正文 + 动手实验</b></td><td>深色代码块里的命令请<strong>亲手敲一遍</strong>，复制粘贴的学习效果等于零</td></tr>
+      <tr><td><b>注意</b></td><td>黄色框是新手最容易踩的坑，跳过它们会浪费你半天时间</td></tr>
+      <tr><td><b>延伸阅读</b></td><td>灰色框给出该主题对应的书目章节与微信读书入口，读完这一节再往下走</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>一条纪律：</b>不要用 <code>sudo</code> 代替“我不懂”。Linux 的权限模型是初学者最大的坎，第 06 章专门讲透它；命令报 <code>Permission denied</code> 时先想“我是谁”，而不是立刻加 <code>sudo</code>。
+  </div>
+
+  <div class="ref">
+    <b>关于本书目数据：</b>第 01 章与附录 D 中的书名、作者、推荐值、评价人数、出版社、ISBN 与阅读链接，均由微信读书接口实时获取（2026-11-12）。推荐值是微信读书内部评分体系下的“推荐值”，与豆瓣等平台评分不可直接比较，仅用于同一平台内的横向排序参考。
+  </div>
+</section>
+
+<!-- ============ 第 1 章 ============ -->
+<section class="chapter" id="ch1">
+  <div class="kicker">01 · Roadmap</div>
+  <h1 class="ch-title">学习路线图：4 周计划与书目导航</h1>
+  <p class="ch-lead">先把地图摊开：4 周、每天 1.5 小时、约 42 小时，覆盖从“能登录”到“能写脚本排障”的完整链路。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>清楚 4 周分别学什么、每天做什么</li>
+      <li>知道 10 本书目各自负责哪一段，避免一本没读完就换下一本</li>
+    </ul>
+  </div>
+
+  <h2>四周学习计划</h2>
+  <table>
+    <thead>
+      <tr><th style="width:16mm">周次</th><th style="width:38mm">主题</th><th>每日重点</th><th style="width:52mm">配套书目章节</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><b>第 1 周</b></td><td>环境与终端</td><td>装系统；终端、Shell、路径、历史与补全；目录与文件的基本操作</td><td>《Linux就该这么学》第 1–2 章；《趣学Linux：基础篇》第 1–3 章；《细说Linux基础知识》虚拟机部分</td></tr>
+      <tr><td><b>第 2 周</b></td><td>文本与权限</td><td>管道与重定向；grep / sed / awk；用户、用户组、sudo、权限位</td><td>《Linux就该这么学》第 3、5 章；《Linux命令行大全》第三部分；《趣学Linux：基础篇》第 4、6 章</td></tr>
+      <tr><td><b>第 3 周</b></td><td>系统与网络</td><td>进程排查、内存磁盘、systemd 服务、软件包管理、ping / ssh</td><td>《Linux就该这么学》第 6、9 章；《Linux是怎样的工作》第 3–4 章；《细说Linux基础知识》系统管理部分</td></tr>
+      <tr><td><b>第 4 周</b></td><td>脚本与原理</td><td>Shell 脚本语法；定时任务；内核与文件系统原理；自检与复盘</td><td>《Linux命令行与shell脚本编程大全》第二、三部分；《Linux是怎样的工作》第 5–7 章</td></tr>
+    </tbody>
+  </table>
+
+  <h2>微信读书 Linux 主题书目速览</h2>
+  <p class="small">推荐值 / 评价人数为微信读书实时数据（2026-11-12），“推荐值”是该平台内部评分体系下的推荐指数。</p>
+  <table>
+    <thead>
+      <tr><th style="width:60mm">书名（作者）</th><th class="center" style="width:16mm">推荐值</th><th class="center" style="width:16mm">评价</th><th style="width:34mm">出版社</th><th>适合阶段</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><b>Linux命令行与shell脚本编程大全（第4版）</b><br><span class="small">理查德·布卢姆 / 布雷斯纳汉（门佳 译）</span></td><td class="center num">851</td><td class="center num">139</td><td>人民邮电出版社</td><td>第 4 周：脚本进阶首选</td></tr>
+      <tr><td><b>Linux运维之道（第3版）</b><br><span class="small">丁明一</span></td><td class="center num">804</td><td class="center num">26</td><td>电子工业出版社</td><td>进阶：真实运维场景</td></tr>
+      <tr><td><b>细说Linux基础知识</b><br><span class="small">兄弟连教育</span></td><td class="center num">800</td><td class="center num">263</td><td>电子工业出版社</td><td>第 1–3 周：体系化打底</td></tr>
+      <tr><td><b>树莓派开始，玩转Linux</b><br><span class="small">Vamei 周昕梓</span></td><td class="center num">795</td><td class="center num">241</td><td>电子工业出版社</td><td>全程：动手实践首选</td></tr>
+      <tr><td><b>Linux是怎样工作的</b><br><span class="small">[日] 武内觉（曹栩 译）</span></td><td class="center num">782</td><td class="center num">235</td><td>人民邮电出版社</td><td>第 4 周：理解底层原理</td></tr>
+      <tr><td><b>Linux</b><br><span class="small">Rheinwerk Publishing / Michael Kofler（英文原版）</span></td><td class="center num">762</td><td class="center num">21</td><td>Rheinwerk</td><td>英文能力者：全流程参考</td></tr>
+      <tr><td><b>趣学Linux：基础篇</b><br><span class="small">未蓝文化</span></td><td class="center num">749</td><td class="center num">27</td><td>化学工业出版社</td><td>第 1 周：零基础友好</td></tr>
+      <tr><td><b>Linux就该这么学（第2版）</b><br><span class="small">刘遄</span></td><td class="center num">711</td><td class="center num">29</td><td>人民邮电出版社</td><td>全程：主线教材</td></tr>
+      <tr><td><b>Linux从入门到精通（第2版）</b><br><span class="small">陈祥琳</span></td><td class="center num">705</td><td class="center num">42</td><td>人民邮电出版社</td><td>第 1–3 周：系统学习</td></tr>
+      <tr><td><b>Linux命令行大全（第2版）</b><br><span class="small">威廉·肖特斯（门佳、李伟 译）</span></td><td class="center num">623</td><td class="center num">90</td><td>人民邮电出版社</td><td>第 2–3 周：命令查阅</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>不要同时开五本书。</b>推荐做法是：<b>《Linux就该这么学》当主线</b>（章节顺序与本手册高度重合），<b>《趣学Linux：基础篇》当第 1 周的陪伴教材</b>（零基础讲解最省事），<b>《Linux命令行大全》当字典</b>，第 4 周再开《Linux命令行与shell脚本编程大全》。其余六本按需翻阅，不必通读。
+  </div>
+
+  <div class="ref">
+    <b>延伸阅读：</b>
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=bba32370813abb02dg01945f">《Linux就该这么学（第2版）》</a>（20 章，主线）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=75532f10813abbda7g01549a">《趣学Linux：基础篇》</a>（11 章，零基础）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=f5c32ac072287278f5cc0e6">《Linux命令行大全（第2版）》</a>（四部分：学习 Shell / 配置与环境 / 常见任务 / 编写脚本）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=48432660813ab6fe3g0106fd">《Linux命令行与shell脚本编程大全（第4版）》</a>（四部分：命令行 / 脚本基础 / 高级脚本 / 实用脚本）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=3cc32e10813ab7294g016071">《Linux是怎样工作的》</a>（8 章：系统概要 / 用户模式 / 进程管理 / 调度器 / 内存管理 / 存储层次 / 文件系统 / 外部存储）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=140329d0716ce81f140468e">《树莓派开始，玩转Linux》</a>（五部分：树莓派背景 / 使用树莓派 / 进入 Linux / 深入 Linux / 小应用）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=f51321b0716ce822f5111a6">《细说Linux基础知识》</a>（9 章）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=564322505b213e56438bd55">《Linux从入门到精通（第2版）》</a>（系统篇 + 服务器篇）·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=fae32ef072021a44fae8fe6">《Linux运维之道（第3版）》</a>·
+    <a href="https://weread.qq.com/book-detail?type=1&amp;v=6e7329b0813abb990g0122cf">《Linux》（Rheinwerk 英文原版）</a>
+  </div>
+</section>
+
+<!-- ============ 第 2 章 ============ -->
+<section class="chapter" id="ch2">
+  <div class="kicker">02 · Environment</div>
+  <h1 class="ch-title">环境准备：虚拟机 / WSL / 树莓派三选一</h1>
+  <p class="ch-lead">不要在主力机上直接练 Linux。先用隔离环境练到能跑通本手册全部命令，再决定要不要上生产机器。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>选出一条适合自己的 Linux 环境路线并装好</li>
+      <li>用 5 条命令确认系统身份、版本、权限与默认 Shell</li>
+    </ul>
+  </div>
+
+  <h2>三选一：怎么定</h2>
+  <table>
+    <thead><tr><th style="width:24mm">方案</th><th style="width:40mm">适合谁</th><th>准备什么</th><th style="width:44mm">步骤概览</th></tr></thead>
+    <tbody>
+      <tr><td><b>A 虚拟机</b><br><span class="small">首选</span></td><td>零基础、想完整学系统管理、以后要碰服务器</td><td>VMware Workstation Pro 或 VirtualBox；RHEL 9 / Ubuntu Server 24.04 LTS 的 ISO 镜像；CPU 开启 VT-x / AMD-V</td><td>新建虚拟机 → 2 GB 内存、40 GB 磁盘、NAT 网络 → 挂载 ISO → 按提示分区安装</td></tr>
+      <tr><td><b>B WSL2</b><br><span class="small">Windows 用户</span></td><td>日常在 Windows 上写代码，只是需要一个 Linux 终端</td><td>Windows 10 2004+ 或 Windows 11；管理员权限的终端</td><td><code>wsl --install -d Ubuntu-24.04</code> → 重启 → 设置用户名密码</td></tr>
+      <tr><td><b>C 树莓派</b><br><span class="small">硬件爱好者</span></td><td>想边玩硬件边学系统原理</td><td>树莓派 4B/5、microSD 卡、Raspberry Pi Imager</td><td>Imager 写入 Raspberry Pi OS 64 位 → 开机 → 远程 SSH 登录</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>装系统时最容易错的两点：</b>一是内存至少给 2 GB，否则图形安装界面会卡死；二是虚拟机网络选 <b>NAT</b>，桥接模式在新手阶段经常配不通网。安装分区时新手建议直接用“自动使用整个磁盘”，把分区留给后面的实验章节。
+  </div>
+
+  <h2>动手实验：确认你的环境</h2>
+  <pre><span class="c"># 1) 系统内核与架构</span>
+uname -a
+
+<span class="c"># 2) 发行版版本（最常被问到的信息）</span>
+cat /etc/os-release
+
+<span class="c"># 3) 我是谁、属于哪些组</span>
+id
+
+<span class="c"># 4) 当前使用的 Shell</span>
+echo $SHELL
+
+<span class="c"># 5) 当前工作目录</span>
+pwd</pre>
+
+  <p>把五条命令的输出抄在纸上或存进一个记事本——以后写简历、写工单、提问题，第一句“发行版和版本是什么”就必须能秒答。</p>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux就该这么学》第 1 章「动手部署一台 Linux 操作系统」（虚拟机安装、软件包安装方法、系统初始化进程、重置 root 密码）；《细说Linux基础知识》中“使用虚拟机构建 Linux 学习环境”一节；《树莓派开始，玩转Linux》第 2 部分「使用树莓派」与第 3 部分「进入 Linux」。
+  </div>
+</section>
+
+<!-- ============ 第 3 章 ============ -->
+<section class="chapter" id="ch3">
+  <div class="kicker">03 · Shell Basics</div>
+  <h1 class="ch-title">终端与 Shell 基础</h1>
+  <p class="ch-lead">Shell 是你与内核之间的翻译官。你敲的命令它负责解析、展开路径、启动进程、收集输出。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>看懂提示符里的每个字段，知道自己在哪个目录、以什么身份运行</li>
+      <li>掌握 10 个高频快捷键与命令查询方法（man / --help）</li>
+      <li>理解单引号、双引号、命令替换三种引号的差别</li>
+    </ul>
+  </div>
+
+  <h2>提示符解剖</h2>
+  <pre>[root@localhost ~]# pwd
+<span class="c">  ^^^^          ^    ^^^</span>
+<span class="c">  当前用户      主机名    当前目录（~ 表示家目录）  # 表示 root，普通用户是 $</span></pre>
+
+  <h2>必须记住的快捷键</h2>
+  <table>
+    <thead><tr><th style="width:24mm">按键</th><th>作用</th><th style="width:24mm">按键</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><span class="kbd">Tab</span></td><td>补全命令 / 路径 / 文件名</td><td><span class="kbd">Ctrl</span> + <span class="kbd">R</span></td><td>反向搜索历史命令</td></tr>
+      <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">A</span> / <span class="kbd">E</span></td><td>光标跳到行首 / 行尾</td><td><span class="kbd">Ctrl</span> + <span class="kbd">C</span></td><td>中断当前命令</td></tr>
+      <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">U</span> / <span class="kbd">K</span></td><td>清空光标前 / 后内容</td><td><span class="kbd">Ctrl</span> + <span class="kbd">L</span></td><td>清屏</td></tr>
+      <tr><td><span class="kbd">Ctrl</span> + <span class="kbd">Z</span></td><td>挂起当前命令，配合 <code>fg</code> 恢复</td><td><span class="kbd">Ctrl</span> + <span class="kbd">D</span></td><td>退出当前终端 / 输入结束</td></tr>
+    </tbody>
+  </table>
+
+  <h2>命令查询：man 与 --help</h2>
+  <p><code>man</code> 的第一个参数是章节号，记住这三个就够用：<code>man 1</code> 用户命令、<code>man 5</code> 配置文件格式、<code>man 8</code> 系统管理命令。查某个配置项的写法用 <code>man 5 passwd</code>，查 systemctl 用 <code>man 8 systemctl</code>。</p>
+  <pre><span class="c"># 常用命令的速查用法</span>
+man ls              <span class="c"># 查看 ls 完整手册</span>
+man 5 crontab       <span class="c"># 查看 crontab 文件格式</span>
+ls --help           <span class="c"># 只看选项列表，比 man 更快</span>
+apropos 权限         <span class="c"># 按关键词反查命令</span></pre>
+
+  <h2>引号与命令替换</h2>
+  <pre><span class="c"># 单引号：原样输出，不做任何展开</span>
+echo '$HOME is not expanded'
+
+<span class="c"># 双引号：允许变量展开</span>
+echo "当前用户是 $USER"
+
+<span class="c"># 命令替换：把命令输出当成字符串使用（推荐 $( ) 形式）</span>
+echo "内核版本 $(uname -r)"
+file_count=$(ls | wc -l) &amp;&amp; echo "共 $file_count 项"</pre>
+
+  <div class="note">
+    <b>新手最常见的低级错误：</b>路径或文件名里有空格时<strong>必须加引号</strong>，例如 <code>cd "/home/my docs"</code>；另外 <code>rm -rf</code> 之后没有回收站，敲之前先 <code>pwd</code> 看一眼当前目录。
+  </div>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux命令行大全（第2版）》第一部分「学习 Shell」；《Linux命令行与shell脚本编程大全（第4版）》第一部分「Linux 命令行」；《Linux就该这么学》第 2 章「新手必须掌握的 Linux 命令」之 2.1–2.2。
+  </div>
+</section>
+
+<!-- ============ 第 4 章 ============ -->
+<section class="chapter" id="ch4">
+  <div class="kicker">04 · Filesystem</div>
+  <h1 class="ch-title">文件系统与目录操作</h1>
+  <p class="ch-lead">Linux 没有盘符，只有一棵树。所有东西——硬盘、U 盘、进程、套接字——都是这棵树上的节点。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>读懂 <code>ls -l</code> 的每一列，知道文件类型和权限位怎么来的</li>
+      <li>熟练完成目录的创建、切换、复制、移动、删除</li>
+      <li>会用通配符批量操作、用 <code>find</code> 定位文件、用 <code>tar</code> 打包备份</li>
+    </ul>
+  </div>
+
+  <h2>动手实验：看懂 ls -l</h2>
+  <pre>$ ls -l /etc/hostname
+<span class="c">-rw-r--r--  1 root root  41 Aug 12 10:22 /etc/hostname</span>
+<span class="c"> │ └┬┘ └┬┘   │   │    │   │     │</span>
+<span class="c"> │  │    │   │   │    │   │     └ 文件大小 41 字节</span>
+<span class="c"> │  │    │   │   │    │   └────── 最后修改时间</span>
+<span class="c"> │  │    │   │   │    └────────── 文件名</span>
+<span class="c"> │  │    │   │   └─────────────── 所属组 root</span>
+<span class="c"> │  │    │   └─────────────────── 所有者 root</span>
+<span class="c"> │  │    └─────────────────────── 其他用户权限 r--</span>
+<span class="c"> │  └──────────────────────────── 组权限 r--</span>
+<span class="c"> └─────────────────────────────── 所有者权限 rw-</span>
+<span class="c"> 首字符：- 普通文件  d 目录  l 符号链接  c 字符设备  b 块设备</span></pre>
+
+  <h2>高频命令清单</h2>
+  <table>
+    <thead><tr><th style="width:46mm">目的</th><th>命令</th></tr></thead>
+    <tbody>
+      <tr><td>看当前目录 / 切换目录</td><td><code>pwd</code> · <code>cd /path</code> · <code>cd ..</code> · <code>cd ~</code> · <code>cd -</code>（回上一个目录）</td></tr>
+      <tr><td>创建目录 / 空文件</td><td><code>mkdir -p a/b/c</code>（递归建目录）· <code>touch note.txt</code></td></tr>
+      <tr><td>复制 / 移动 / 删除</td><td><code>cp -r src dst</code> · <code>mv old new</code> · <code>rm -r dir</code> · <code>rm -i file</code>（逐个确认）</td></tr>
+      <tr><td>查看文件</td><td><code>cat</code> · <code>less</code>（翻页看长文件）· <code>head -n 20</code> · <code>tail -n 50 -f</code>（实时跟踪日志）</td></tr>
+      <tr><td>查找文件</td><td><code>find /var/log -name "*.log"</code> · <code>locate nginx.conf</code>（需先更新数据库）</td></tr>
+      <tr><td>打包与解压</td><td><code>tar -czvf backup.tar.gz dir/</code> · <code>tar -xzvf backup.tar.gz</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>通配符与批量操作</h2>
+  <pre><span class="c"># * 匹配任意个字符，? 匹配单个字符，[abc] 匹配括号内任一字符</span>
+ls *.log            <span class="c"># 所有 .log 文件</span>
+ls report-?.txt     <span class="c"># report-1.txt 这类单字符文件</span>
+rm -rf /tmp/build-*  <span class="c"># 批量清理临时构建目录</span></pre>
+
+  <div class="note">
+    <b>两个必须记住的危险点：</b>① <code>rm -rf</code> 没有回收站，路径变量拼错就可能删掉整棵目录；② <code>/</code> 是根目录，<code>rm -rf /</code> 这条命令请当作“存在但永远不要输入”来记。
+  </div>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux就该这么学》第 2 章 2.5「查找定位文件命令」、2.7「文件目录管理命令」；《趣学Linux：基础篇》第 3 章「与众不同的 Linux 文件结构」；《细说Linux基础知识》中「Linux 文件系统介绍」与「文件系统管理常用命令」。
+  </div>
+</section>
+
+<!-- ============ 第 5 章 ============ -->
+<section class="chapter" id="ch5">
+  <div class="kicker">05 · Text Toolkit</div>
+  <h1 class="ch-title">文本三剑客：grep / sed / awk 与管道重定向</h1>
+  <p class="ch-lead">Linux 的核心哲学是「小工具 + 管道」。一个命令只干一件事，把它们串起来就能解决复杂问题。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>会用 <code>&gt;</code>、<code>&gt;&gt;</code>、<code>&lt;</code>、<code>2&gt;&amp;1</code> 做输入输出重定向</li>
+      <li>能用 <code>|</code> 把多个命令串起来，并用 <code>tee</code> 边看边存</li>
+      <li>掌握 grep 查、sed 改、awk 取列的三件套组合</li>
+    </ul>
+  </div>
+
+  <h2>重定向符号速记</h2>
+  <table>
+    <thead><tr><th style="width:30mm">符号</th><th>含义</th><th style="width:58mm">例子</th></tr></thead>
+    <tbody>
+      <tr><td><code>&gt;</code></td><td>标准输出覆盖写入文件</td><td><code>ls -l &gt; list.txt</code></td></tr>
+      <tr><td><code>&gt;&gt;</code></td><td>标准输出追加写入文件</td><td><code>date &gt;&gt; log.txt</code></td></tr>
+      <tr><td><code>2&gt;</code></td><td>错误输出重定向</td><td><code>ls /nope 2&gt; err.txt</code></td></tr>
+      <tr><td><code>2&gt;&amp;1</code></td><td>把错误输出并入标准输出</td><td><code>cmd &gt; all.txt 2&gt;&amp;1</code></td></tr>
+      <tr><td><code>&lt;</code></td><td>从文件读入标准输入</td><td><code>wc -l &lt; list.txt</code></td></tr>
+      <tr><td><code>|</code></td><td>管道：左边输出接右边输入</td><td><code>ps aux | grep nginx</code></td></tr>
+      <tr><td><code>tee</code></td><td>输出同时写文件并打印到屏幕</td><td><code>ls -l | tee list.txt</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>三剑客各自负责什么</h2>
+  <pre><span class="c"># grep：找行</span>
+grep -n "error" app.log          <span class="c"># 带行号匹配</span>
+grep -i -r "timeout" /etc/       <span class="c"># 忽略大小写、递归目录</span>
+grep -v "^#" config.conf        <span class="c"># 反向：排除以 # 开头的行</span>
+grep -E "ERROR|WARN" app.log    <span class="c"># 扩展正则</span>
+
+<span class="c"># sed：改行</span>
+sed -n "10p" file.txt            <span class="c"># 只打印第 10 行</span>
+sed "s/old/new/g" file.txt       <span class="c"># 全局替换（输出到屏幕）</span>
+sed -i "s/8080/9090/g" file.txt  <span class="c"># 直接改文件，谨慎使用</span>
+
+<span class="c"># awk：按列处理</span>
+awk '{print $1}' /etc/passwd      <span class="c"># 打印第 1 列（用户名）</span>
+awk -F: '$3 &gt;= 1000 {print $1}' /etc/passwd  <span class="c"># UID≥1000 的用户</span></pre>
+
+  <div class="note">
+    <b>组合起来才是威力所在：</b>下面这条命令找出占用 CPU 最高的 5 个进程及其 PID，是运维日常最常用的管道组合之一：
+  </div>
+  <pre>ps aux --sort=-%cpu | head -n 6
+ps aux | grep nginx | grep -v grep | awk '{print $2}'
+cat /var/log/nginx/access.log | grep " 404 " | awk '{print $7}' | sort | uniq -c | sort -rn | head</pre>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux就该这么学》第 3 章「管道符、重定向与环境变量」；《Linux命令行大全（第2版）》第三部分「常见任务与必备工具」；《趣学Linux：基础篇》第 6 章「Linux 文本处理」。
+  </div>
+</section>
+
+<!-- ============ 第 6 章 ============ -->
+<section class="chapter" id="ch6">
+  <div class="kicker">06 · Users &amp; Permissions</div>
+  <h1 class="ch-title">用户身份与文件权限</h1>
+  <p class="ch-lead">Linux 是多用户系统。“Permission denied”不是系统刁难你，而是它在保护你。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>分清 root 与普通用户，知道 <code>su</code> 与 <code>sudo</code> 的区别</li>
+      <li>看懂权限位的 9 个字符，能用 <code>chmod</code> 精确授权</li>
+      <li>理解 <code>umask</code>、特殊权限与 ACL 的作用场景</li>
+    </ul>
+  </div>
+
+  <h2>身份切换</h2>
+  <table>
+    <thead><tr><th style="width:34mm">命令</th><th>行为</th><th style="width:44mm">什么时候用</th></tr></thead>
+    <tbody>
+      <tr><td><code>su -</code></td><td>切换到 root，并加载 root 的环境（<code>-</code> 很关键）</td><td>需要连续执行多条 root 操作时</td></tr>
+      <tr><td><code>sudo 某命令</code></td><td>只对这一条命令提权，会要求输密码并记入日志</td><td>日常首选，可审计、可追责</td></tr>
+      <tr><td><code>sudo -i</code></td><td>开一个完整的 root 登录 shell</td><td>需要连续多条 root 命令时</td></tr>
+    </tbody>
+  </table>
+
+  <h2>权限位怎么读</h2>
+  <pre><span class="c">-rwxr-xr--   1 alice dev  2048 Aug 12 10:22 script.sh</span>
+<span class="c"> └┬┘ └┬┘ └┬┘</span>
+<span class="c">  │   │   └── 其他用户：只读（r--）</span>
+<span class="c">  │   └────── 所属组：读 + 执行（r-x）</span>
+<span class="c">  └────────── 所有者：读 + 写 + 执行（rwx）</span>
+
+<span class="c"># 数字换算：r=4  w=2  x=1</span>
+chmod 644 file.txt     <span class="c"># 文件：rw-r--r--  最常见的文件权限</span>
+chmod 755 script.sh    <span class="c"># 脚本：rwxr-xr-x  可执行</span>
+chmod 700 ~/.ssh       <span class="c"># 目录：仅自己可进</span>
+chmod u+x script.sh    <span class="c"># 给所有者加执行权限</span>
+chown alice:dev file   <span class="c"># 改所有者与所属组</span></pre>
+
+  <h3>目录的权限含义与文件不同</h3>
+  <table>
+    <thead><tr><th style="width:40mm">目录权限</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td><code>r</code>（读）</td><td>可以 <code>ls</code> 列出目录里的文件名</td></tr>
+      <tr><td><code>w</code>（写）</td><td>可以在目录里创建、删除、重命名文件</td></tr>
+      <tr><td><code>x</code>（执行）</td><td>可以 <code>cd</code> 进入该目录，并能访问其中的文件</td></tr>
+    </tbody>
+  </table>
+  <p>这就是为什么目录没有 <code>x</code> 就等于锁死：你能看到文件名，却打不开里面任何东西。</p>
+
+  <h2>其他要点</h2>
+  <ul>
+    <li><code>umask</code>：新建文件的默认权限由它决定。默认 <code>022</code> 意味着普通用户新建文件得到 644、目录得到 755。</li>
+    <li>特殊权限：<code>setuid</code>（<code>s</code>）让程序以文件所有者身份运行；<code>setgid</code>（目录上用 <code>s</code>）新建文件自动继承目录所属组；<code>sticky</code>（目录上用 <code>t</code>，如 <code>/tmp</code>）只有文件所有者能删自己的文件。</li>
+    <li>ACL：<code>getfacl</code> / <code>setfacl -m u:alice:rwx file</code>，用于给某个具体用户单独授权，比改组更灵活。</li>
+  </ul>
+
+  <div class="note">
+    <b>不要用 <code>chmod 777</code> 解决问题。</b>它把文件对所有人开放，是安全上的自暴自弃。正确做法是：先判断“需要谁访问”，再用 <code>chmod</code> 或 <code>chown</code> 精确授权；确实需要临时放宽，改完记得改回去。
+  </div>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux就该这么学》第 5 章「用户身份与文件权限」（5.1 用户身份与能力、5.2 文件权限与归属、5.3 特殊权限、5.4 隐藏属性、5.5 ACL）；《趣学Linux：基础篇》第 4 章「各司其职的 Linux 用户」；《Linux从入门到精通（第2版）》用户与安全管理部分。
+  </div>
+</section>
+
+<!-- ============ 第 7 章 ============ -->
+<section class="chapter" id="ch7">
+  <div class="kicker">07 · Processes</div>
+  <h1 class="ch-title">进程管理与系统状态排查</h1>
+  <p class="ch-lead">线上出问题时，你唯一要回答的问题是：谁在占资源、谁在报错、内存还是磁盘满了。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>用 <code>ps</code> / <code>top</code> 找到占用资源的进程并处理它</li>
+      <li>用 <code>free</code> / <code>df</code> / <code>du</code> 区分内存问题与磁盘问题</li>
+      <li>用 <code>systemctl</code> 和 <code>journalctl</code> 管理服务与读日志</li>
+    </ul>
+  </div>
+
+  <h2>看进程</h2>
+  <pre>ps aux                        <span class="c"># 快照：所有进程的 CPU/内存占用</span>
+ps aux --sort=-%mem | head -n 6 <span class="c"># 按内存排序取前 5 个</span>
+top                           <span class="c"># 实时刷新（按 q 退出，u 切换用户视图）</span>
+htop                          <span class="c"># 更友好的实时视图，需自行安装</span>
+pgrep -a nginx                <span class="c"># 按名字找 PID</span>
+kill 1234                     <span class="c"># 正常终止（SIGTERM）</span>
+kill -9 1234                  <span class="c"># 强制终止（SIGKILL，最后手段）</span></pre>
+
+  <h2>看资源</h2>
+  <pre>free -h                      <span class="c"># 内存：注意看 available 而不是 free</span>
+df -h                        <span class="c"># 各挂载点磁盘使用率，看 Use% 列</span>
+du -sh /var/log/*  | sort -h  <span class="c"># 找出占空间的大文件/目录</span>
+lsblk                        <span class="c"># 磁盘与分区结构</span>
+uname -a &amp;&amp; lscpu        <span class="c"># 内核版本与 CPU 信息</span></pre>
+
+  <div class="note">
+    <b>磁盘排查顺序：</b><code>df -h</code> 定位是哪个挂载点满了 → <code>du -sh</code> 逐层往下找大目录 → 大文件用 <code>ls -lhS 目录 | head</code> 排序 → 日志用 <code>journalctl --vacuum-size=200M</code> 清理。注意 <code>rm</code> 掉已删除但仍被进程占用的文件不会释放空间，需重启对应进程。
+  </div>
+
+  <h2>服务与日志（systemd）</h2>
+  <pre>systemctl status nginx       <span class="c"># 看运行状态与最近几行日志</span>
+systemctl start|stop|restart nginx
+systemctl enable nginx        <span class="c"># 开机自启（enable != start）</span>
+systemctl list-units --type=service --state=running   <span class="c"># 看所有在跑的服务</span>
+journalctl -u nginx -n 50 --no-pager   <span class="c"># 看该服务最近 50 行日志</span>
+journalctl -u nginx -f                    <span class="c"># 实时跟踪</span>
+journalctl --since "1 hour ago" -p err   <span class="c"># 最近一小时内的错误级日志</span>
+dmesg | tail -n 30                       <span class="c"># 内核层消息</span></pre>
+
+  <h3>排查顺序（背下来）</h3>
+  <ol class="steps">
+    <li>现象是什么？服务挂了、页面打不开、还是变慢了</li>
+    <li><code>systemctl status</code> 看服务是否 running、有没有反复重启</li>
+    <li><code>journalctl</code> 看日志里的第一条 error（往往第一条才是根因）</li>
+    <li><code>df -h</code> / <code>free -h</code> 排除磁盘与内存</li>
+    <li><code>ps aux --sort=-%cpu</code> 找出抢资源的进程</li>
+    <li><code>ss -tulpn</code> 看端口有没有被占用</li>
+  </ol>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux是怎样的工作》第 3 章「进程管理」与第 4 章「进程调度器」；《Linux就该这么学》第 6 章（磁盘与文件系统）及配套复习题；《趣学Linux：基础篇》第 9 章「进程与任务」。
+  </div>
+</section>
+
+<!-- ============ 第 8 章 ============ -->
+<section class="chapter" id="ch8">
+  <div class="kicker">08 · Packages</div>
+  <h1 class="ch-title">软件包管理</h1>
+  <p class="ch-lead">装软件、升软件、卸软件，是每个 Linux 用户的日常三件事。两个主流发行版各有一套命令，记住分支判断就行。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>能分辨当前系统该用 <code>apt</code> 还是 <code>dnf</code></li>
+      <li>会查软件包信息、查看某文件属于哪个包</li>
+      <li>知道源码包安装的三步流程与它的代价</li>
+    </ul>
+  </div>
+
+  <h2>先判断发行版家族</h2>
+  <pre>cat /etc/os-release | grep -E "^ID=|^VERSION_ID="</pre>
+  <table>
+    <thead><tr><th style="width:46mm">Debian / Ubuntu 家族</th><th style="width:46mm">RHEL / CentOS / Fedora 家族</th></tr></thead>
+    <tbody>
+      <tr><td><code>apt update</code> 刷新软件源索引</td><td><code>dnf makecache</code>（旧版 <code>yum</code> 同义）</td></tr>
+      <tr><td><code>apt upgrade</code> 升级已装软件</td><td><code>dnf upgrade</code></td></tr>
+      <tr><td><code>apt install nginx</code> 安装</td><td><code>dnf install nginx</code></td></tr>
+      <tr><td><code>apt remove nginx</code> 卸载</td><td><code>dnf remove nginx</code></td></tr>
+      <tr><td><code>apt search nginx</code> 搜索</td><td><code>dnf search nginx</code></td></tr>
+      <tr><td><code>apt list --installed</code> 已装列表</td><td><code>dnf list installed</code></td></tr>
+      <tr><td><code>dpkg -l | grep nginx</code></td><td><code>rpm -qa | grep nginx</code></td></tr>
+      <tr><td><code>dpkg -S /etc/nginx/</code> 查文件属于哪个包</td><td><code>rpm -qf /etc/nginx/</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>三个高频坑：</b>① <code>apt update</code> 只是刷新索引，<strong>不升级软件</strong>，很多人以为它等于升级；② <code>apt install</code> 报 404 通常是软件源被改成了失效的国内镜像或版本代号不对（<code>lsb_release -cs</code> 看代号）；③ 内核升级后需要重启才生效，用 <code>uname -r</code> 确认当前跑的是哪个版本。
+  </div>
+
+  <h2>源码包：什么时候才需要</h2>
+  <pre><span class="c"># 三步走</span>
+tar -xzvf package.tar.gz &amp;&amp; cd package
+./configure          <span class="c"># 生成 Makefile，检查依赖</span>
+make                 <span class="c"># 编译</span>
+sudo make install    <span class="c"># 安装</span></pre>
+  <p>代价是：<b>没有依赖自动解决</b>（缺库会直接报错）、<b>卸载麻烦</b>（没有包管理器记录）、<b>不跟随系统安全更新</b>。所以能用包管理器就用包管理器，源码编译只在“需要特定版本”或“官方仓库没有”这两种情况下使用。</p>
+
+  <h2>离线安装（无外网的服务器）</h2>
+  <pre><span class="c"># 在有网机器上下载依赖包</span>
+yum install --downloadonly --downloaddir=./pkgs nginx
+<span class="c"># 拷贝到目标机后离线安装</span>
+rpm -ivh pkgs/*.rpm
+# Debian 系：apt install ./pkg.deb 或 dpkg -i 后 apt -f install 修复依赖</pre>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《趣学Linux：基础篇》第 8 章「软件管理」；《细说Linux基础知识》中「Linux 源码包与二进制包的安装、升级、卸载及管理，软件包部署的建议」；《Linux从入门到精通（第2版）》系统篇的软件管理部分。
+  </div>
+</section>
+
+<!-- ============ 第 9 章 ============ -->
+<section class="chapter" id="ch9">
+  <div class="kicker">09 · Scripting</div>
+  <h1 class="ch-title">Shell 脚本入门</h1>
+  <p class="ch-lead">当同一串命令你要敲第三遍时，就该把它写成脚本。Shell 脚本是 Linux 自动化的入场券。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>能写出一个带参数、判断、循环的脚本并给它加执行权限</li>
+      <li>理解退出码 <code>$?</code>、管道与 <code>set -euo pipefail</code> 的作用</li>
+      <li>会用 <code>crontab</code> 让脚本定时自动运行</li>
+    </ul>
+  </div>
+
+  <h2>第一个脚本</h2>
+  <pre>#!/usr/bin/env bash
+<span class="c"># disk_check.sh —— 检查磁盘使用率，超过 80% 输出告警</span>
+set -euo pipefail
+
+THRESHOLD=80
+for fs in $(df -h --output=pcent,target | tail -n +2); do
+  usage=$(echo "$fs" | awk '{print $1}' | tr -d '%')
+  mount=$(echo "$fs" | awk '{print $2}')
+  if [ "$usage" -ge "$THRESHOLD" ]; then
+    echo "WARNING: $mount 已使用 ${usage}%，超过阈值 ${THRESHOLD}%"
+  else
+    echo "OK: $mount 使用率 ${usage}%"
+  fi
+done</pre>
+  <pre>chmod +x disk_check.sh     <span class="c"># 赋予执行权限</span>
+./disk_check.sh              <span class="c"># 运行</span>
+bash -x disk_check.sh        <span class="c"># 调试：打印每一条实际执行的命令</span></pre>
+
+  <h2>语法要点</h2>
+  <table>
+    <thead><tr><th style="width:38mm">语法</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td><code>#!/usr/bin/env bash</code></td><td>解释器声明，必须是文件第一行</td></tr>
+      <tr><td><code>VAR="value"</code> / <code>$VAR</code></td><td>变量赋值与引用，含空格时必须加引号</td></tr>
+      <tr><td><code>$0 $1 $# $@</code></td><td>脚本名、第 1 个参数、参数个数、全部参数</td></tr>
+      <tr><td><code>if [ 条件 ]; then ... fi</code></td><td>条件判断，等号两侧必须有空格</td></tr>
+      <tr><td><code>for x in 列表; do ... done</code></td><td>循环；<code>while</code> 做条件循环</td></tr>
+      <tr><td><code>case $x in ... esac</code></td><td>多分支选择</td></tr>
+      <tr><td><code>echo $?</code></td><td>上一条命令的退出码（0 成功，非 0 失败）</td></tr>
+      <tr><td><code>set -euo pipefail</code></td><td>出错即退出、未定义变量报错、管道中任一环失败即失败</td></tr>
+      <tr><td><code>read -p "提示" var</code></td><td>读取用户输入</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>写脚本的三条纪律：</b>① 变量永远加引号（<code>"$var"</code>），否则含空格就崩；② 一开始就写 <code>set -euo pipefail</code>，让错误尽早暴露；③ <code>sed -i</code>、<code>rm</code> 这类不可逆操作，先 <code>echo</code> 出来确认再放开执行。
+  </div>
+
+  <h2>定时任务</h2>
+  <pre>crontab -e                 <span class="c"># 编辑当前用户的定时任务</span>
+crontab -l                 <span class="c"># 查看已有任务</span>
+
+<span class="c"># 分 时 日 月 周  命令</span>
+0 3 * * *   /home/alice/scripts/backup.sh &gt;&gt; /var/log/backup.log 2&gt;&amp;1
+*/10 * * * * /home/alice/check.sh
+0 0 * * 0   /home/alice/weekly_report.sh</pre>
+  <p>五个时间字段依次是<strong>分钟、小时、日期、月份、星期</strong>；<code>*</code> 表示每个，<code>*/10</code> 表示每 10 分钟。定时任务的环境变量非常精简，脚本里请一律使用绝对路径。</p>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux命令行与shell脚本编程大全（第4版）》第二部分「Shell 脚本编程基础」、第三部分「高级 Shell 脚本编程」、第四部分「创建和管理实用的脚本」，附录 A 为 bash 命令快速指南、附录 B 为 sed 与 gawk 快速指南；《Linux就该这么学》第 4 章「Vim 编辑器与 Shell 命令脚本」（含 4.4 计划任务服务程序）。
+  </div>
+</section>
+
+<!-- ============ 第 10 章 ============ -->
+<section class="chapter" id="ch10">
+  <div class="kicker">10 · Network &amp; SSH</div>
+  <h1 class="ch-title">网络配置与 SSH 远程管理</h1>
+  <p class="ch-lead">学会 SSH，你就从“用别人的电脑”升级为“管理一堆服务器”。</p>
+
+  <div class="goal">
+    <b>学习目标</b>
+    <ul>
+      <li>会用 <code>ip</code>、<code>ss</code>、<code>curl</code> 判断网络与端口问题</li>
+      <li>能用 SSH 密钥登录并免密执行远程命令</li>
+      <li>知道防火墙在两个家族里的开启方式，知道该开哪个端口</li>
+    </ul>
+  </div>
+
+  <h2>网络诊断四件套</h2>
+  <pre>ip addr show                 <span class="c"># 查看本机 IP 地址</span>
+ping -c 4 8.8.8.8            <span class="c"># 测试外网连通（注意 -c 次数，Ctrl+C 退出）</span>
+ping -c 4 www.baidu.com      <span class="c"># 测试 DNS 解析</span>
+ss -tulpn                    <span class="c"># 监听中的端口与占用进程</span>
+curl -I https://example.com  <span class="c"># 只看响应头，测 HTTP 服务</span>
+dig  example.com             <span class="c"># 查 DNS 记录</span>
+traceroute example.com       <span class="c"># 看路径，丢包定位</span></pre>
+
+  <div class="note">
+    <b>ping 不通 ≠ 网站打不开。</b>很多云服务器默认禁用 ICMP，<code>ping</code> 不通是正常的。此时改用 <code>curl -I</code> 测目标端口，或从外部机器 <code>telnet</code>/<code>nc -zv host port</code> 判断端口是否放通。
+  </div>
+
+  <h2>SSH 远程登录</h2>
+  <pre><span class="c"># 1) 生成密钥对（推荐 ed25519 算法）</span>
+ssh-keygen -t ed25519 -C "alice@laptop"
+
+<span class="c"># 2) 把公钥推送到目标机（需要目标机密码一次）</span>
+ssh-copy-id alice@192.168.1.20
+
+<span class="c"># 3) 此后即可免密登录</span>
+ssh alice@192.168.1.20
+
+<span class="c"># 4) 在远程机上直接执行命令</span>
+ssh alice@192.168.1.20 "df -h; systemctl status nginx --no-pager"
+
+<span class="c"># 5) 传文件：scp 单文件，rsync 支持增量与断点</span>
+scp ./app.tar.gz alice@192.168.1.20:/tmp/
+rsync -avzP ./data/ alice@192.168.1.20:/data/</pre>
+
+  <h3>配置文件 ~/.ssh/config</h3>
+  <pre>Host prod
+    HostName 203.0.113.10
+    User deploy
+    Port 22
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 60</pre>
+  <p>配置好后直接 <code>ssh prod</code> 即可，省掉每次记主机名与用户名的麻烦。<code>ServerAliveInterval</code> 能避免长任务时连接被空闲超时掐断。</p>
+
+  <h2>防火墙</h2>
+  <table>
+    <thead><tr><th style="width:36mm">家族</th><th style="width:44mm">查看</th><th>放行端口</th></tr></thead>
+    <tbody>
+      <tr><td>RHEL / CentOS / Rocky</td><td><code>firewall-cmd --list-all</code></td><td><code>firewall-cmd --permanent --add-service=ssh</code> 然后 <code>firewall-cmd --reload</code></td></tr>
+      <tr><td>Debian / Ubuntu</td><td><code>ufw status</code></td><td><code>ufw allow 22/tcp</code> 然后 <code>ufw enable</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="ref">
+    <b>延伸阅读：</b>《Linux就该这么学》第 9 章（使用 ssh 服务管理远程主机）与第 10 章（使用 vsftpd 服务传输文件）；《Linux是怎样的工作》第 8 章「外部存储器」与存储层次部分；《Linux运维之道（第3版）》中自动化运维章节。
+  </div>
+</section>
+
+<!-- ============ 附录 A ============ -->
+<section class="chapter appendix" id="appa">
+  <div class="kicker">Appendix A</div>
+  <h1 class="ch-title">附录 A：命令速查表</h1>
+  <p class="ch-lead">按使用场景分组，忘了就来查一页。</p>
+
+  <h2>文件与目录</h2>
+  <table>
+    <thead><tr><th style="width:52mm">命令</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>pwd</code> / <code>cd</code> / <code>ls -l</code></td><td>显示当前目录 / 切换目录 / 详细列出</td></tr>
+      <tr><td><code>mkdir -p</code> / <code>touch</code> / <code>rm -r</code></td><td>建目录 / 建空文件 / 删除</td></tr>
+      <tr><td><code>cp -r</code> / <code>mv</code> / <code>ln -s</code></td><td>复制 / 移动改名 / 建软链接</td></tr>
+      <tr><td><code>cat</code> / <code>less</code> / <code>head</code> / <code>tail -f</code></td><td>查看文件内容与实时跟踪日志</td></tr>
+      <tr><td><code>find</code> / <code>locate</code></td><td>按条件查找文件</td></tr>
+      <tr><td><code>tar -czvf</code> / <code>tar -xzvf</code></td><td>打包 / 解包</td></tr>
+      <tr><td><code>du -sh</code> / <code>df -h</code> / <code>lsblk</code></td><td>查空间占用 / 磁盘使用率 / 分区结构</td></tr>
+    </tbody>
+  </table>
+
+  <h2>文本处理</h2>
+  <table>
+    <thead><tr><th style="width:52mm">命令</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>grep -n -i -r -E</code></td><td>按行搜索：行号 / 忽略大小写 / 递归 / 扩展正则</td></tr>
+      <tr><td><code>sed -n 'Np'</code> / <code>sed 's/a/b/g'</code> / <code>sed -i</code></td><td>打印指定行 / 替换 / 就地修改</td></tr>
+      <tr><td><code>awk '{print $1}'</code> / <code>awk -F:</code></td><td>按列取值 / 指定分隔符</td></tr>
+      <tr><td><code>sort</code> / <code>uniq -c</code> / <code>wc -l</code></td><td>排序 / 去重计数 / 数行数</td></tr>
+      <tr><td><code>cut</code> / <code>tr</code> / <code>diff</code></td><td>截列 / 字符转换 / 比较差异</td></tr>
+    </tbody>
+  </table>
+
+  <h2>系统与进程</h2>
+  <table>
+    <thead><tr><th style="width:52mm">命令</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>ps aux</code> / <code>top</code> / <code>htop</code></td><td>进程快照 / 实时监控</td></tr>
+      <tr><td><code>kill</code> / <code>kill -9</code> / <code>pkill</code></td><td>结束进程 / 强制结束 / 按名结束</td></tr>
+      <tr><td><code>free -h</code> / <code>uptime</code> / <code>uname -a</code></td><td>内存 / 负载 / 内核版本</td></tr>
+      <tr><td><code>systemctl status|start|stop|enable</code></td><td>服务管理</td></tr>
+      <tr><td><code>journalctl -u 服务 -f</code> / <code>dmesg</code></td><td>读服务日志 / 内核日志</td></tr>
+      <tr><td><code>id</code> / <code>whoami</code> / <code>history</code></td><td>身份 / 当前用户 / 历史命令</td></tr>
+      <tr><td><code>chmod</code> / <code>chown</code> / <code>umask</code></td><td>改权限 / 改归属 / 默认权限掩码</td></tr>
+    </tbody>
+  </table>
+
+  <h2>网络与远程</h2>
+  <table>
+    <thead><tr><th style="width:52mm">命令</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>ip addr</code> / <code>ss -tulpn</code></td><td>本机地址 / 端口占用</td></tr>
+      <tr><td><code>ping</code> / <code>curl -I</code> / <code>dig</code></td><td>连通性 / HTTP 头 / DNS 查询</td></tr>
+      <tr><td><code>ssh</code> / <code>ssh-keygen</code> / <code>ssh-copy-id</code></td><td>远程登录 / 生成密钥 / 推送公钥</td></tr>
+      <tr><td><code>scp</code> / <code>rsync -avzP</code></td><td>传输文件 / 增量同步</td></tr>
+      <tr><td><code>apt</code> / <code>dnf</code> / <code>rpm</code> / <code>dpkg</code></td><td>软件包管理（见第 08 章）</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Vim 常用操作</h2>
+  <table>
+    <thead><tr><th style="width:52mm">按键</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>i</code> / <code>a</code> / <code>Esc</code></td><td>进入插入模式 / 在光标后插入 / 回到普通模式</td></tr>
+      <tr><td><code>:w</code> / <code>:q</code> / <code>:wq</code></td><td>保存 / 退出 / 保存并退出</td></tr>
+      <tr><td><code>dd</code> / <code>yy</code> / <code>p</code></td><td>删除行 / 复制行 / 粘贴</td></tr>
+      <tr><td><code>gg</code> / <code>G</code></td><td>跳到文件首行 / 文件末行</td></tr>
+      <tr><td><code>/关键词</code> / <code>n</code></td><td>向下查找 / 跳到下一个匹配</td></tr>
+      <tr><td><code>:%s/旧/新/g</code></td><td>全文替换（务必先加 <code>:w</code> 备份或用 <code>-i</code> 前先备份）</td></tr>
+      <tr><td><code>u</code> / <code>Ctrl+R</code></td><td>撤销 / 恢复撤销</td></tr>
+    </tbody>
+  </table>
+
+  <h2>关键目录速记</h2>
+  <table>
+    <thead><tr><th style="width:52mm">路径</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td><code>/etc</code></td><td>几乎所有系统配置文件（hosts、passwd、ssh、cron 都在这里）</td></tr>
+      <tr><td><code>/var/log</code></td><td>系统与服务日志（<code>journalctl</code>、<code>messages</code>、<code>secure</code>）</td></tr>
+      <tr><td><code>/home</code>、<code>~</code></td><td>普通用户的家目录</td></tr>
+      <tr><td><code>/tmp</code></td><td>临时文件，多用户共享且带 sticky 权限</td></tr>
+      <tr><td><code>/usr/bin</code>、<code>/usr/sbin</code></td><td>普通用户 / 管理员用的程序本体</td></tr>
+      <tr><td><code>/dev</code></td><td>设备文件：磁盘、终端、网络接口</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 附录 B ============ -->
+<section class="chapter appendix" id="appb">
+  <div class="kicker">Appendix B</div>
+  <h1 class="ch-title">附录 B：常见报错与排查手册</h1>
+  <p class="ch-lead">这些报错占了新手 90% 的求助帖。先看这一页，再去搜。</p>
+
+  <table>
+    <thead><tr><th style="width:46mm">报错 / 现象</th><th style="width:52mm">原因</th><th>解决办法</th></tr></thead>
+    <tbody>
+      <tr><td><code>command not found</code></td><td>命令不存在，或不在 PATH 里</td><td><code>which 命令名</code> 确认；装包补齐；<code>export PATH=$PATH:/新路径</code></td></tr>
+      <tr><td><code>Permission denied</code></td><td>当前用户没有该文件或目录的权限</td><td><code>ls -l</code> 看权限归属；改用 <code>sudo</code> 或让所有者 <code>chown</code>；目录需要 <code>x</code> 权限</td></tr>
+      <tr><td><code>No such file or directory</code></td><td>路径拼错，或文件真不存在</td><td><code>pwd</code> 确认当前位置；<code>ls</code> 确认文件名；注意大小写</td></tr>
+      <tr><td><code>Is a directory</code></td><td>把目录当文件读</td><td><code>ls 目录名</code> 或加 <code>-d</code> 只看目录本身</td></tr>
+      <tr><td><code>command terminated</code> / 被杀</td><td>内存不足被 OOM Killer 杀掉</td><td><code>free -h</code> 与 <code>dmesg | grep -i oom</code> 确认；降低进程内存占用</td></tr>
+      <tr><td>磁盘写满 / <code>No space left on device</code></td><td>分区空间或 inode 用尽</td><td><code>df -h</code> 与 <code>df -i</code>；<code>du -sh /*</code> 逐层定位；清日志 <code>journalctl --vacuum-size=200M</code></td></tr>
+      <tr><td><code>apt update</code> 报 404 / Release file not found</code><td>软件源版本代号与系统不符或镜像失效</td><td><code>lsb_release -cs</code> 看代号，修正 <code>/etc/apt/sources.list</code>；RHEL 系检查 <code>/etc/yum.repos.d/</code></td></tr>
+      <tr><td><code>Connection refused</code>（SSH）</td><td>服务没启动，或端口被防火墙拦截</td><td><code>systemctl status sshd</code>；<code>ss -tulpn | grep 22</code>；<code>ufw allow 22/tcp</code> 或 firewalld 放行</td></tr>
+      <tr><td><code>Connection timed out</code>（SSH）</td><td>网络不通、安全组未放行、IP 写错</td><td>云控制台安全组入方向规则；<code>ping</code>（可能禁 ICMP）；换 <code>nc -zv host 22</code> 测端口</td></tr>
+      <tr><td>中文显示成乱码</td><td>终端编码与文件编码不一致</td><td><code>locale</code> 确认；<code>export LANG=C.UTF-8</code>；Windows 终端改 UTF-8</td></tr>
+      <tr><td><code>rm: cannot remove: Is a directory</code></td><td>目录要用 <code>-r</code></td><td><code>rm -r 目录名</code>；删前先 <code>ls</code> 确认</td></tr>
+      <tr><td>脚本报错但看不出哪行</td><td>没有开启错误跟踪</td><td><code>bash -x 脚本.sh</code> 打印每条执行命令；或脚本首行加 <code>set -euo pipefail</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>求助时该附什么：</b>① 完整命令；② 完整报错（不要截断）；③ <code>cat /etc/os-release</code> 的发行版与版本；④ <code>uname -r</code> 的内核版本。带上这四项，别人基本能直接给你答案。
+  </div>
+</section>
+
+<!-- ============ 附录 C ============ -->
+<section class="chapter appendix" id="appc">
+  <div class="kicker">Appendix C</div>
+  <h1 class="ch-title">附录 C：自检清单与练习</h1>
+  <p class="ch-lead">4 周结束时做一遍。每题都要<strong>亲手敲</strong>，能跑出来才算过。</p>
+
+  <h2>十道自检题</h2>
+  <table>
+    <thead><tr><th style="width:8mm">#</th><th style="width:88mm">任务</th><th>要点</th></tr></thead>
+    <tbody>
+      <tr><td class="num">1</td><td>说出 <code>ls -l</code> 输出的首字符五种含义</td><td>- d l c b</td></tr>
+      <tr><td class="num">2</td><td>找出当前目录下所有以 <code>.log</code> 结尾且大于 1 MB 的文件</td><td><code>find . -name "*.log" -size +1M</code></td></tr>
+      <tr><td class="num">3</td><td>统计 <code>/var/log/messages</code> 里出现 “error” 的行数</td><td><code>grep -c error /var/log/messages</code></td></tr>
+      <tr><td class="num">4</td><td>把 <code>site.conf</code> 中的端口 8080 全部替换成 9090 并写回原文件</td><td><code>sed -i "s/8080/9090/g" site.conf</code></td></tr>
+      <tr><td class="num">5</td><td>列出所有 UID ≥ 1000 的用户名</td><td><code>awk -F: '$3&gt;=1000{print $1}' /etc/passwd</code></td></tr>
+      <tr><td class="num">6</td><td>让 <code>run.sh</code> 只有所有者可读写执行</td><td><code>chmod 700 run.sh</code></td></tr>
+      <tr><td class="num">7</td><td>找出占用 CPU 最高的 3 个进程及其 PID</td><td><code>ps aux --sort=-%cpu | head -n 4</code></td></tr>
+      <tr><td class="num">8</td><td>判断根分区是否超过 80%</td><td><code>df -h /</code> 看 Use% 列</td></tr>
+      <tr><td class="num">9</td><td>写一个脚本：接收目录参数，统计其中文件总数并打印</td><td><code>ls "$1" | wc -l</code>，注意给变量加引号</td></tr>
+      <tr><td class="num">10</td><td>配置 SSH 免密登录到另一台机器，并远程执行 <code>uptime</code></td><td><code>ssh-keygen</code> → <code>ssh-copy-id</code> → <code>ssh user@host uptime</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>学习成果自评</h2>
+  <table>
+    <thead><tr><th style="width:34mm">等级</th><th>标准</th><th style="width:40mm">下一步</th></tr></thead>
+    <tbody>
+      <tr><td><b>入门</b></td><td>能在终端下找到文件、查看进程、装软件、切换用户</td><td>重复第 04–08 章的命令实验</td></tr>
+      <tr><td><b>熟练</b></td><td>能用管道组合命令定位问题，能读懂服务日志</td><td>开始读《Linux命令行大全》第三部分</td></tr>
+      <tr><td><b>入门运维</b></td><td>能写脚本、能用 SSH 批量管理、能做基本故障排查</td><td>读《Linux运维之道》与《Linux就该这么学》第 9 章以后</td></tr>
+      <tr><td><b>进阶</b></td><td>理解进程调度、内存管理与文件系统实现</td><td>读《Linux是怎样的工作》全书</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ref">
+    <b>练习建议：</b>把每道题都改成“给公司写一条命令”的场景，例如第 3 题变成“每天早上统计错误数并邮件发给运维”。有真实场景的命令才会被记住。
+  </div>
+</section>
+
+<!-- ============ 附录 D ============ -->
+<section class="chapter appendix" id="appd">
+  <div class="kicker">Appendix D</div>
+  <h1 class="ch-title">附录 D：书目来源与说明</h1>
+  <p class="ch-lead">本手册涉及的 10 本书全部来自微信读书，下表为接口实时返回的元数据（抓取时间：2026-11-12）。</p>
+
+  <table>
+    <thead><tr><th style="width:56mm">书名</th><th style="width:40mm">作者 / 译者</th><th style="width:26mm">ISBN</th><th>出版社 / 年份</th></tr></thead>
+    <tbody>
+      <tr><td><b>Linux命令行与shell脚本编程大全（第4版）</b></td><td>理查德·布卢姆 / 克里斯蒂娜·布雷斯纳汉；门佳 译</td><td>9787115592514</td><td>人民邮电出版社 / 2022</td></tr>
+      <tr><td><b>Linux运维之道（第3版）</b></td><td>丁明一</td><td>9787121295966</td><td>电子工业出版社 / 2016</td></tr>
+      <tr><td><b>细说Linux基础知识</b></td><td>兄弟连教育</td><td>9787121347146</td><td>电子工业出版社 / 2018</td></tr>
+      <tr><td><b>树莓派开始，玩转Linux</b></td><td>Vamei 周昕梓</td><td>9787121342660</td><td>电子工业出版社 / 2018</td></tr>
+      <tr><td><b>Linux是怎样工作的</b></td><td>[日] 武内觉；曹栩 译</td><td>9787115581617</td><td>人民邮电出版社 / 2022</td></tr>
+      <tr><td><b>Linux</b>（英文原版）</td><td>Rheinwerk Publishing Inc / Michael Kofler</td><td>—</td><td>Rheinwerk</td></tr>
+      <tr><td><b>趣学Linux：基础篇</b></td><td>未蓝文化</td><td>9787122446534</td><td>化学工业出版社 / 2024</td></tr>
+      <tr><td><b>Linux就该这么学（第2版）</b></td><td>刘遄</td><td>9787115570116</td><td>人民邮电出版社 / 2021</td></tr>
+      <tr><td><b>Linux从入门到精通（第2版）</b></td><td>陈祥琳</td><td>9787115334565</td><td>人民邮电出版社 / 2014</td></tr>
+      <tr><td><b>Linux命令行大全（第2版）</b></td><td>威廉·肖特斯；门佳、李伟 译</td><td>9787115551436</td><td>人民邮电出版社 / 2021</td></tr>
+    </tbody>
+  </table>
+
+  <h2>阅读入口（微信读书）</h2>
+  <ul class="two-col">
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=48432660813ab6fe3g0106fd">Linux命令行与shell脚本编程大全（第4版）</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=fae32ef072021a44fae8fe6">Linux运维之道（第3版）</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=f51321b0716ce822f5111a6">细说Linux基础知识</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=140329d0716ce81f140468e">树莓派开始，玩转Linux</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=3cc32e10813ab7294g016071">Linux是怎样工作的</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=6e7329b0813abb990g0122cf">Linux（Rheinwerk 英文原版）</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=75532f10813abbda7g01549a">趣学Linux：基础篇</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=bba32370813abb02dg01945f">Linux就该这么学（第2版）</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=564322505b213e56438bd55">Linux从入门到精通（第2版）</a></li>
+    <li><a href="https://weread.qq.com/book-detail?type=1&amp;v=f5c32ac072287278f5cc0e6">Linux命令行大全（第2版）</a></li>
+  </ul>
+
+  <h2>说明与免责</h2>
+  <ul>
+    <li>书目元数据（书名、作者、译者、出版社、出版时间、ISBN、推荐值、评价人数）与阅读链接来自微信读书接口实时返回；推荐值属于该平台内部评分体系，仅用于同平台内横向比较。</li>
+    <li>本手册正文为面向初学者的原创讲解内容，不复制任何书籍原文；各章“延伸阅读”标注了对应书籍的章节范围，供读者对照查阅。</li>
+    <li>命令示例基于 RHEL / Debian 系常见环境编写，不同发行版与版本在个别参数上可能有差异，执行前请以本机 <code>man</code> 为准。</li>
+    <li>书单是本手册的取材范围，并非穷尽微信读书上的全部 Linux 主题书目。</li>
+  </ul>
+
+  <div class="ref">
+    <b>一句话总结：</b>先把终端用顺，再把权限搞懂，然后让脚本替你干活——Linux 学习的三步曲，其余都是细节。
+  </div>
+</section>
+
+</div>
+</body>
+</html>

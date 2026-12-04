@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 支払い画面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="payment">
+<!-- ==================== 本页学习要点 ====================
+     同上：迁移目标而非真实结算
+     观察点：表单全部 disabled，因为本原型不含任何支付信息收集。
+     对应教程：第1章 整体架构
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>同上：迁移目标而非真实结算</b> —— 见 <a href="../learn/ch1-architecture.html">第1章 整体架构</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ <a href="charge.html">チャージ</a> ／ 支払い</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">PAYMENT</p>
+    <h1>支払い画面</h1>
+    <p>チャージ画面からの遷移先です。</p>
+  </div>
+
+  <div class="panel" style="max-width:760px">
+    <div class="panel__head">お支払い <small>NOT AVAILABLE IN Ver0.5</small></div>
+    <div class="panel__body">
+      <div class="note note--warn">
+        <strong>この画面で決済は行えません。</strong><br>
+        Ver0.5 では Stripe API 連携・テスト決済・実課金・決済によるポイントの加算を実装しません。
+        入力した決済情報は送信も保存もされません。
+      </div>
+
+      <div class="form-grid mt-3">
+        <div class="field">
+          <label class="field__label" for="amount">チャージ金額 <span class="field__hint">pt</span></label>
+          <input class="input input--num" id="amount" type="number" min="0" step="1" value="1000" disabled>
+        </div>
+        <div class="field">
+          <label class="field__label" for="method">お支払い方法</label>
+          <select class="select" id="method" disabled>
+            <option>（未実装）</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn--block mt-2" disabled>支払う（未提供）</button>
+
+      <hr class="divider">
+      <div class="row row--between">
+        <span class="fs-13 text-muted">遷移元：アプリ内チャージ画面</span>
+        <a class="btn btn--sm btn--ghost" href="charge.html">チャージ画面へ戻る</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+</body>
+</html>

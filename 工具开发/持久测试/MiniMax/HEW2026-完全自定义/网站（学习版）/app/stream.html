@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 制作ライブ配信</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="stream">
+<!-- ==================== 本页学习要点 ====================
+     配信状态机与评论权限规则
+     观察点：切到「配信者モード」可以模拟中断与复归；中断超过 10 分钟就不能复归。
+     对应教程：第4章 竞拍与积分
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>配信状态机与评论权限规则</b> —— 见 <a href="../learn/ch4-auction.html">第4章 竞拍与积分</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ 制作ライブ配信</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">LIVE STREAM</p>
+    <h1>制作ライブ配信</h1>
+    <p>作品の作者が絵を描く過程を公開配信します。配信とコメント履歴は、ログインしていない閲覧者にも公開されています。</p>
+  </div>
+
+  <div class="tabs" id="streamTabs">
+    <button class="is-on" data-tab="viewer">配信を視聴する</button>
+    <button data-tab="broadcaster">配信者モード</button>
+    <button data-tab="history">コメント履歴</button>
+  </div>
+
+  <!-- 視聴側 -->
+  <section class="tab-panel" id="tab-viewer">
+    <div class="live-layout">
+      <div>
+        <div class="stage">
+          <canvas class="stage__canvas" id="streamCanvas" width="960" height="720"></canvas>
+          <div class="stage__overlay" id="stageOverlay"></div>
+          <div class="stage__paused hide" id="stagePaused">
+            <div>一時中断中<br><span class="fs-13">コメントの投稿は停止しています</span></div>
+          </div>
+        </div>
+        <div class="panel mt-2">
+          <div class="panel__head">配信情報 <small>STREAM</small></div>
+          <div class="panel__body">
+            <dl class="kv" id="streamInfo"></dl>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat">
+        <div class="chat__head"><span>コメント</span><span id="chatCount">0 件</span></div>
+        <div class="chat__list" id="chatList"></div>
+        <div class="chat__form">
+          <textarea id="chatInput" maxlength="200" placeholder="コメントを入力（200文字以内）"></textarea>
+          <div class="chat__foot">
+            <span id="chatHint">ログインすると投稿できます</span>
+            <button class="btn btn--sm" id="chatSend">投稿する</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 配信者モード -->
+  <section class="tab-panel" id="tab-broadcaster" hidden>
+    <div class="live-layout">
+      <div>
+        <div class="stage">
+          <canvas class="stage__canvas" id="streamCanvas2" width="960" height="720"></canvas>
+          <div class="stage__overlay" id="stageOverlay2"></div>
+        </div>
+        <div class="row mt-2">
+          <button class="btn btn--sm btn--vermilion" id="streamStart">配信を開始する</button>
+          <button class="btn btn--sm btn--ghost" id="streamDisconnect">接続を切断する（シミュレーション）</button>
+          <button class="btn btn--sm btn--gold" id="streamResume">中断から復帰する</button>
+          <button class="btn btn--sm btn--ghost" id="streamEnd">配信を終了する</button>
+        </div>
+        <div class="note mt-2" id="streamRule">
+          配信は1作品につき1件です。作者本人だけが操作できます。切断から10分以内かつ描画期限前のときだけ復帰できます。
+          明示終了・自動終了後の配信は再開できません。
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head">配信準備 <small>PREPARE</small></div>
+        <div class="panel__body">
+          <p class="fs-13 text-muted">配信開始前に、画像未登録の下書き作品を作成できます。完成時のPNG保存はその作品を更新し、別作品を重複作成しません。</p>
+          <div class="field mt-2">
+            <label class="field__label" for="draftTitle">下書き作品のタイトル</label>
+            <input class="input" id="draftTitle" type="text" placeholder="制作する作品のタイトル">
+          </div>
+          <button class="btn btn--sm btn--ghost btn--block" id="createDraftBtn">画像未登録の下書きを作る</button>
+          <hr class="divider">
+          <dl class="kv" id="broadcasterInfo"></dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- コメント履歴 -->
+  <section class="tab-panel" id="tab-history" hidden>
+    <div class="panel">
+      <div class="panel__head">コメント履歴 <small>HISTORY</small></div>
+      <div class="panel__body" style="padding:0">
+        <div class="list-rows" id="historyComments"></div>
+      </div>
+    </div>
+    <div class="note mt-2">
+      終了後のコメント履歴はゲストを含めても閲覧できます。録画の保存・再生や新規の投稿は提供していません。
+    </div>
+  </section>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  const params = new URLSearchParams(location.search);
+  const session = H.session();
+  const isOwner = session.username === 'saki_ysk';
+
+  /* ---------- 配信状態（1作品1配信） ---------- */
+  const KEY = 'hew.stream';
+  function st() {
+    let s = H.store.get(KEY, null);
+    if (!s) {
+      s = {
+        status: 'before',          // before | live | paused | ended
+        artworkTitle: '終点の午後',
+        startedAt: null,
+        disconnectedAt: null,
+        endedAt: null,
+        deadline: Date.now() + 5 * 60000,
+        draftCreated: false
+      };
+      H.store.set(KEY, s);
+    }
+    return s;
+  }
+  function save(s) { H.store.set(KEY, s); }
+
+  /* ---------- コメント ---------- */
+  const CKEY = 'hew.stream.comments';
+  function comments() { return H.store.get(CKEY, seedComments()); }
+  function seedComments() {
+    return [
+      { id: 'c1', user: 'komura_s', text: '線が一気に伸びる！', at: Date.now() - 120000 },
+      { id: 'c2', user: 'naufal', text: 'この色いいね', at: Date.now() - 90000 },
+      { id: 'c3', user: 'takimoto', text: '가는？', at: Date.now() - 60000 }
+    ];
+  }
+  function saveComments(list) { H.store.set(CKEY, list); }
+  /** 削除・非表示の本文は操作日から暦月1か月で消去。暦月に同日がない場合は月末同時刻。 */
+  function purgeAtOf(base) {
+    const d = new Date(base);
+    const y = d.getFullYear(), m = d.getMonth();
+    const targetMonth = m === 11 ? 0 : m + 1;
+    const targetYear = m === 11 ? y + 1 : y;
+    const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+    return new Date(targetYear, targetMonth, Math.min(d.getDate(), lastDay), d.getHours(), d.getMinutes()).getTime();
+  }
+
+  /* ---------- タブ ---------- */
+  H.qs('#streamTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    H.qsa('#streamTabs button').forEach((b) => b.classList.toggle('is-on', b === btn));
+    ['viewer', 'broadcaster', 'history'].forEach((t) => {
+      document.getElementById('tab-' + t).hidden = t !== btn.dataset.tab;
+    });
+  });
+  if (params.get('mode') === 'broadcaster') {
+    H.qs('#streamTabs button[data-tab="broadcaster"]').click();
+  }
+
+  /* ---------- 状態表示 ---------- */
+  function renderState() {
+    const s = st();
+    const label = { before: '配信前', live: '配信中', paused: '一時中断', ended: '終了' }[s.status];
+    const badgeCls = { before: 'badge--muted', live: 'badge--live', paused: 'badge--gold', ended: 'badge--muted' }[s.status];
+    const overlays = [
+      '<div class="stage__overlay"><span class="badge ' + badgeCls + '">' + label + '</span></div>',
+      '<div class="stage__overlay"><span class="badge ' + badgeCls + '">' + label + '</span></div>'
+    ];
+    H.qs('#stageOverlay').innerHTML = overlays[0];
+    H.qs('#stageOverlay2').innerHTML = overlays[1];
+    H.qs('#stagePaused').classList.toggle('hide', s.status !== 'paused');
+
+    const left = s.deadline - Date.now();
+    H.qs('#streamInfo').innerHTML = [
+      ['状態', label],
+      ['作品', s.artworkTitle],
+      ['開始', s.startedAt ? H.fmtDateTime(s.startedAt) : '—'],
+      ['描画期限', H.fmtDateTime(s.deadline) + '（' + (left > 0 ? '残り ' + H.fmtCountdown(left) : '経過') + '）'],
+      ['中断開始', s.disconnectedAt ? H.fmtDateTime(s.disconnectedAt) : '—'],
+      ['終了', s.endedAt ? H.fmtDateTime(s.endedAt) : '—']
+    ].map((r) => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
+
+    H.qs('#broadcasterInfo').innerHTML = [
+      ['配信状態', label],
+      ['作品', s.artworkTitle],
+      ['コメント', comments().length + ' 件'],
+      ['公開範囲', '不特定多数（公開配信・コメントはゲストも閲覧可能）']
+    ].map((r) => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
+
+    const canStart = s.status === 'before' && isOwner;
+    const canDisconnect = s.status === 'live' && isOwner;
+    const canResume = s.status === 'paused' && isOwner && (Date.now() - s.disconnectedAt) <= 10 * 60000 && Date.now() < s.deadline;
+    const canEnd = (s.status === 'live' || s.status === 'paused') && isOwner;
+    H.qs('#streamStart').disabled = !canStart;
+    H.qs('#streamDisconnect').disabled = !canDisconnect;
+    H.qs('#streamResume').disabled = !canResume;
+    H.qs('#streamEnd').disabled = !canEnd;
+
+    const hint = document.getElementById('chatHint');
+    if (s.status !== 'live') {
+      hint.textContent = '配信中のみ投稿できます（現在：' + label + '）';
+    } else if (!session.loggedIn) {
+      hint.textContent = 'ログインすると投稿できます';
+    } else {
+      hint.textContent = '同じユーザーは3秒に1件まで。200文字以内。';
+    }
+    H.qs('#chatSend').disabled = s.status !== 'live' || !session.loggedIn;
+    H.qs('#chatInput').disabled = s.status !== 'live' || !session.loggedIn;
+  }
+
+  /* ---------- 配信操作 ---------- */
+  H.qs('#streamStart').addEventListener('click', () => {
+    const s = st();
+    if (s.status !== 'before') return;
+    s.status = 'live';
+    s.startedAt = Date.now();
+    save(s);
+    renderState();
+    H.toast('配信を開始しました', 'ok');
+  });
+  H.qs('#streamDisconnect').addEventListener('click', () => {
+    const s = st();
+    s.status = 'paused';
+    s.disconnectedAt = Date.now();
+    save(s);
+    renderState();
+    H.toast('接続が切れました。一時中断になります', 'err');
+  });
+  H.qs('#streamResume').addEventListener('click', () => {
+    const s = st();
+    if (s.status !== 'paused') return;
+    if (Date.now() - s.disconnectedAt > 10 * 60000) { H.toast('中断から10分を超過したため復帰できません', 'err'); return; }
+    if (Date.now() > s.deadline) { H.toast('描画期限を過ぎているため復帰できません', 'err'); return; }
+    s.status = 'live';
+    save(s);
+    renderState();
+    H.toast('配信に復帰しました', 'ok');
+  });
+  H.qs('#streamEnd').addEventListener('click', () => {
+    const s = st();
+    s.status = 'ended';
+    s.endedAt = Date.now();
+    save(s);
+    renderState();
+    H.toast('配信を終了しました。この配信は再開できません', 'ok');
+  });
+  H.qs('#createDraftBtn').addEventListener('click', () => {
+    const s = st();
+    if (s.draftCreated) { H.toast('この作品の下書きはすでに作成済みです', 'err'); return; }
+    const title = H.qs('#draftTitle').value.trim() || '無題の作品';
+    s.artworkTitle = title;
+    s.draftCreated = true;
+    save(s);
+    renderState();
+    H.toast('画像未登録の下書きを作成しました', 'ok');
+  });
+
+  /* ---------- コメント描画 ---------- */
+  function renderComments() {
+    const list = comments();
+    const s = st();
+    const box = H.qs('#chatList');
+    if (!list.length) {
+      box.innerHTML = '<div class="empty" style="padding:24px"><div class="empty__mark">まだコメントはありません</div></div>';
+    } else {
+      box.innerHTML = list.map((c) => {
+        const hidden = c.hidden;
+        const mine = c.user === session.username;
+        const canDelete = mine && !hidden;
+        const canHide = (session.admin || isOwner) && !hidden;
+        return `
+        <div class="chat__msg ${hidden ? 'is-hidden-msg' : ''}" data-id="${c.id}">
+          <b>${c.user}</b>${hidden ? '（このコメントは非表示です）' : escapeHtml(c.text)}
+          <div class="row mt-1" style="gap:6px">
+            <span class="timeline__time">${H.fmtDateTime(c.at).slice(11)}</span>
+            ${canDelete ? '<button class="btn btn--sm btn--ghost" data-del="' + c.id + '">削除</button>' : ''}
+            ${canHide ? '<button class="btn btn--sm btn--ghost" data-hide="' + c.id + '">非表示にする</button>' : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    H.qs('#chatCount').textContent = list.length + ' 件';
+
+    const hist = H.qs('#historyComments');
+    hist.innerHTML = list.length
+      ? list.map((c) => `
+        <div class="list-row">
+          <div class="list-row__main">
+            <div class="list-row__title">${c.user}</div>
+            <div class="list-row__meta">${H.fmtDateTime(c.at)}</div>
+            <div class="${c.hidden ? 'text-muted' : ''}" style="font-size:13.5px;margin-top:4px">${c.hidden ? '（削除・非表示のため本文は公開されません）' : escapeHtml(c.text)}</div>
+          </div>
+        </div>`).join('')
+      : '<div class="empty"><div class="empty__mark">コメント履歴はありません</div></div>';
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  H.qs('#chatList').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-del]');
+    const hide = e.target.closest('[data-hide]');
+    if (del) {
+      const list = comments();
+      const c = list.find((x) => x.id === del.dataset.del);
+      if (!c || c.user !== session.username) { H.toast('自分のコメントのみ削除できます', 'err'); return; }
+      c.hidden = true;
+      c.hiddenBy = session.username;
+      c.hiddenAt = Date.now();
+      c.purgeAt = purgeAtOf(c.hiddenAt);
+      c.reason = '本人による削除';
+      saveComments(list);
+      renderComments();
+      H.toast('コメントを削除しました', 'ok');
+    } else if (hide) {
+      const list = comments();
+      const c = list.find((x) => x.id === hide.dataset.hide);
+      if (!c) return;
+      c.hidden = true;
+      c.hiddenBy = session.username;
+      c.hiddenAt = Date.now();
+      c.purgeAt = purgeAtOf(c.hiddenAt);
+      c.reason = '配信者・管理者による非表示';
+      saveComments(list);
+      renderComments();
+      H.toast('コメントを非表示にしました', 'ok');
+    }
+  });
+
+  /* ---------- 投稿 ---------- */
+  let lastPost = 0;
+  H.qs('#chatSend').addEventListener('click', () => {
+    const s = st();
+    if (s.status !== 'live') { H.toast('配信中のみコメントを投稿できます', 'err'); return; }
+    if (!session.loggedIn) { H.toast('ログインすると投稿できます', 'err'); return; }
+    const input = H.qs('#chatInput');
+    const text = input.value.trim();
+    if (!text) { H.toast('本文を入力してください', 'err'); return; }
+    if (text.length > 200) { H.toast('コメントは200文字以内です', 'err'); return; }
+    const gap = Date.now() - lastPost;
+    if (gap < 3000) {
+      H.toast('同じユーザーは3秒に1件まで投稿できます', 'err');
+      return;
+    }
+    lastPost = Date.now();
+    const list = comments();
+    list.push({ id: 'c' + Date.now(), user: session.username, text: text, at: Date.now() });
+    saveComments(list);
+    input.value = '';
+    renderComments();
+    const box = H.qs('#chatList');
+    box.scrollTop = box.scrollHeight;
+  });
+
+  /* ---------- ステージ表示 ---------- */
+  function animate(canvas, progress) {
+    const g = canvas.getContext('2d');
+    const W = canvas.width, Hh = canvas.height;
+    g.clearRect(0, 0, W, Hh);
+    g.fillStyle = '#fdfdfb';
+    g.fillRect(0, 0, W, Hh);
+    g.strokeStyle = 'rgba(27,58,95,.10)';
+    g.lineWidth = 1;
+    for (let x = 0; x < W; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, Hh); g.stroke(); }
+    for (let y = 0; y < Hh; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    const n = Math.floor(progress * 46);
+    g.lineCap = 'round';
+    for (let i = 0; i < n; i++) {
+      const t = i / 46;
+      g.strokeStyle = i % 5 === 0 ? '#c8342a' : '#1b3a5f';
+      g.lineWidth = 4 + (i % 3) * 3;
+      g.beginPath();
+      const x0 = 60 + Math.sin(i * 0.7) * 300 + 180;
+      const y0 = 160 + Math.cos(i * 0.45) * 170 + 200;
+      g.moveTo(x0, y0);
+      g.quadraticCurveTo(x0 + 90, y0 - 120 + i * 3, x0 + 190, y0 + 60);
+      g.stroke();
+    }
+  }
+  let phase = 0;
+  setInterval(() => {
+    const s = st();
+    phase = s.status === 'live' ? phase + 0.02 : (s.status === 'ended' ? 1 : 0.35);
+    animate(H.qs('#streamCanvas'), Math.min(1, phase));
+    animate(H.qs('#streamCanvas2'), Math.min(1, phase));
+  }, 90);
+
+  renderState();
+  renderComments();
+  setInterval(renderState, 1000);
+})();
+</script>
+</body>
+</html>

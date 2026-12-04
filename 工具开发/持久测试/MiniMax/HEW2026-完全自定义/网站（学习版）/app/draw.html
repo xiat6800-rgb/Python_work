@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 絵を描く</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="draw">
+<!-- ==================== 本页学习要点 ====================
+     图层模型、50 步撤销栈、IndexedDB 暂存、PNG+ZIP 保存
+     观察点：刷新页面后画布还在（同一浏览器）——那是 IndexedDB 的暂存；正式保存后加笔被禁止。
+     对应教程：第2章 画布与图层
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>图层模型、50 步撤销栈、IndexedDB 暂存、PNG+ZIP 保存</b> —— 见 <a href="../learn/ch2-canvas.html">第2章 画布与图层</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ 絵を描く</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">DRAWING SESSION</p>
+    <h1>絵を描く</h1>
+    <p>制限時間を選んで描きます。開始後は時間を変更できません。ペンを離した時点とレイヤー操作の完了時に、同じブラウザへ一時保存します。</p>
+  </div>
+
+  <!-- 時間選択 -->
+  <section class="setup-card" id="drawSetup">
+    <div class="panel panel--accent">
+      <div class="panel__head">制限時間を選択 <small>STEP 1 / 2</small></div>
+      <div class="panel__body">
+        <p class="fs-13 text-muted mb-2">描画の制限時間は 10秒・30秒・1分・5分から選べます。開始後は変更できません。</p>
+        <div class="dur-grid" id="durGrid"></div>
+        <div class="row mt-3">
+          <button class="btn btn--vermilion btn--lg" id="startDrawBtn">描画をはじめる</button>
+          <span class="fs-12 text-muted">開始時刻と期限はサーバーで管理します。切断・再読み込み中も時間は進みます。</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mt-2 hide" id="restoreBox">
+      <div class="panel__head">前回の描画 <small>RESTORE</small></div>
+      <div class="panel__body">
+        <p class="fs-13" id="restoreText">—</p>
+        <button class="btn btn--sm mt-1" id="restoreBtn">復元する</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 描画画面 -->
+  <section class="draw-shell hide" id="drawMain">
+    <!-- レイヤー -->
+    <aside class="panel">
+      <div class="panel__head">レイヤー <small id="layerCount">1 / 10</small></div>
+      <div class="panel__body">
+        <ul class="layer-list" id="layerList"></ul>
+        <button class="btn btn--sm btn--ghost btn--block mt-2" id="addLayerBtn">レイヤーを追加</button>
+        <div class="field mt-2">
+          <label class="field__label" for="opacityRange">不透明度 <span class="field__hint" id="opacityValue">100%</span></label>
+          <input class="range" type="range" id="opacityRange" min="10" max="100" value="100" step="5">
+        </div>
+        <p class="fs-12 text-muted">最大10レイヤー。表示切替・順序・不透明度の変更も元に戻す操作に含まれます。</p>
+      </div>
+    </aside>
+
+    <!-- キャンバス -->
+    <div class="canvas-stage">
+      <div class="canvas-stage__bar">
+        <div class="row">
+          <span class="timer" id="drawTimer"><span>残り</span><b id="drawTimerValue">00:00</b></span>
+          <span class="fs-12 text-muted" id="saveState"></span>
+        </div>
+        <div class="row">
+          <button class="btn btn--sm btn--ghost" id="undoBtn">元に戻す</button>
+          <button class="btn btn--sm btn--ghost" id="redoBtn">やり直す</button>
+          <span class="fs-12 text-muted num" id="histCount">0 / 50</span>
+        </div>
+      </div>
+
+      <div class="canvas-holder" id="canvasHolder">
+        <canvas id="drawCanvas" width="1024" height="1024"></canvas>
+      </div>
+
+      <div class="row mt-2" style="justify-content:space-between">
+        <p class="note" id="drawNote" style="flex:1;margin:0">描画を開始したら、この領域にキャンバスが表示されます。</p>
+        <div class="row">
+          <button class="btn btn--sm btn--ghost" id="completeBtn">完成して終了</button>
+          <button class="btn btn--sm" id="saveBtn" disabled>PNGとZIPを保存する</button>
+          <button class="btn btn--sm btn--vermilion hide" id="toListingBtn">出品設定へ</button>
+        </div>
+      </div>
+      <p class="fs-12 text-muted mt-1">
+        1,024×1,024px固定。合成PNGと全レイヤーZIPの両方が保存できた時点で正式保存成功です。保存後は加筆できません。
+      </p>
+    </div>
+
+    <!-- ツール -->
+    <aside class="panel">
+      <div class="panel__head">道具 <small>TOOLS</small></div>
+      <div class="panel__body">
+        <div class="field">
+          <label class="field__label">ペン</label>
+          <div class="tool-row" id="penRow"></div>
+        </div>
+        <div class="field">
+          <label class="field__label">色</label>
+          <div class="swatches" id="swatchRow"></div>
+        </div>
+        <div class="field">
+          <label class="field__label" for="sizeRange">太さ <span class="field__hint" id="sizeValue">6px</span></label>
+          <input class="range" type="range" id="sizeRange" min="1" max="60" value="6" step="1">
+        </div>
+        <div class="note note--warn">
+          期限または完成操作で描画は固定されます。固定後は60秒の猶予の間にPNGとZIPを保存してください。
+          猶予を過ぎて保存できない作品は出品できず、描画ボーナスも付与されません。
+        </div>
+        <p class="fs-12 text-muted mt-2">操作ショートカット：Ctrl+Z で元に戻す、Ctrl+Shift+Z でやり直す。</p>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script src="../js/canvas.js?v=5"></script>
+</body>
+</html>

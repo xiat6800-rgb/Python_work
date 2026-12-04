@@ -1,0 +1,9 @@
+chore: CI ワークフローと自動テストを追加し、アカウント画面の url_for 誤りを修正
+
+- .github/workflows/ci.yml: ruff / pytest / bandit / pip-audit、main のみデプロイ
+- tests/: conftest（テスト用 DB とアプリ生成）、smoke、auth、clock、テンプレート検査
+- fix: app/templates/account/index.html の url_for('points.charge')
+  → points.show_charge（未ログイン後のアカウント画面が 500 になっていた）
+- .gitattributes: 改行コードを LF に統一
+
+Co-authored-by: Chatbox <chatbox@chatboxai.com>

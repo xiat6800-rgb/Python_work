@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>29卒 — 19 个月路线图｜セキュリティエンジニア</title>
+<style>
+  :root{
+    --bg:#0a0f0c; --card:#121a16; --card2:#16211b; --line:#26332c;
+    --pcb:#2ea043; --pcb-bright:#3ddc84; --az:#4aa3ff; --az-dim:#1f4e79;
+    --warn:#e8a33d; --danger:#e5534b;
+    --txt:#e3ede7; --txt2:#8fa79a;
+    --mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--txt);
+    font-family:"Segoe UI","Hiragino Sans","Yu Gothic UI","Microsoft YaHei",system-ui,sans-serif;
+    font-size:15px;line-height:1.75;
+    background-image:
+      linear-gradient(rgba(46,160,67,.045) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(46,160,67,.045) 1px,transparent 1px);
+    background-size:44px 44px;
+  }
+  code{font-family:var(--mono);font-size:.86em;background:#0b120e;border:1px solid var(--line);
+       padding:1px 5px;border-radius:4px;color:#a8e6b8}
+  a{color:var(--az);text-decoration:none;border-bottom:1px dotted var(--az-dim)}
+  a:hover{color:var(--pcb-bright)}
+
+  header{position:sticky;top:0;z-index:50;background:rgba(10,15,12,.94);
+         backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .hwrap{max-width:1120px;margin:0 auto;padding:12px 22px 10px;
+         display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{font-family:var(--mono);font-size:13px;letter-spacing:.14em;color:var(--pcb-bright);white-space:nowrap}
+  .logo b{color:var(--warn)}
+  .bar{flex:1;min-width:130px;height:5px;background:#0b120e;border:1px solid var(--line);
+       border-radius:3px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pcb),var(--pcb-bright));transition:width .3s}
+  .pct{font-family:var(--mono);font-size:12px;color:var(--txt2);white-space:nowrap}
+  .pct b{color:var(--pcb-bright)}
+  .btn{font-family:var(--mono);font-size:11.5px;padding:5px 11px;border-radius:5px;cursor:pointer;
+       background:transparent;border:1px solid var(--line);color:var(--txt2)}
+  .btn:hover{border-color:var(--danger);color:var(--danger)}
+
+  main{max-width:1120px;margin:0 auto;padding:26px 22px 80px}
+  h1{font-size:clamp(23px,3.6vw,34px);line-height:1.25;margin:6px 0 4px}
+  h1 em{font-style:normal;color:var(--pcb-bright)}
+  .sub{color:var(--txt2);font-size:14px;margin-bottom:20px}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;margin:20px 0 26px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:13px 15px}
+  .stat b{display:block;font-family:var(--mono);font-size:23px;color:var(--pcb-bright);line-height:1.2}
+  .stat span{font-size:12px;color:var(--txt2)}
+  .stat.w b{color:var(--warn)}
+  .stat.a b{color:var(--az)}
+
+  h2{font-size:18px;margin:30px 0 12px;display:flex;align-items:baseline;gap:9px}
+  h2 .no{font-family:var(--mono);font-size:12px;color:var(--pcb)}
+
+  /* 判断卡片 */
+  .judge{display:grid;gap:11px;margin-bottom:8px}
+  .jc{background:linear-gradient(180deg,#121d16,var(--card));border:1px solid var(--line);
+      border-left:3px solid var(--warn);border-radius:0 9px 9px 0;padding:13px 16px}
+  .jc b{color:var(--warn);font-size:14.5px}
+  .jc p{margin:4px 0 0;font-size:13.5px;color:#c2d6c9}
+
+  /* 时间轴卡片 */
+  .phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:13px;margin:14px 0}
+  .ph{background:var(--card);border:1px solid var(--line);border-radius:10px;
+      padding:16px 17px 12px;position:relative;overflow:hidden}
+  .ph::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--pcb)}
+  .ph.p2::before{background:var(--warn)}
+  .ph.p3::before{background:var(--az)}
+  .ph.p4::before{background:#b9a6ff}
+  .ph .num{position:absolute;right:10px;top:6px;font-family:var(--mono);font-size:44px;
+           color:rgba(255,255,255,.045);line-height:1;font-weight:700}
+  .ph .term{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--pcb-bright)}
+  .ph.p2 .term{color:var(--warn)}
+  .ph.p3 .term{color:var(--az)}
+  .ph.p4 .term{color:#b9a6ff}
+  .ph h3{font-size:16px;margin:5px 0 2px}
+  .ph .meta{font-size:11.5px;color:var(--txt2);font-family:var(--mono);margin-bottom:10px}
+  .ph .topic{font-size:13px;color:#c2d6c9;border-left:2px solid var(--line);padding-left:9px;margin-bottom:10px}
+
+  .chk{display:flex;gap:9px;align-items:flex-start;padding:4px 5px;border-radius:5px;cursor:pointer}
+  .chk:hover{background:var(--card2)}
+  .chk input{appearance:none;-webkit-appearance:none;width:15px;height:15px;flex:0 0 15px;margin-top:4px;
+             border:1.5px solid #3d5147;border-radius:3px;background:#0b120e;position:relative;cursor:pointer;transition:.15s}
+  .chk input:checked{background:var(--pcb);border-color:var(--pcb-bright)}
+  .chk input:checked::after{content:"";position:absolute;left:3.6px;top:1px;width:4.5px;height:8px;
+             border:solid #04120a;border-width:0 2px 2px 0;transform:rotate(42deg)}
+  .chk span{font-size:12.8px;flex:1;line-height:1.6}
+  .chk input:checked + span{color:#6f8a7b;text-decoration:line-through;text-decoration-color:#3d5147}
+  .chk .star{color:var(--warn);font-size:11px}
+
+  .out{margin-top:11px;padding-top:9px;border-top:1px dashed var(--line);font-size:12.3px;color:#9ecfb0}
+  .out b{color:var(--pcb-bright)}
+
+  /* 检查点表 */
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+  .tbl th{text-align:left;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;
+          color:var(--txt2);padding:7px 10px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:9px 10px;border-bottom:1px solid #1a241f;vertical-align:top}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl td:first-child{font-family:var(--mono);color:var(--warn);white-space:nowrap;font-size:13px}
+
+  .note{border-radius:0 7px 7px 0;padding:11px 14px;margin:13px 0;font-size:13.5px;
+        border-left:3px solid var(--az);background:#0d1620;color:#c9dced}
+  .note b{color:var(--az)}
+  .warn{border-left-color:var(--warn);background:#1a1509;color:#e8d9bb}
+  .warn b{color:var(--warn)}
+  .danger{border-left-color:var(--danger);background:#1c0f0e;color:#f0c9c6}
+  .danger b{color:var(--danger)}
+  .good{border-left-color:var(--pcb);background:#0c1710;color:#c5e3cf}
+  .good b{color:var(--pcb-bright)}
+
+  .links{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+  .links a{font-family:var(--mono);font-size:12px;padding:6px 11px;border-radius:5px;
+           border:1px solid var(--line);background:var(--card);color:var(--txt2);border-bottom:1px solid var(--line)}
+  .links a:hover{color:var(--pcb-bright);border-color:var(--pcb)}
+
+  footer{max-width:1120px;margin:0 auto;padding:16px 22px 40px;color:#5f7a6a;font-size:12px;
+         font-family:var(--mono);border-top:1px solid var(--line)}
+  @media(max-width:620px){
+    main{padding:18px 13px 60px}
+    .ph{padding:14px 13px 10px}
+    .chk span{font-size:12.5px}
+    .tbl{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="logo">29卒 <b>/</b> 19 MONTHS <b>/</b> ROADMAP</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="pct"><b id="pn">0</b> / <span id="pt">0</span></div>
+    <button class="btn" id="reset">RESET</button>
+  </div>
+</header>
+
+<main>
+  <h1>到 2028 年 6 月选考的 <em>19 个月</em></h1>
+  <p class="sub">29 年 3 月卒 ｜ 说明会 2028/03 ｜ 选考 2028/06 ｜ 目标岗：脆弱性诊断（GMO Flatt Security 这类）</p>
+
+  <div class="stats">
+    <div class="stat"><b>19</b><span>个月可用（2026/11 → 2028/06）</span></div>
+    <div class="stat"><b>≈800</b><span>小时（按每周 10 小时计）</span></div>
+    <div class="stat w"><b>1</b><span>个最佳应募窗口（2027/04）</span></div>
+    <div class="stat a"><b>1</b><span>个必须做出来的深度项目</span></div>
+  </div>
+
+  <h2><span class="no">A</span> 三个判断（先认同，再执行）</h2>
+  <div class="judge">
+    <div class="jc">
+      <b>1. 2027 年 4 月是唯一一轮（年龄决定）</b>
+      <p>年龄上（2003 年生）只能报 25 歳以下的项目。所以 <b>2027/04 主打ミニ</b>（4 月一斉受付，各地 9 场），ネクスト／SecHack365 视 4 年生时间再追加。倒推只剩 <b>5 个月准备期</b>，这 5 个月必须有东西可写。</p>
+    </div>
+    <div class="jc">
+      <b>2. 长期インターン 是 29 卒最大的杠杆</b>
+      <p>2027 年秋开始做，可持续一年半。GMO Flatt 的实际入社路径里有「長期インターン → 内定」。一年半的实务经验，是把「学生」变成「即戦力候補」的唯一办法，其余选项都比不上。</p>
+    </div>
+    <div class="jc">
+      <b>3. 19 个月该做出一个东西，而不是刷完一串清单</b>
+      <p>时间充裕最容易变成「前 12 个月磨蹭、最后 3 个月赶工」。所以设死线：2028/03 前必须有<b>一个自己做的、别人能用的工具</b>。它同时是应募材料、职历一笔、面试的 10 分钟话题。</p>
+    </div>
+  </div>
+
+  <h2><span class="no">B</span> 四段路线（勾选存进度）</h2>
+  <div class="phases">
+
+    <div class="ph p1">
+      <div class="num">01</div>
+      <div class="term">2026/11 — 2027/03</div>
+      <h3>地基 + 应募材料</h3>
+      <div class="meta">5 个月 · 每周 8-10h</div>
+      <div class="topic">目标：把 L1 打穿，L2 起头，手上开始有东西。</div>
+      <label class="chk"><input type="checkbox" data-id="p1-1"><span>『新しいLinuxの教科書』通读 + 命令全部亲手敲</span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-2"><span>Bandit 全关打穿，每关写一行笔记</span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-3"><span>『マスタリングTCP/IP 入門編』读完前 4 章</span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-4"><span>Wireshark 抓一次完整 HTTP 会话，逐包解释</span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-5"><span><b>FE 受験</b>并合格 <span class="star">★</span></span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-6"><span>追踪 セキュリティ・キャンプ ミニ 各会场信息，攒応募課題的素材</span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-7"><span>GitHub repo 开起来，README 用日文写目的与构成 <span class="star">★</span></span></label>
+      <label class="chk"><input type="checkbox" data-id="p1-8"><span>日文短记录 5 份（脆弱性名／再現手順／原因／対策）</span></label>
+      <div class="out"><b>产出：</b>repo 骨架 + 5 份日文短记录 + FE 合格</div>
+    </div>
+
+    <div class="ph p2">
+      <div class="num">02</div>
+      <div class="term">2027/04 — 2027/08</div>
+      <h3>★ 主战场：应募</h3>
+      <div class="meta">5 个月 · 最关键的 5 个月</div>
+      <div class="topic">目标：两份应募交出去，攻击面打通一片。</div>
+      <label class="chk"><input type="checkbox" data-id="p2-1"><span>提前 2 周准备应募用纸：志望理由・これまでの取り組み・やりたいこと <span class="star">★</span></span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-2"><span><b>セキュリティ・キャンプ ミニ 2027 応募</b>（4 月一斉受付，需提交応募課題）<span class="star">★</span></span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-3"><span>SecHack365 2027 応募（可选：1 年制，会撞 4 年生就活）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-8"><span>ネクスト 2027 応募（可选：25歳以下，6 天，10 名）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-4"><span>『体系的に学ぶ 安全なWebアプリケーションの作り方』第3版 通读</span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-5"><span>PortSwigger SQLi / XSS / CSRF 模块全部打通</span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-6"><span>树莓派实验台落地（cowrie + tcpdump + Tailscale + systemd）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p2-7"><span>夏 – 秋：参加ミニ（1–2 天）；未中则盯追加募集再提</span></label>
+      <div class="out"><b>产出：</b>2 份应募 + 应募用纸存档 + 30 个以上 lab 记录</div>
+    </div>
+
+    <div class="ph p3">
+      <div class="num">03</div>
+      <div class="term">2027/09 — 2028/03</div>
+      <h3>深度 + 长期インターン</h3>
+      <div class="meta">7 个月 · 决定胜负的半年</div>
+      <div class="topic">目标：实务经验上线，工具做出来。</div>
+      <label class="chk"><input type="checkbox" data-id="p3-1"><span>『サイバーセキュリティプログラミング』读 + 产出 3 个小工具</span></label>
+      <label class="chk"><input type="checkbox" data-id="p3-2"><span>L4 Azure 实验台执行（SC-500 路径，cost 控制住）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p3-3"><span><b>长期インターン 开始投</b>（週 1–2 日，注意 28h 上限）<span class="star">★</span></span></label>
+      <label class="chk"><input type="checkbox" data-id="p3-4"><span>日文报告累计 10 份（含 1 份完整诊断报告书）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p3-5"><span><b>开源工具完成</b>（诊断辅助 / Azure 配置检查 / cowrie 可视化 三选一）<span class="star">★</span></span></label>
+      <label class="chk"><input type="checkbox" data-id="p3-6"><span>上过一次 LT / 登壇（connpass 学习会或学内）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p3-7"><span>读 blog.flatt.tech 3–5 篇，学会他们描述漏洞的用语</span></label>
+      <div class="out"><b>产出：</b>インターン 开始 + 工具 + 10 份报告</div>
+    </div>
+
+    <div class="ph p4">
+      <div class="num">04</div>
+      <div class="term">2028/04 — 2028/06</div>
+      <h3>直前期</h3>
+      <div class="meta">3 个月 · 输出转化</div>
+      <div class="topic">目标：把三年积累变成一份申请书。</div>
+      <label class="chk"><input type="checkbox" data-id="p4-1"><span>職務経歴書 / エントリーシート 成稿</span></label>
+      <label class="chk"><input type="checkbox" data-id="p4-2"><span>GitHub 全面整理：README 日文、目录清晰、无敏感信息</span></label>
+      <label class="chk"><input type="checkbox" data-id="p4-3"><span>准备两个版本的口述：<b>3 分钟</b>与<b>10 分钟</b></span></label>
+      <label class="chk"><input type="checkbox" data-id="p4-4"><span>カジュアル面談 狂约（ベンチャー多为通年采用，早接触不吃亏）</span></label>
+      <label class="chk"><input type="checkbox" data-id="p4-5"><span>模拟技术课题：限时 60 分钟看一个应用 → 交 1 页报告</span></label>
+      <label class="chk"><input type="checkbox" data-id="p4-6"><span>确认応募書類的日文表达（体言止め・表記ゆれ・敬语）</span></label>
+      <div class="out"><b>产出：</b>応募書類一式 + 可复述的技术故事</div>
+    </div>
+
+  </div>
+
+  <h2><span class="no">C</span> 三个检查点（没做到就砍范围）</h2>
+  <table class="tbl">
+    <tr><th>时点</th><th>必须有的东西</th><th>没做到说明什么 / 怎么处置</th></tr>
+    <tr><td>2027/03</td><td>GitHub repo 有 5 份日文记录、FE 已考</td><td>进度落后 → 砍 L2 深度，先保 L1 完整</td></tr>
+    <tr><td>2027/08</td><td>两份应募已交（结果不论）</td><td>应募没交 = 这 5 个月白过，这是硬指标</td></tr>
+    <tr><td>2028/03</td><td>长期インターン 已开始、报告 10 份、工具 1 个</td><td>选考期会很被动，需要立即缩到「只做工具 + 报告」</td></tr>
+  </table>
+
+  <h2><span class="no">D</span> 现在就得确认的风险</h2>
+  <div class="note danger">
+    <b>資格外活動許可的 28 小时/周上限。</b>长期インターン 通常週 2 日 × 8 小时 ≈ 16 小时（安全），週 3 日就可能超标。现在就去看在留カード背面有没有「資格外活動許可」的记载，以及学校国際センター 的说法。拖到 2027 年秋才发现，会白丢一个学期。
+  </div>
+  <div class="note warn">
+    <b>学校订阅 ≠ 你的订阅。</b>Azure 实验要用自己注册的 Azure for Students（$100，学校邮箱，无需信用卡），学校发的资源组权限不够做身份层实验。
+  </div>
+  <div class="note good">
+    <b>落选不是失败，但缓冲区很薄。</b>2003 年生的话 2028 年度基本已超龄，所以 2027/04 要把三份都投出去，用数量换命中率。而写应募用纸的过程本身就是第一次「用自己的话讲技术」的训练。
+  </div>
+
+  <h2><span class="no">E</span> 配套文档</h2>
+  <p style="font-size:13.5px;color:var(--txt2);margin:6px 0 0">
+    这份路线图不单独存在，它调度的是另外两份：
+  </p>
+  <div class="links">
+    <a href="Azure%20x%20树莓派%20云安全实验台.html">→ Azure × 树莓派 云安全实验台（L4）</a>
+  </div>
+  <p style="font-size:12.5px;color:#5f7a6a;margin-top:10px">
+    书单为 Markdown（6 本纸书，四层体系），本页不复述；技术栈分四层：Linux → Web 体系 → 语言 → Azure。
+  </p>
+
+  <h2><span class="no">F</span> 一句话</h2>
+  <p style="font-size:15px;color:#c9dced;margin:6px 0">
+    <b style="color:var(--pcb-bright)">19 个月不缺时间，缺的是「deadline 上的产出」。</b>
+  </p>
+  <p style="font-size:13.5px;color:var(--txt2)">2027/03、2027/08、2028/03 这三个日子，就是全部。</p>
+</main>
+
+<footer>
+  29卒 · 19 个月路线 ｜ 进度保存在本机（localStorage）｜ 与「Azure × 树莓派 云安全实验台」配套
+</footer>
+
+<script>
+(function(){
+  var KEY='r29.plan.v1';
+  var boxes=Array.prototype.slice.call(document.querySelectorAll('.chk input'));
+  var saved={};
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){saved={};}
+  boxes.forEach(function(b){
+    if(saved[b.dataset.id]) b.checked=true;
+    b.addEventListener('change',function(){
+      saved[b.dataset.id]=b.checked;
+      try{localStorage.setItem(KEY,JSON.stringify(saved));}catch(e){}
+      render();
+    });
+  });
+  function render(){
+    var d=boxes.filter(function(b){return b.checked;}).length;
+    var p=boxes.length?Math.round(d/boxes.length*100):0;
+    document.getElementById('bar').style.width=p+'%';
+    document.getElementById('pn').textContent=d;
+    document.getElementById('pt').textContent=boxes.length;
+  }
+  document.getElementById('reset').addEventListener('click',function(){
+    if(!confirm('清除所有进度？'))return;
+    saved={};try{localStorage.removeItem(KEY);}catch(e){}
+    boxes.forEach(function(b){b.checked=false;});render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

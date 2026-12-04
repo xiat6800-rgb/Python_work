@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 商品詳細</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="auction">
+<!-- ==================== 本页学习要点 ====================
+     入札校验的 6 个条件、差额消费与返还
+     观察点：入札失败时先读提示里的原因；余额不足会给出「チャージ画面へ」入口，而不是只弹一句报错。
+     对应教程：第4章 竞拍与积分
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>入札校验的 6 个条件、差额消费与返还</b> —— 见 <a href="../learn/ch4-auction.html">第4章 竞拍与积分</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb">
+    <a href="home.html">ホーム</a> ／ <span id="crumbTitle">商品詳細</span>
+  </nav>
+
+  <div id="endedBanner"></div>
+
+  <div class="detail">
+    <!-- 作品 -->
+    <section>
+      <div class="detail__art">
+        <img id="auctionImage" src="" alt="作品画像">
+        <div class="detail__artrow">
+          <div class="fav-row">
+            <button class="fav-btn" id="favArtwork" data-fav="artwork" data-id="">作品をお気に入り</button>
+            <button class="fav-btn" id="favAuction" data-fav="auction" data-id="">オークションをお気に入り</button>
+          </div>
+          <div class="row" id="downloadBox"></div>
+        </div>
+      </div>
+
+      <h1 id="auctionTitle" class="mt-2" style="font-size:28px">—</h1>
+      <div class="row mt-1 mb-2">
+        <span class="muted fs-13">作者</span>
+        <strong id="auctionArtist">—</strong>
+        <span class="muted fs-13">／ 才开始</span>
+        <span class="num fs-13" id="auctionStart">—</span>
+      </div>
+      <div class="row mb-2" id="auctionTags"></div>
+      <p id="auctionDesc" class="fs-14" style="color:var(--ink-soft);max-width:62ch">—</p>
+
+      <div class="panel mt-2">
+        <div class="panel__head">作品情報 <small>ARTWORK &amp; AUCTION</small></div>
+        <div class="panel__body">
+          <dl class="kv" id="auctionInfo"></dl>
+        </div>
+      </div>
+
+      <div class="panel mt-2" id="ownerPanel">
+        <div class="panel__head">出品者の操作 <small>SELLER ACTIONS</small></div>
+        <div class="panel__body">
+          <div class="note note--warn">
+            本人の取り消しは「開催中・終了日時前・入札が1件もない場合」のみに受け付けます。
+            管理者は入札後でも終了前に理由付きで取り消せます。取り消しても作品・入札の履歴は削除しません。
+          </div>
+          <div class="row mt-2">
+            <button class="btn btn--ghost btn--sm" id="cancelBtn">出品を取り消す</button>
+            <button class="btn btn--ghost btn--sm" id="relistBtn">再出品する</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 入札パネル -->
+    <aside class="detail__side">
+      <div class="panel bid-box">
+        <div class="panel__head">入札 <small>BID NOW</small></div>
+        <div class="panel__body">
+          <div class="price-now">
+            <div>
+              <div class="price-now__label">現在価格</div>
+              <div class="price-now__value" id="priceNow">0<small>pt</small></div>
+            </div>
+            <div style="text-align:right">
+              <div class="price-now__label">締め切りまで</div>
+              <div class="remain"><b id="remainClock" data-end="0">--:--</b></div>
+              <div class="gauge mt-1" style="width:120px;margin-left:auto"><div class="gauge__fill" id="remainGauge"></div></div>
+            </div>
+          </div>
+
+          <div id="bidArea">
+            <form class="bid-form" id="bidForm">
+              <div>
+                <label class="field__label" for="bidAmount">
+                  入札額
+                  <span class="field__hint">現在価格 + 1pt 以上</span>
+                </label>
+                <div class="bid-form__row">
+                  <input class="input input--num" type="number" id="bidAmount" min="1" step="1" inputmode="numeric" placeholder="0">
+                  <button class="btn btn--vermilion" type="submit">入札する</button>
+                </div>
+              </div>
+              <div class="quick-bids" id="quickBids"></div>
+              <p class="fs-12 text-muted" id="balanceLine">—</p>
+            </form>
+            <div id="bidMessage"></div>
+          </div>
+
+          <div id="endedState" class="hide"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head">自動入札 <small>AUTO BID</small></div>
+        <div class="panel__body">
+          <p class="fs-13 text-muted">
+            上限額を設定すると、他の中の入札に範囲で1ptずつ競り上げます。上限全額を確保せず、実際の入札額だけを消費します。
+          </p>
+          <form id="autoBidForm" class="stack mt-2">
+            <div>
+              <label class="field__label" for="autoBidMax">上限額 <span class="field__hint">現在価格より大きく</span></label>
+              <input class="input input--num" type="number" id="autoBidMax" step="1" min="0" inputmode="numeric" placeholder="0">
+            </div>
+            <div class="row">
+              <button class="btn btn--sm btn--gold" type="submit">自動入札を設定</button>
+              <button class="btn btn--sm btn--ghost" type="button" id="autoBidStop">停止する</button>
+            </div>
+          </form>
+          <div id="autoBidStatus" class="mt-2"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head">入札履歴 <small>BID HISTORY</small></div>
+        <div class="panel__body" style="padding:0">
+          <table class="table">
+            <thead>
+              <tr><th>入札者</th><th>入札額</th><th class="num">時刻</th></tr>
+            </thead>
+            <tbody id="bidHistory"></tbody>
+          </table>
+        </div>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id') || H.ARTWORKS[0].id;
+  const art = H.ARTWORKS.find((a) => String(a.id) === String(id)) || H.ARTWORKS[0];
+  const st = H.auctionState(art.id);
+  const session = H.session();
+  const isOwner = session.username === art.artist;
+  const ended = art.endAt <= Date.now();
+
+  document.getElementById('auctionImage').src = H.artOf(art.id);
+  document.getElementById('auctionImage').alt = art.title + ' の作品画像';
+  document.getElementById('auctionTitle').textContent = art.title;
+  document.getElementById('crumbTitle').textContent = art.title;
+  document.getElementById('auctionArtist').textContent = art.disp + '（' + art.artist + '）';
+  document.getElementById('auctionStart').textContent = art.start + ' pt';
+  document.getElementById('auctionTags').innerHTML = art.tags.map((t) => `<span class="tag tag--navy">#${t}</span>`).join('');
+  document.getElementById('auctionDesc').textContent =
+    art.title + ' は ' + art.sec + ' 秒の制限時間で描いた一点です。' +
+    '出品時の開始価格は ' + art.start + 'pt。落札者には原寸PNGと全レイヤーZIPを渡します。';
+
+  const favArt = document.getElementById('favArtwork');
+  const favAuc = document.getElementById('favAuction');
+  favArt.dataset.id = art.id; favAuc.dataset.id = art.id;
+  favArt.textContent = '作品をお気に入り';
+  favAuc.textContent = 'オークションをお気に入り';
+
+  /* 作品情報 */
+  document.getElementById('auctionInfo').innerHTML = [
+    ['開始価格', '<span class="num">' + H.yen(art.start) + ' pt</span>'],
+    ['現在価格', '<span class="num">' + H.yen(st.currentPrice) + ' pt</span>'],
+    ['入札件数', '<span class="num">' + st.bids.length + ' 件</span>'],
+    ['終了日時', H.fmtDateTime(art.endAt) + '（日本時間）'],
+    ['出品状態', ended ? '終了・結果確定待ち' : '入札受付中'],
+    ['最低落札価格', '使用しません（Ver0.5）']
+  ].map((r) => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
+
+  /* 期限とカウントダウン */
+  const total = Math.max(1, art.endAt - (art.endAt - art.mins * 60000));
+  const clock = document.getElementById('remainClock');
+  clock.dataset.end = art.endAt;
+  clock.dataset.total = total;
+  const gauge = document.getElementById('remainGauge');
+
+  /* 入札履歴 */
+  function renderHistory() {
+    const body = document.getElementById('bidHistory');
+    if (!st.bids.length) {
+      body.innerHTML = '<tr><td colspan="3" class="text-muted center" style="padding:22px">まだ入札はありません</td></tr>';
+      return;
+    }
+    body.innerHTML = st.bids.map((b) => {
+      const mine = b.bidder === session.username;
+      const label = b.bidder === art.artist ? '出品者' : (b.bidder === session.username ? '自分' : b.bidder);
+      return `<tr class="${mine ? 'is-me' : ''}">
+        <td>${label}${b.auto ? ' <span class="tag tag--muted">自動</span>' : ''}</td>
+        <td class="num">${H.yen(b.amount)} pt</td>
+        <td class="num">${H.fmtDateTime(b.at).slice(11)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* 入札フォーム */
+  const bidForm = document.getElementById('bidForm');
+  const bidAmount = document.getElementById('bidAmount');
+  const msgBox = document.getElementById('bidMessage');
+  const priceNow = document.getElementById('priceNow');
+  const quick = document.getElementById('quickBids');
+
+  function refreshPrice() {
+    priceNow.innerHTML = H.yen(st.currentPrice) + '<small>pt</small>';
+    document.getElementById('balanceLine').innerHTML =
+      'あなたの残高 <b class="num">' + H.yen(H.wallet.balance()) + ' pt</b> ／ 入札には現在価格 + 1pt 以上が必要です。';
+  }
+  function renderQuick() {
+    const base = st.currentPrice;
+    quick.innerHTML = [1, 10, 50, 100].map((d) =>
+      `<button type="button" data-add="${d}">+${d}pt（${H.yen(base + d)}）</button>`).join('');
+  }
+  quick.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-add]');
+    if (!btn) return;
+    bidAmount.value = st.currentPrice + Number(btn.dataset.add);
+  });
+
+  bidForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!session.loggedIn) {
+      H.toast('入札にはログインが必要です', 'err');
+      setTimeout(() => { location.href = 'login.html?next=' + encodeURIComponent(location.href); }, 600);
+      return;
+    }
+    const res = H.placeBid(art.id, bidAmount.value);
+    if (!res.ok) {
+      if (res.error === 'points') {
+        msgBox.innerHTML = '<div class="msg msg--err">' + res.message +
+          ' <a href="charge.html">チャージ画面へ</a></div>';
+      } else if (res.error === 'login') {
+        msgBox.innerHTML = '<div class="msg msg--err">' + res.message + '</div>';
+      } else {
+        msgBox.innerHTML = '<div class="msg msg--err">' + res.message + '</div>';
+      }
+      H.toast(res.message, 'err');
+      return;
+    }
+    msgBox.innerHTML = '<div class="msg msg--ok"><strong>入札を受け付けました。</strong>' +
+      ' 入札額 ' + H.yen(res.amount) + 'pt（消費 ' + H.yen(res.cost) + 'pt）' +
+      (res.refunded ? '／ 前最高入札者に ' + H.yen(res.refunded) + 'pt を返還しました。' : '') +
+      '</div>';
+    bidAmount.value = '';
+    H.toast('入札を受け付けました：' + H.yen(res.amount) + 'pt', 'ok');
+    refreshPrice();
+    renderQuick();
+    renderHistory();
+  });
+
+  /* 自動入札 */
+  const autoForm = document.getElementById('autoBidForm');
+  const autoMax = document.getElementById('autoBidMax');
+  const autoStatus = document.getElementById('autoBidStatus');
+
+  function renderAuto() {
+    const mine = st.autoBids[session.username];
+    if (!mine) {
+      autoStatus.innerHTML = '<p class="fs-13 text-muted">未設定です。停止中の設定もここに表示されます。</p>';
+      return;
+    }
+    autoStatus.innerHTML = '<div class="note note--ok">上限 <b class="num">' + H.yen(mine) +
+      ' pt</b> で自動入札中です。受理済みの入札は変更されません。' +
+      '<br>上限を現在の受理済み入札額より低く変更することはできません。</div>';
+    autoMax.value = mine;
+  }
+  autoForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!session.loggedIn) { H.toast('ログインが必要です', 'err'); return; }
+    if (isOwner) { H.toast('自分の出品には自動入札を設定できません', 'err'); return; }
+    const max = Math.floor(Number(autoMax.value));
+    if (!isFinite(max) || max <= st.currentPrice) {
+      H.toast('上限額は現在価格より大きくしてください', 'err');
+      return;
+    }
+    const top = st.bids[0];
+    const isTop = top && top.bidder === session.username;
+    const need = isTop ? max - st.currentPrice : max;
+    if (H.wallet.balance() < need) {
+      H.toast('次の入札に必要な残高が不足しています。残高 ' + H.yen(H.wallet.balance()) + 'pt / 必要 ' + H.yen(need) + 'pt', 'err');
+      return;
+    }
+    st.autoBids[session.username] = max;
+    H.saveAuctionState(art.id, st);
+    renderAuto();
+    H.toast('自動入札を設定しました（上限 ' + H.yen(max) + 'pt）', 'ok');
+  });
+  document.getElementById('autoBidStop').addEventListener('click', () => {
+    if (!st.autoBids[session.username]) { H.toast('設定はありません', 'err'); return; }
+    delete st.autoBids[session.username];
+    H.saveAuctionState(art.id, st);
+    renderAuto();
+    H.toast('自動入札を停止しました。受理済みの入札はそのまま残ります。');
+  });
+
+  /* 終了状態 */
+  function renderEnded() {
+    const area = document.getElementById('bidArea');
+    const state = document.getElementById('endedState');
+    if (!ended) { area.classList.remove('hide'); state.classList.add('hide'); return; }
+    area.classList.add('hide');
+    state.classList.remove('hide');
+    const winner = st.winnerId ? st.bids.find((b) => b.bidder === st.winnerId) : null;
+    state.innerHTML = st.cancelled
+      ? '<div class="stamp stamp--muted">取消</div><p class="mt-2 fs-13">この出品は取り消されました。取引履歴は保持されます。</p>'
+      : (st.bids.length
+        ? '<div class="stamp stamp--jade">落札<br>決定</div><p class="mt-2 fs-13">落札者 <b>' +
+          (winner ? winner.bidder : '—') + '</b> ／ 落札額 <b class="num">' + H.yen(st.finalPrice || st.currentPrice) +
+          ' pt</b></p><p class="fs-12 text-muted">結果確定待ちの間は入札できません。確定後、作者と落札者は原寸PNGとレイヤーZIPをダウンロードできます。</p>'
+        : '<div class="stamp stamp--muted">未落札</div><p class="mt-2 fs-13">入札がなかったため落札は成立しません。ポイントの消費も発生していません。</p>');
+    document.getElementById('endedBanner').innerHTML =
+      '<div class="note note--warn mt-2">締め切りを過ぎています。終了・結果確定待ちの状態です。入札は受け付けません。</div>';
+  }
+
+  /* ダウンロード（作者・落札確定済みの落札者） */
+  const dlBox = document.getElementById('downloadBox');
+  const canDownload = isOwner || (st.winnerId && st.winnerId === session.username);
+  if (canDownload) {
+    dlBox.innerHTML = '<button class="btn btn--sm btn--ghost" id="dlPng">原寸PNG</button>' +
+      '<button class="btn btn--sm btn--ghost" id="dlZip">レイヤーZIP</button>';
+    document.getElementById('dlPng').addEventListener('click', () => H.downloadPng(art.id, art.title));
+    document.getElementById('dlZip').addEventListener('click', () => H.downloadZip(art.id, art.title));
+  }
+
+  /* 出品者の操作 */
+  const ownerPanel = document.getElementById('ownerPanel');
+  if (!isOwner) {
+    ownerPanel.classList.add('hide');
+  } else {
+    document.getElementById('cancelBtn').addEventListener('click', () => {
+      if (ended) { H.toast('終了日時は過ぎているため取り消せません', 'err'); return; }
+      if (st.bids.length > 0) { H.toast('入札が1件もあるため、本人の取り消しはできません', 'err'); return; }
+      st.cancelled = true;
+      H.saveAuctionState(art.id, st);
+      H.toast('出品を取り消しました。履歴は保持されます。', 'ok');
+      renderEnded();
+      document.getElementById('cancelBtn').disabled = true;
+    });
+    document.getElementById('relistBtn').addEventListener('click', () => {
+      if (st.winnerId) { H.toast('落札済みの作品は再出品できません', 'err'); return; }
+      if (!ended && !st.cancelled) { H.toast('開催中の出品は取り消してから再出品してください', 'err'); return; }
+      location.href = 'listing.html?relist=' + art.id;
+    });
+  }
+
+  refreshPrice();
+  renderQuick();
+  renderHistory();
+  renderAuto();
+  renderEnded();
+  H.bindFavButtons();
+  H.startTickers();
+})();
+</script>
+</body>
+</html>

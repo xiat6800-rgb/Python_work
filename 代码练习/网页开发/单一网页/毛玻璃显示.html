@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>三层毛玻璃叠加（简化版）</title>
+<style>
+/* ---------- 基础 reset ----------
+   （可自行删减） */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  min-height:100vh;
+  display:flex;justify-content:center;align-items:center;
+  background:url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4')
+          center/cover no-repeat;
+  font-family:system-ui, sans-serif;
+}
+
+/* ---------- 变量 —— 只改这里就能控制三层 ----------
+   下面每个变量对应一层的属性，数值可以随意调 */
+.glass{
+  /* --------- 公共属性 --------- */
+  --glass-radius:20px;          /* 卡片圆角 */
+  --glass-bg:rgba(255,255,255,0.15);   /* 主体半透明颜色 */
+  --glass-blur:15px;          /* 毛玻璃模糊半径 */
+  --glass-border:rgba(255,255,255,0.2);
+  --glass-shadow:0 15px 35px rgba(0,0,0,.2);
+  --glass-padding:2rem;
+  --glass-color:#fff;
+
+  /* --------- 第 1 层（底层） --------- */
+  --layer1-w:340px;
+  --layer1-h:30px;
+  --layer1-bg:rgba(255,255,255,0.08);
+  --layer1-scale:0.95;          /* 缩放系数 */
+  --layer1-rotate:3deg;
+  --layer1-translate:-15px -10px;   /* X Y 位移 */
+
+  /* --------- 第 2 层（中层） --------- */
+  --layer2-w:300px;
+  --layer2-h:200px;
+  --layer2-bg:rgba(120,119,198,0.12);
+  --layer2-scale:0.90;
+  --layer2-rotate:2deg;
+  --layer2-translate:10px 20px;
+
+  /* --------- 第 3 层（顶层） --------- */
+  --layer3-w:260px;
+  --layer3-h:180px;
+  --layer3-bg:rgba(255,255,255,0.05);
+  --layer3-scale:0.85;
+  --layer3-rotate:-1deg;
+  --layer3-translate:0px -12px;
+}
+
+/* ---------- 主体卡片 ----------
+   - 相对定位，为伪元素提供定位参照
+   - 使用 backdrop-filter 进行一次模糊，所有层共享 */
+.glass{
+  position:relative;
+  width:90%; max-width:420px;
+  padding:var(--glass-padding);
+  border-radius:var(--glass-radius);
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+  color:var(--glass-color);
+  text-align:center;
+  backdrop-filter:blur(var(--glass-blur));
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+}
+
+/* ---------- 伪元素：第 1、2 层 ----------
+   为了让层数更易维护，使用 ::before 和 ::after
+   第 3 层则用内部 div（因为只能有两个伪元素） */
+.glass::before,
+.glass::after{
+  content:"";
+  position:absolute;
+  border-radius:calc(var(--glass-radius) - 4px);
+  backdrop-filter:blur(var(--glass-blur));
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+}
+
+/* 第 1 层（::before） */
+.glass::before{
+  width:var(--layer1-w); height:var(--layer1-h);
+  background:var(--layer1-bg);
+  top:50%; left:50%;
+  transform:
+    translate(-50%,-50%)
+    translate(var(--layer1-translate))
+    rotate(var(--layer1-rotate))
+    scale(var(--layer1-scale));
+  z-index:-3;   /* 放在最底层（负值） */
+}
+
+/* 第 2 层（::after） */
+.glass::after{
+  width:var(--layer2-w); height:var(--layer2-h);
+  background:var(--layer2-bg);
+  top:50%; left:50%;
+  transform:
+    translate(-50%,-50%)
+    translate(var(--layer2-translate))
+    rotate(var(--layer2-rotate))
+    scale(var(--layer2-scale));
+  z-index:-2;
+}
+
+/* 第 3 层（内部 <div class="layer3">） */
+.glass .layer3{
+  position:absolute;
+  width:var(--layer3-w); height:var(--layer3-h);
+  top:50%; left:50%;
+  background:var(--layer3-bg);
+  border-radius:calc(var(--glass-radius) - 4px);
+  transform:
+    translate(-50%,-50%)
+    translate(var(--layer3-translate))
+    rotate(var(--layer3-rotate))
+    scale(var(--layer3-scale));
+  backdrop-filter:blur(var(--glass-blur));
+  -webkit-backdrop-filter:blur(var(--glass-blur));
+  border:1px solid var(--glass-border);
+  box-shadow:var(--glass-shadow);
+  z-index:-1;   /* 最高层（相对伪元素） */
+}
+
+/* ---------- 内容 ----------
+   内容本身放在卡片内部的普通元素里即可 */
+.glass h1{margin-bottom:.8rem;font-size:1.8rem;font-weight:600;}
+.glass p{line-height:1.6;opacity:.9;}
+</style>
+</head>
+<body>
+
+<div class="glass">
+  <h1>三层毛玻璃</h1>
+  <p>利用 CSS 变量+伪元素，只写一个 .glass 容器，就能得到层层叠加、不同缩放、位移的玻璃效果。</p>
+
+  <!-- 第 3 层（因为只能有两个伪元素，所以用真实子元素） -->
+  <div class="layer3"></div>
+</div>
+
+</body>
+</html>

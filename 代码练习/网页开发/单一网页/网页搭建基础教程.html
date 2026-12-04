@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页搭建基础教程</title>
+<style>
+  :root{
+    --paper:#F4F6F9;
+    --card:#FFFFFF;
+    --ink:#1C2733;
+    --ink-soft:#5A6B7C;
+    --line:#D8DEE6;
+    --html:#D6471F;
+    --css:#1F5FD0;
+    --js:#8A6D00;
+    --js-bright:#F0DB4F;
+    --code-bg:#232B36;
+    --code-ink:#DCE4EE;
+    --ok:#1E7A46;
+    --danger:#B3261E;
+    --sans:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    --mono:Consolas,"Cascadia Mono","Courier New",monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:16px;
+    line-height:1.85;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation:none !important; transition:none !important;}
+  }
+  a{color:var(--css);text-decoration:none;}
+  a:hover{text-decoration:underline;}
+  a:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{
+    outline:3px solid var(--css); outline-offset:2px;
+  }
+
+  /* ===== 首屏 ===== */
+  .hero{
+    border-bottom:1px solid var(--line);
+    background:
+      repeating-linear-gradient(0deg, transparent 0 31px, rgba(28,39,51,.045) 31px 32px),
+      var(--card);
+    padding:64px 24px 48px;
+  }
+  .hero-inner{max-width:1080px;margin:0 auto;}
+  .tagline{
+    font-family:var(--mono);
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0 0 18px;
+    letter-spacing:.02em;
+  }
+  h1{
+    font-size:clamp(34px,6vw,58px);
+    line-height:1.15;
+    font-weight:800;
+    letter-spacing:-.015em;
+    margin:0 0 16px;
+    max-width:16em;
+  }
+  .bracket{color:var(--ink-soft);font-weight:400;font-family:var(--mono);font-size:.62em;vertical-align:.28em;}
+  .hero p.lead{
+    font-size:18px;
+    color:var(--ink-soft);
+    max-width:42em;
+    margin:0 0 36px;
+  }
+  .hero-meta{
+    display:flex;gap:10px 22px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:13px;color:var(--ink-soft);
+    border-top:1px solid var(--line);padding-top:18px;margin-top:8px;
+  }
+
+  /* ===== 三层开关演示 ===== */
+  .layer-demo{
+    margin:40px 0 0;
+    display:grid;
+    grid-template-columns:minmax(230px,290px) 1fr;
+    gap:24px;
+    align-items:start;
+  }
+  .layer-switches{
+    background:var(--card);
+    border:1px solid var(--line);
+    padding:22px;
+  }
+  .layer-switches h2{font-size:15px;margin:0 0 4px;font-weight:700;}
+  .layer-switches .hint{font-size:13px;color:var(--ink-soft);margin:0 0 16px;line-height:1.7;}
+  .layer-row{
+    display:flex;align-items:center;gap:12px;
+    padding:12px 0;border-top:1px solid var(--line);
+  }
+  .layer-row label{display:flex;align-items:center;gap:10px;cursor:pointer;flex:1;}
+  .layer-row input{width:20px;height:20px;accent-color:var(--css);cursor:pointer;}
+  .layer-name{font-weight:700;font-family:var(--mono);font-size:14px;}
+  .layer-desc{display:block;font-weight:400;font-size:12.5px;color:var(--ink-soft);font-family:var(--sans);}
+  .chip{width:12px;height:12px;flex:none;}
+  .chip-h{background:var(--html);}
+  .chip-c{background:var(--css);}
+  .chip-j{background:var(--js-bright);border:1px solid var(--js);}
+  .layer-frame{
+    background:var(--card);
+    border:1px solid var(--line);
+    min-height:320px;
+    display:flex;flex-direction:column;
+  }
+  .frame-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:10px 14px;border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:12px;color:var(--ink-soft);
+  }
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--line);}
+  .layer-frame iframe{border:0;width:100%;flex:1;min-height:280px;background:#fff;}
+
+  /* ===== 主体布局 ===== */
+  .layout{
+    max-width:1080px;margin:0 auto;padding:56px 24px 80px;
+    display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px;
+    align-items:start;
+  }
+  .sidebar{position:sticky;top:24px;}
+  .sidebar .side-title{
+    font-family:var(--mono);font-size:12px;color:var(--ink-soft);
+    margin:0 0 12px;letter-spacing:.04em;
+  }
+  .sidebar ol{list-style:none;margin:0;padding:0;border-left:1px solid var(--line);}
+  .sidebar li a{
+    display:block;padding:7px 14px;font-size:14px;color:var(--ink-soft);
+    border-left:2px solid transparent;margin-left:-1px;line-height:1.5;
+  }
+  .sidebar li a:hover{color:var(--ink);text-decoration:none;}
+  .sidebar li a.active{color:var(--ink);font-weight:700;border-left-color:var(--html);}
+  .progress-\boxed{margin-top:22px;padding:14px;border:1px solid var(--line);background:var(--card);}
+  .progress-box .bar{height:8px;background:var(--paper);border:1px solid var(--line);}
+  .progress-box .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .25s;}
+  .progress-box p{margin:8px 0 0;font-size:12.5px;color:var(--ink-soft);font-family:var(--mono);}
+
+  main{max-width:760px;}
+  section{margin:0 0 72px;}
+  .kicker{
+    font-family:var(--mono);font-size:13px;color:var(--ink-soft);
+    margin:0 0 6px;
+  }
+  h2.sec{
+    font-size:clamp(24px,3.6vw,32px);
+    font-weight:800;letter-spacing:-.01em;line-height:1.3;
+    margin:0 0 20px;padding-bottom:14px;border-bottom:2px solid var(--ink);
+  }
+  h3{font-size:19px;font-weight:700;margin:36px 0 12px;}
+  p{margin:0 0 16px;max-width:44em;}
+  ul,ol{padding-left:1.5em;margin:0 0 16px;max-width:44em;}
+  li{margin:0 0 8px;}
+  code.inline{
+    font-family:var(--mono);font-size:.88em;
+    background:#E8EDF3;padding:1px 6px;border:1px solid var(--line);
+    word-break:break-all;
+  }
+  strong{font-weight:700;}
+
+  /* 章节色带 */
+  .sec-h2{border-bottom-color:var(--html);}
+  .sec-css{border-bottom-color:var(--css);}
+  .sec-js{border-bottom-color:var(--js-bright);}
+  .sec-h2 .kicker{color:var(--html);}
+  .sec-css .kicker{color:var(--css);}
+  .sec-js .kicker{color:var(--js);}
+
+  /* 代码块 */
+  .code-wrap{position:relative;margin:0 0 20px;}
+  pre.code{
+    margin:0;background:var(--code-bg);color:var(--code-ink);
+    padding:18px 20px;overflow-x:auto;
+    font-family:var(--mono);font-size:13.5px;line-height:1.75;
+    border:1px solid #171E27;
+  }
+  .code .t{color:#FF9B7B;}
+  .code .a{color:#9ED0FF;}
+  .code .s{color:#B8E994;}
+  .code .c{color:#8494A7;}
+  .code .k{color:#F0DB4F;}
+  .copy-btn{
+    position:absolute;top:10px;right:10px;
+    font-family:var(--mono);font-size:12px;
+    background:#313B49;color:#DCE4EE;border:1px solid #46525F;
+    padding:5px 12px;cursor:pointer;
+  }
+  .copy-btn:hover{background:#3D4958;}
+  .copy-btn.done{background:var(--ok);border-color:var(--ok);}
+
+  /* 表格 */
+  table{border-collapse:collapse;width:100%;margin:0 0 20px;font-size:14.5px;background:var(--card);}
+  th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top;}
+  th{background:#E9EEF4;font-weight:700;}
+  td code.inline{font-size:.85em;}
+
+  /* 提示块 */
+  .note{
+    border-left:4px solid var(--css);background:#EAF1FC;
+    padding:14px 18px;margin:0 0 20px;font-size:14.5px;line-height:1.8;
+  }
+  .note.warn{border-left-color:var(--danger);background:#FBECEA;}
+  .note.tip{border-left-color:var(--ok);background:#E9F5EE;}
+  .note p{margin:0;}
+  .note .label{font-weight:700;font-family:var(--mono);font-size:12px;display:block;margin-bottom:4px;}
+
+  /* 实时练习台 */
+  .lab{border:1px solid var(--line);background:var(--card);margin:0 0 24px;}
+  .lab-head{
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    padding:12px 16px;border-bottom:1px solid var(--line);
+  }
+  .lab-head h4{margin:0;font-size:15px;font-weight:700;}
+  .lab-head .reset{
+    font-family:var(--mono);font-size:12px;background:none;
+    border:1px solid var(--line);padding:4px 12px;cursor:pointer;color:var(--ink-soft);
+  }
+  .lab-head .reset:hover{color:var(--ink);border-color:var(--ink-soft);}
+  .lab-grid{display:grid;grid-template-columns:1fr 1fr;}
+  .lab-grid textarea{
+    border:0;border-right:1px solid var(--line);resize:vertical;
+    padding:14px 16px;font-family:var(--mono);font-size:13px;line-height:1.7;
+    background:#FBFCFD;color:var(--ink);min-height:220px;width:100%;
+  }
+  .lab-grid iframe{border:0;width:100%;min-height:220px;background:#fff;}
+  .lab-note{padding:10px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--ink-soft);}
+
+  /* 清单 */
+  .checklist{list-style:none;padding:0;max-width:none;}
+  .checklist li{
+    border:1px solid var(--line);background:var(--card);
+    margin:0 0 10px;
+  }
+  .checklist label{
+    display:flex;gap:12px;align-items:flex-start;
+    padding:13px 16px;cursor:pointer;
+  }
+  .checklist input{width:19px;height:19px;margin-top:3px;accent-color:var(--ok);flex:none;cursor:pointer;}
+  .checklist .task-t{font-weight:700;display:block;}
+  .checklist .task-d{font-size:13.5px;color:var(--ink-soft);display:block;line-height:1.7;}
+  .checklist li.done{background:#EEF6F1;}
+  .checklist li.done .task-t{text-decoration:line-through;color:var(--ink-soft);}
+
+  /* 红线 */
+  .redline{border:2px solid var(--danger);padding:20px 22px;background:#FBECEA;}
+  .redline h3{margin-top:0;color:var(--danger);}
+  .redline ul{margin-bottom:0;}
+
+  /* 结尾 */
+  footer{
+    border-top:1px solid var(--line);background:var(--card);
+    padding:36px 24px;text-align:center;
+    font-family:var(--mono);font-size:13px;color:var(--ink-soft);
+  }
+
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr;gap:28px;}
+    .sidebar{position:static;}
+    .sidebar ol{display:flex;overflow-x:auto;border-left:0;border-bottom:1px solid var(--line);}
+    .sidebar li a{border-left:0;border-bottom:2px solid transparent;white-space:nowrap;}
+    .sidebar li a.active{border-left-color:transparent;border-bottom-color:var(--html);}
+    .layer-demo{grid-template-columns:1fr;}
+    .lab-grid{grid-template-columns:1fr;}
+    .lab-grid textarea{border-right:0;border-bottom:1px solid var(--line);}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="tagline">&lt;!-- 从零开始的网页搭建教程 · 单文件 · 可离线 --&gt;</p>
+    <h1><span class="bracket">&lt;h1&gt;</span>网页搭建基础教程<span class="bracket">&lt;/h1&gt;</span></h1>
+    <p class="lead">
+      网页 = 结构（HTML）+ 样式（CSS）+ 行为（JavaScript）。这一页把三层拆开给你看，
+      每个知识点都配可以现场改代码的练习台。目标：看完并做完清单，你能独立写出第一个网页。
+    </p>
+    <div class="layer-demo">
+      <div class="layer-switches">
+        <h2>动手试试：拆掉一层会怎样</h2>
+        <p class="hint">下面的名片是一个真实网页。关掉某一层的开关，观察它变成什么样。</p>
+        <div class="layer-row">
+          <label>
+            <input type="checkbox" id="sw-html" checked>
+            <span class="chip chip-h"></span>
+            <span class="layer-name">HTML<span class="layer-desc">结构：有什么内容</span></span>
+          </label>
+        </div>
+        <div class="layer-row">
+          <label>
+            <input type="checkbox" id="sw-css" checked>
+            <span class="chip chip-c"></span>
+            <span class="layer-name">CSS<span class="layer-desc">样式：长什么样</span></span>
+          </label>
+        </div>
+        <div class="layer-row">
+          <label>
+            <input type="checkbox" id="sw-js" checked>
+            <span class="chip chip-j"></span>
+            <span class="layer-name">JavaScript<span class="layer-desc">行为：能做什么</span></span>
+          </label>
+        </div>
+      </div>
+      <div class="layer-frame">
+        <div class="frame-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>　preview.html</div>
+        <iframe id="layer-preview" title="三层结构演示"></iframe>
+      </div>
+    </div>
+    <div class="hero-meta">
+      <span>适用：完全零基础</span>
+      <span>需要：一个浏览器 + 一个记事本</span>
+      <span>建议用时：3 个下午</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+
+  <nav class="sidebar" aria-label="目录">
+    <p class="side-title">目录</p>
+    <ol>
+      <li><a href="#ch1">1　认识网页三层结构</a></li>
+      <li><a href="#ch2">2　HTML：搭骨架</a></li>
+      <li><a href="#ch3">3　CSS：上样式</a></li>
+      <li><a href="#ch4">4　布局：Flex 与 Grid</a></li>
+      <li><a href="#ch5">5　JavaScript：加行为</a></li>
+      <li><a href="#ch6">6　合起来做一页</a></li>
+      <li><a href="#ch7">7　工具与调试</a></li>
+      <li><a href="#ch8">8　练习清单与红线</a></li>
+    </ol>
+    <div class="progress-box">
+      <div class="bar"><i id="progress-bar"></i></div>
+      <p id="progress-text">练习进度 0 / 10</p>
+    </div>
+  </nav>
+
+  <main>
+
+    <!-- ============ 1 ============ -->
+    <section id="ch1">
+      <p class="kicker">chapter 1</p>
+      <h2 class="sec">认识网页三层结构</h2>
+      <p>
+        打开任何一个网页，浏览器其实只做三件事：读结构、画样式、跑脚本。
+        对应三门语言，各管一摊，谁也替代不了谁。
+      </p>
+      <table>
+        <tr><th>层</th><th>语言</th><th>回答的问题</th><th>少了它会怎样</th></tr>
+        <tr>
+          <td><span class="chip chip-h"></span> 结构</td>
+          <td>HTML</td>
+          <td>页面上有什么：标题、段落、图片、按钮</td>
+          <td>白屏。没有内容可显示</td>
+        </tr>
+        <tr>
+          <td><span class="chip chip-c"></span> 样式</td>
+          <td>CSS</td>
+          <td>内容长什么样：颜色、字体、位置</td>
+          <td>内容都在，但是一堆黑字排队</td>
+        </tr>
+        <tr>
+          <td><span class="chip chip-j"></span> 行为</td>
+          <td>JavaScript</td>
+          <td>页面能做什么：点击、输入、动画、请求数据</td>
+          <td>页面好看但呆板，按钮按了没反应</td>
+        </tr>
+      </table>
+
+      <h3>一个网页文件长什么样</h3>
+      <p>网页就是一个扩展名 <code class="inline">.html</code> 的文本文件。右键 → 用记事本打开，里面是这样的：</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="c">&lt;!-- 我的第一个网页.html --&gt;</span>
+<span class="t">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">"zh-CN"</span><span class="t">&gt;</span>
+<span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="s">"UTF-8"</span><span class="t">&gt;</span>
+  <span class="t">&lt;title&gt;</span>我的第一个网页<span class="t">&lt;/title&gt;</span>
+<span class="t">&lt;/head&gt;</span>
+<span class="t">&lt;body&gt;</span>
+  <span class="t">&lt;h1&gt;</span>你好，世界<span class="t">&lt;/h1&gt;</span>
+  <span class="t">&lt;p&gt;</span>我正在学网页。<span class="t">&lt;/p&gt;</span>
+<span class="t">&lt;/body&gt;</span>
+<span class="t">&lt;/html&gt;</span></code></pre>
+      </div>
+      <p>
+        把这段存成 <code class="inline">test.html</code>，双击它，浏览器就会显示这一页。
+        不需要服务器，不需要安装任何东西——这就是网页最神奇的地方。
+      </p>
+      <div class="note tip">
+        <p><span class="label">编码小知识</span>
+        文件第一行的 <code class="inline">&lt;meta charset="UTF-8"&gt;</code> 是在告诉浏览器「用 UTF-8 解码」。
+        中文网页不写这行，汉字可能显示成乱码。永远把它带上。</p>
+      </div>
+
+      <h3>三种文件怎么组织</h3>
+      <p>小练习写成一个文件没问题；项目变大后会拆成三个文件，用引用连起来：</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;link</span> <span class="a">rel</span>=<span class="s">"stylesheet"</span> <span class="a">href</span>=<span class="s">"style.css"</span><span class="t">&gt;</span>
+<span class="t">&lt;/head&gt;</span>
+<span class="t">&lt;body&gt;</span>
+  …
+  <span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"script.js"</span><span class="t">&gt;&lt;/script&gt;</span>
+<span class="t">&lt;/body&gt;</span></code></pre>
+      </div>
+      <p>对应文件夹：</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code>my-site/
+├── index.html   <span class="c">// 首页，名字固定叫 index</span>
+├── style.css
+├── script.js
+└── images/      <span class="c">// 图片放一起</span></code></pre>
+      </div>
+    </section>
+
+    <!-- ============ 2 ============ -->
+    <section id="ch2">
+      <p class="kicker">chapter 2 · HTML</p>
+      <h2 class="sec sec-h2">HTML：搭骨架</h2>
+      <p>
+        HTML 的全称是超文本标记语言。它不用「写程序」，而是给内容<strong>贴标签</strong>：
+        用尖括号声明「这是一段标题」「这是一张图片」。
+      </p>
+
+      <h3>标签的基本语法</h3>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="t">&lt;p&gt;</span>内容<span class="t">&lt;/p&gt;</span>          <span class="c">// 成对标签：开头 + 结尾</span>
+<span class="t">&lt;img</span> <span class="a">src</span>=<span class="s">"cat.jpg"</span> <span class="t">/&gt;</span>  <span class="c">// 自闭合标签：没有内容，不需要结尾</span>
+<span class="t">&lt;p</span> <span class="a">class</span>=<span class="s">"big"</span><span class="t">&gt;</span>内容<span class="t">&lt;/p&gt;</span>  <span class="c">// 属性写在开头标签里，用来补充说明</span></code></pre>
+      </div>
+
+      <h3>最常用的 10 个标签</h3>
+      <table>
+        <tr><th>标签</th><th>用途</th><th>要点</th></tr>
+        <tr><td><code class="inline">&lt;h1&gt;~&lt;h6&gt;</code></td><td>标题</td><td>h1 一页只有一个，层级不要跳级</td></tr>
+        <tr><td><code class="inline">&lt;p&gt;</code></td><td>段落</td><td>段落之间自动有间距，不要用空行凑</td></tr>
+        <tr><td><code class="inline">&lt;a&gt;</code></td><td>链接</td><td><code class="inline">href</code> 写地址</td></tr>
+        <tr><td><code class="inline">&lt;img&gt;</code></td><td>图片</td><td><code class="inline">src</code> 写路径，<code class="inline">alt</code> 写替代文字</td></tr>
+        <tr><td><code class="inline">&lt;ul&gt; &lt;ol&gt; &lt;li&gt;</code></td><td>列表</td><td>li 只能放在 ul/ol 里面</td></tr>
+        <tr><td><code class="inline">&lt;div&gt;</code></td><td>块级容器</td><td>用来分组，本身没有含义</td></tr>
+        <tr><td><code class="inline">&lt;span&gt;</code></td><td>行内容器</td><td>用来包住几个字做局部样式</td></tr>
+        <tr><td><code class="inline">&lt;form&gt; &lt;input&gt;</code></td><td>表单与输入框</td><td>收集用户输入</td></tr>
+        <tr><td><code class="inline">&lt;button&gt;</code></td><td>按钮</td><td>比 <code class="inline">&lt;div&gt;</code> 假装按钮好：键盘能聚焦</td></tr>
+        <tr><td><code class="inline">&lt;table&gt; &lt;tr&gt; &lt;td&gt;</code></td><td>表格</td><td>只用来放真正的表格数据</td></tr>
+      </table>
+
+      <h3>语义化：给内容贴对标签</h3>
+      <p>同样是「一块区域」，写成 <code class="inline">&lt;div&gt;</code> 和写成 <code class="inline">&lt;header&gt;</code> 有天壤之别。
+      语义标签让搜索引擎、屏幕阅读器、以及未来的你，都能读懂这一页。</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="t">&lt;header&gt;</span>网站标题和导航<span class="t">&lt;/header&gt;</span>
+<span class="t">&lt;main&gt;</span>
+  <span class="t">&lt;article&gt;</span>一篇文章<span class="t">&lt;/article&gt;</span>
+  <span class="t">&lt;aside&gt;</span>侧边栏<span class="t">&lt;/aside&gt;</span>
+<span class="t">&lt;/main&gt;</span>
+<span class="t">&lt;footer&gt;</span>版权信息<span class="t">&lt;/footer&gt;</span></code></pre>
+      </div>
+
+      <h3>表单：收集用户输入</h3>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="t">&lt;form&gt;</span>
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="s">"name"</span><span class="t">&gt;</span>用户名：<span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">"name"</span> <span class="a">type</span>=<span class="s">"text"</span> <span class="a">placeholder</span>=<span class="s">"请输入"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="s">"mail"</span><span class="t">&gt;</span>邮箱：<span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">id</span>=<span class="s">"mail"</span> <span class="a">type</span>=<span class="s">"email"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="s">"submit"</span><span class="t">&gt;</span>提交<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></code></pre>
+      </div>
+      <div class="note">
+        <p><span class="label">为什么 label 很重要</span>
+        <code class="inline">&lt;label for="name"&gt;</code> 里的 for 和 input 的 id 对上之后，
+        点击文字就能聚焦输入框。手机上点击区域变大，用起来舒服很多。</p>
+      </div>
+    </section>
+
+    <!-- ============ 3 ============ -->
+    <section id="ch3">
+      <p class="kicker">chapter 3 · CSS</p>
+      <h2 class="sec sec-css">CSS：上样式</h2>
+      <p>CSS 的规则只有一种形状：选择器 + 一对声明。</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="k">选择器</span> {
+  <span class="a">属性</span>: <span class="s">值</span>;
+  <span class="a">属性</span>: <span class="s">值</span>;
+}
+
+<span class="c">/* 例如：让所有 h1 变成深蓝色 */</span>
+<span class="k">h1</span> {
+  <span class="a">color</span>: <span class="s">#1F5FD0</span>;
+  <span class="a">font-size</span>: <span class="s">32px</span>;
+}</code></pre>
+      </div>
+
+      <h3>选择器：找到要改的元素</h3>
+      <table>
+        <tr><th>写法</th><th>选中谁</th></tr>
+        <tr><td><code class="inline">p</code></td><td>所有 p 标签</td></tr>
+        <tr><td><code class="inline">.note</code></td><td>所有 class="note" 的元素</td></tr>
+        <tr><td><code class="inline">#title</code></td><td>id="title" 的那一个元素</td></tr>
+        <tr><td><code class="inline">.card p</code></td><td>.card 里面的所有 p</td></tr>
+        <tr><td><code class="inline">a:hover</code></td><td>鼠标悬停时的链接</td></tr>
+        <tr><td><code class="inline">input:focus</code></td><td>获得焦点的输入框</td></tr>
+      </table>
+      <div class="note warn">
+        <p><span class="label">新手最常见问题</span>
+        class 名前面写点（<code class="inline">.note</code>），id 名前面写井号（<code class="inline">#title</code>）。
+        写反了就什么都选不中，而浏览器不会报错——它只是安静地什么都不做。</p>
+      </div>
+
+      <h3>盒模型：一切皆盒子</h3>
+      <p>
+        网页上每个元素都是一个盒子，由内到外是：<strong>内容 → padding（内边距）→ border（边框）→ margin（外边距）</strong>。
+        下面的练习台可以直接改数字看效果。
+      </p>
+      <div class="lab" data-lab="box">
+        <div class="lab-head">
+          <h4>练习台 1 · 盒模型</h4>
+          <button class="reset" type="button">重置</button>
+        </div>
+        <div class="lab-grid">
+          <textarea spellcheck="false" aria-label="盒模型练习代码">&lt;style&gt;
+  body { font-family: sans-serif; }
+  .box {
+    width: 160px;
+    padding: 20px;
+    border: 4px solid #1F5FD0;
+    margin: 30px;
+    background: #EAF1FC;
+    /* 把 width 换成 320px 试试
+       再加 box-sizing: border-box 试试 */
+  }
+&lt;/style&gt;
+
+&lt;div class="box"&gt;我是一个盒子&lt;/div&gt;</textarea>
+          <iframe title="盒模型效果"></iframe>
+        </div>
+        <p class="lab-note">试一试：把 <code class="inline">margin</code> 改成 0，把 <code class="inline">border</code> 改成 20px，感受四个值各管什么。</p>
+      </div>
+
+      <h3>颜色、字体、间距</h3>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="k">body</span> {
+  <span class="a">color</span>: <span class="s">#1C2733</span>;            <span class="c">/* 文字颜色 */</span>
+  <span class="a">background</span>: <span class="s">#F4F6F9</span>;     <span class="c">/* 背景颜色 */</span>
+  <span class="a">font-family</span>: <span class="s">"Microsoft YaHei", sans-serif</span>;
+  <span class="a">font-size</span>: <span class="s">16px</span>;
+  <span class="a">line-height</span>: <span class="s">1.8</span>;      <span class="c">/* 行高，中文 1.7~2 读着舒服 */</span>
+  <span class="a">max-width</span>: <span class="s">720px</span>;      <span class="c">/* 限制行长，眼睛不累 */</span>
+  <span class="a">margin</span>: <span class="s">0 auto</span>;         <span class="c">/* 上下 0，左右自动 = 居中 */</span>
+}</code></pre>
+      </div>
+      <p>颜色有四种常见写法，看到要认识：</p>
+      <table>
+        <tr><th>写法</th><th>例子</th><th>说明</th></tr>
+        <tr><td>十六进制</td><td><code class="inline">#1F5FD0</code></td><td>最常用，两位一组是红绿蓝</td></tr>
+        <tr><td>rgb</td><td><code class="inline">rgb(31, 95, 208)</code></td><td>和十六进制等价</td></tr>
+        <tr><td>rgba</td><td><code class="inline">rgba(0,0,0,0.5)</code></td><td>第四个值是透明度</td></tr>
+        <tr><td>关键字</td><td><code class="inline">red</code> <code class="inline">transparent</code></td><td>数量有限，认得即可</td></tr>
+      </table>
+    </section>
+
+    <!-- ============ 4 ============ -->
+    <section id="ch4">
+      <p class="kicker">chapter 4 · CSS layout</p>
+      <h2 class="sec sec-css">布局：Flex 与 Grid</h2>
+      <p>
+        以前做布局靠浮动和定位，又难又脆。现在有两个正规军：
+        <strong>Flexbox</strong> 管一维（一行或一列），<strong>Grid</strong> 管二维（行和列同时）。
+      </p>
+
+      <h3>Flexbox：把一排东西摆好</h3>
+      <p>给父元素写 <code class="inline">display: flex</code>，子元素就自动排成一行。</p>
+      <div class="lab" data-lab="flex">
+        <div class="lab-head">
+          <h4>练习台 2 · Flex 布局</h4>
+          <button class="reset" type="button">重置</button>
+        </div>
+        <div class="lab-grid">
+          <textarea spellcheck="false" aria-label="Flex练习代码">&lt;style&gt;
+  .row {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between; /* 改成 center / flex-start 试试 */
+    align-items: center;
+    border: 2px dashed #888;
+    padding: 12px;
+    height: 140px;
+  }
+  .row div {
+    background: #1F5FD0;
+    color: #fff;
+    padding: 10px 18px;
+    font-family: sans-serif;
+  }
+  .row div:nth-child(2) { padding: 28px 18px; }
+&lt;/style&gt;
+
+&lt;div class="row"&gt;
+  &lt;div&gt;A&lt;/div&gt;
+  &lt;div&gt;B 高一点&lt;/div&gt;
+  &lt;div&gt;C&lt;/div&gt;
+&lt;/div&gt;</textarea>
+          <iframe title="Flex 布局效果"></iframe>
+        </div>
+        <p class="lab-note">两个轴要分清：<code class="inline">justify-content</code> 管主轴（横排时是水平方向），<code class="inline">align-items</code> 管交叉轴（垂直方向）。</p>
+      </div>
+
+      <h3>Grid：行和列一起管</h3>
+      <div class="lab" data-lab="grid">
+        <div class="lab-head">
+          <h4>练习台 3 · Grid 布局</h4>
+          <button class="reset" type="button">重置</button>
+        </div>
+        <div class="lab-grid">
+          <textarea spellcheck="false" aria-label="Grid练习代码">&lt;style&gt;
+  .board {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr; /* 改成 200px 1fr 试试 */
+    gap: 8px;
+    font-family: sans-serif;
+  }
+  .board div {
+    background: #D6471F;
+    color: #fff;
+    padding: 18px;
+    text-align: center;
+  }
+  .board .wide {
+    grid-column: span 2;   /* 占两列 */
+  }
+&lt;/style&gt;
+
+&lt;div class="board"&gt;
+  &lt;div class="wide"&gt;占两列&lt;/div&gt;
+  &lt;div&gt;1&lt;/div&gt;
+  &lt;div&gt;2&lt;/div&gt;
+  &lt;div&gt;3&lt;/div&gt;
+  &lt;div&gt;4&lt;/div&gt;
+&lt;/div&gt;</textarea>
+          <iframe title="Grid 布局效果"></iframe>
+        </div>
+        <p class="lab-note">试一试：把 <code class="inline">1fr</code> 改成 <code class="inline">300px</code>，理解 fr（弹性份额）和固定宽度的区别。</p>
+      </div>
+
+      <h3>响应式：让手机上也能看</h3>
+      <p>一条媒体查询，就是「屏幕小于多少像素时，套用这些规则」：</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="c">/* 屏幕宽度不超过 600px 时生效（手机竖屏）*/</span>
+<span class="k">@media</span> (max-width: <span class="s">600px</span>) {
+  <span class="k">.row</span> {
+    <span class="a">flex-direction</span>: <span class="s">column</span>;   <span class="c">/* 横排改成竖排 */</span>
+  }
+  <span class="k">body</span> {
+    <span class="a">font-size</span>: <span class="s">15px</span>;
+    <span class="a">padding</span>: <span class="s">0 16px</span>;
+  }
+}</code></pre>
+      </div>
+      <div class="note tip">
+        <p><span class="label">调试捷径</span>
+        在电脑浏览器按 F12，再按 Ctrl+Shift+M，可以切到手机屏幕尺寸预览。
+        写响应式时一边改一边看，效率翻倍。</p>
+      </div>
+    </section>
+
+    <!-- ============ 5 ============ -->
+    <section id="ch5">
+      <p class="kicker">chapter 5 · JavaScript</p>
+      <h2 class="sec sec-js">JavaScript：加行为</h2>
+      <p>
+        JS 让页面从「画」变成「活」。对初学者来说，最先要掌握的只有一件事：
+        <strong>找到元素 → 监听事件 → 改内容</strong>。
+      </p>
+
+      <h3>变量与基本逻辑</h3>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="k">let</span> count = <span class="s">0</span>;                <span class="c">// 可变的变量</span>
+<span class="k">const</span> name = <span class="s">"小明"</span>;          <span class="c">// 不变的量，优先用这个</span>
+
+count = count + <span class="s">1</span>;            <span class="c">// 可以重新赋值</span>
+<span class="c">// name = "小红";  报错！const 不能改</span>
+
+<span class="k">if</span> (count >= <span class="s">10</span>) {
+  console.log(<span class="s">"到十了"</span>);
+} <span class="k">else</span> {
+  console.log(<span class="s">"继续点"</span>);
+}
+
+<span class="k">for</span> (<span class="k">let</span> i = <span class="s">0</span>; i &lt; <span class="s">3</span>; i++) {
+  console.log(<span class="s">"第"</span> + i + <span class="s">"次"</span>);
+}</code></pre>
+      </div>
+
+      <h3>DOM 三步曲</h3>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="c">// 1. 找到元素</span>
+<span class="k">const</span> btn = document.querySelector(<span class="s">"#my-btn"</span>);
+<span class="k">const</span> out = document.querySelector(<span class="s">"#output"</span>);
+
+<span class="c">// 2. 监听事件</span>
+btn.addEventListener(<span class="s">"click"</span>, () => {
+  <span class="c">// 3. 改内容</span>
+  out.textContent = <span class="s">"按钮被点了！"</span>;
+});</code></pre>
+      </div>
+      <p>对应的 HTML：</p>
+      <div class="code-wrap">
+        <button class="copy-btn" type="button">复制</button>
+        <pre class="code"><code><span class="t">&lt;button</span> <span class="a">id</span>=<span class="s">"my-btn"</span><span class="t">&gt;</span>点我<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">"output"</span><span class="t">&gt;</span>等待点击…<span class="t">&lt;/p&gt;</span></code></pre>
+      </div>
+
+      <div class="lab" data-lab="js">
+        <div class="lab-head">
+          <h4>练习台 4 · 计数器</h4>
+          <button class="reset" type="button">重置</button>
+        </div>
+        <div class="lab-grid">
+          <textarea spellcheck="false" aria-label="JavaScript练习代码">&lt;button id="btn"&gt;点我加一&lt;/button&gt;
+&lt;p id="out"&gt;现在是 0&lt;/p&gt;
+
+&lt;script&gt;
+  let n = 0;
+  const btn = document.querySelector('#btn');
+  const out = document.querySelector('#out');
+  btn.addEventListener('click', () => {
+    n = n + 1;
+    out.textContent = '现在是 ' + n;
+  });
+&lt;/script&gt;</textarea>
+          <iframe title="计数器效果"></iframe>
+        </div>
+        <p class="lab-note">试一试：加一个「清零」按钮。提示：再写一个 button，再 addEventListener 一次。</p>
+      </div>
+
+      <div class="note warn">
+        <p><span class="label">脚本放哪里很重要</span>
+        如果 <code class="inline">&lt;script&gt;</code> 写在 body 之前，它执行时按钮还不存在，
+        <code class="inline">querySelector</code> 会拿到 null 然后报错。
+        最稳的做法：script 放在 <code class="inline">&lt;/body&gt;</code> 前面。</p>
+      </div>
+    </section>
+
+    <!-- ============ 6 ============ -->
+    <section id="ch6">
+      <p class="kicker">chapter 6 · put it together</p>
+      <h2 class="sec">合起来做一页</h2>
+      <p>
+        把三层拼在一起，就是一张完整的「个人名片页」。代码可以直接改，
+        右边实时刷新——改坏了点「重置」就好，大胆试。
+      </p>
+      <div class="lab" data-lab="full">
+        <div class="lab-head">
+          <h4>练习台 5 · 完整小页面</h4>
+          <button class="reset" type="button">重置</button>
+        </div>
+        <div class="lab-grid">
+          <textarea spellcheck="false" aria-label="完整页面练习代码">&lt;style&gt;
+  body {
+    font-family: "Microsoft YaHei", sans-serif;
+    background: #F4F6F9;
+    margin: 0; padding: 24px;
+  }
+  .card {
+    max-width: 360px;
+    background: #fff;
+    border: 1px solid #D8DEE6;
+    padding: 24px;
+    margin: 0 auto;
+  }
+  .card h1 { margin: 0 0 6px; font-size: 22px; }
+  .card p  { color: #5A6B7C; margin: 0 0 18px; }
+  .card button {
+    background: #1F5FD0; color: #fff;
+    border: 0; padding: 10px 22px;
+    font-size: 15px; cursor: pointer;
+  }
+  #msg { margin-top: 14px; font-weight: bold; }
+&lt;/style&gt;
+
+&lt;div class="card"&gt;
+  &lt;h1&gt;李华&lt;/h1&gt;
+  &lt;p&gt;网页初学者 · 正在做第一个作品&lt;/p&gt;
+  &lt;button id="hi"&gt;打个招呼&lt;/button&gt;
+  &lt;p id="msg"&gt;&lt;/p&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+  const btn = document.querySelector('#hi');
+  const msg = document.querySelector('#msg');
+  btn.addEventListener('click', () => {
+    msg.textContent = '你好，很高兴认识你！';
+  });
+&lt;/script&gt;</textarea>
+          <iframe title="完整小页面效果"></iframe>
+        </div>
+        <p class="lab-note">改造任务：① 把名字换成你自己的；② 加一个邮箱链接（提示 a + href="mailto:…"）；③ 点击按钮后文字再变成别的。</p>
+      </div>
+    </section>
+
+    <!-- ============ 7 ============ -->
+    <section id="ch7">
+      <p class="kicker">chapter 7 · tools</p>
+      <h2 class="sec">工具与调试</h2>
+
+      <h3>开发的第一天只需要三样</h3>
+      <ul>
+        <li><strong>浏览器</strong>：Chrome 或 Edge，都自带开发者工具。</li>
+        <li><strong>编辑器</strong>：VS Code（免费）。记事本也能写，但没有颜色提示，容易写错标签。</li>
+        <li><strong>开发者工具</strong>：页面上按 F12 就打开。</li>
+      </ul>
+
+      <h3>开发者工具三个最常用功能</h3>
+      <table>
+        <tr><th>功能</th><th>在哪</th><th>用来干什么</th></tr>
+        <tr>
+          <td>Elements（元素）</td>
+          <td>F12 → Elements</td>
+          <td>看页面的真实结构，鼠标悬停能高亮对应区域；CSS 改了立即生效</td>
+        </tr>
+        <tr>
+          <td>Console（控制台）</td>
+          <td>F12 → Console</td>
+          <td>看 JS 报错。红色文字就是错误信息，双击能跳到出错行</td>
+        </tr>
+        <tr>
+          <td>设备模拟</td>
+          <td>Ctrl+Shift+M</td>
+          <td>切换成手机屏幕尺寸，调响应式布局</td>
+        </tr>
+      </table>
+
+      <h3>报错了怎么办：三步排查法</h3>
+      <ol>
+        <li><strong>读错误信息</strong>。Console 的红字会写「哪一行、什么错」，先读完再动手。</li>
+        <li><strong>检查拼写和符号</strong>。<code class="inline">classs</code>、中文引号<code class="inline">“”</code>混进代码、少一个分号，占新手错误的一大半。</li>
+        <li><strong>二分法</strong>。把可疑的一半代码删掉（或注释掉），看错误消失没有，快速缩小范围。</li>
+      </ol>
+      <div class="note">
+        <p><span class="label">注释是给未来的自己的便条</span>
+        HTML 注释：<code class="inline">&lt;!-- 内容 --&gt;</code>；
+        CSS / JS 注释：<code class="inline">/* 内容 */</code> 或 <code class="inline">// 内容</code>。
+        注释不会显示在页面上，写得越多，回来看代码越轻松。</p>
+      </div>
+
+      <h3>发布：让别人也能看到</h3>
+      <p>本地文件只有你自己看得到。免费把网页放上网的方式：</p>
+      <ul>
+        <li><strong>GitHub Pages</strong>：把代码仓库推到 GitHub，开启 Pages 就有一个网址。</li>
+        <li><strong>Netlify Drop</strong>：把整个文件夹拖进网页，几秒后生成网址。</li>
+        <li>两者都免费，适合练习和作品集。注意：公开网址谁都能访问，别放隐私信息。</li>
+      </ul>
+    </section>
+
+    <!-- ============ 8 ============ -->
+    <section id="ch8">
+      <p class="kicker">chapter 8 · practice</p>
+      <h2 class="sec">练习清单与红线</h2>
+      <p>把这 10 项做完，基础就算打牢了。勾选状态会保存在浏览器里，下次打开继续。</p>
+
+      <ul class="checklist" id="task-list">
+        <li><label><input type="checkbox" data-id="t1">
+          <span><span class="task-t">建一个 test.html，显示「你好，世界」</span>
+          <span class="task-d">自己手打代码，不要复制粘贴。重点是记住文件结构。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t2">
+          <span><span class="task-t">用 h1~h3、p、a、img、ul 写一段自我介绍</span>
+          <span class="task-d">图片用自己的照片或任意 png，注意写 alt。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t3">
+          <span><span class="task-t">写一个表单：用户名、邮箱、提交按钮</span>
+          <span class="task-d">label 的 for 要和 input 的 id 对上。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t4">
+          <span><span class="task-t">给上面的页面写 style.css 并用 link 引入</span>
+          <span class="task-d">把 CSS 从 HTML 里拆出去，体会文件分离。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t5">
+          <span><span class="task-t">只用 CSS，把三个盒子排成一行</span>
+          <span class="task-d">用 display:flex，中间那个居中。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t6">
+          <span><span class="task-t">把上面一行改成手机上竖排</span>
+          <span class="task-d">媒体查询 + flex-direction:column，用 F12 验证。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t7">
+          <span><span class="task-t">做一个点击变色按钮</span>
+          <span class="task-d">addEventListener + 改 style 或切换 class。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t8">
+          <span><span class="task-t">做一个计数器：点一下加一，带清零</span>
+          <span class="task-d">注意 let 变量和两个事件监听。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t9">
+          <span><span class="task-t">故意制造三种报错并修复</span>
+          <span class="task-d">拼错标签名、中文引号、querySelector 写错 id，看 Console 的提示。</span></span>
+        </label></li>
+        <li><label><input type="checkbox" data-id="t10">
+          <span><span class="task-t">把自己的作品发布到 GitHub Pages 或 Netlify</span>
+          <span class="task-d">发出去，把链接发给朋友看。</span></span>
+        </label></li>
+      </ul>
+
+      <h3>接下来学什么</h3>
+      <ul>
+        <li><strong>练手项目</strong>：个人主页 → 待办清单 → 天气查询页（难度递进）。</li>
+        <li><strong>下一步基础</strong>：Git 版本管理、CSS 变量、fetch 请求接口、前端框架（Vue 或 React 选一个）。</li>
+        <li><strong>顺手刷题</strong>：MDN 的「学习 Web 开发」教程是免费的官方级教材，遇到不会的标签直接查。</li>
+      </ul>
+
+      <div class="redline">
+        <h3>红线：这些习惯会埋雷</h3>
+        <ul>
+          <li>不要用空格键或连续的 <code class="inline">&lt;br&gt;</code> 凑排版间距——该用 margin/padding。</li>
+          <li>不要整页塞满内联样式（style="…"）——CSS 一多就没法维护。</li>
+          <li>不要只用 div 堆满整个页面——那是给机器人看的结构，搜索引擎读不懂。</li>
+          <li>不要用 <code class="inline">!important</code> 解决一切样式冲突——它是在掩盖选择器写错的问题。</li>
+          <li>不要在代码里留真实密码、API key——网页源代码任何人右键都能看。</li>
+          <li>不要跳过 F12 直接猜错误在哪——Console 的报错信息比猜测快十倍。</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  网页搭建基础教程 · 单文件版 · 断网可用 · 建议配合 VS Code 与 F12 一起练习
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 首屏三层演示 ---------- */
+  const demoBody =
+    '<div class="card">' +
+    '  <h2>李华</h2>' +
+    '  <p class="role">网页初学者</p>' +
+    '  <button id="hello-btn">打个招呼</button>' +
+    '  <p id="hello"></p>' +
+    '</div>';
+
+  const preview = document.getElementById("layer-preview");
+  const swHTML = document.getElementById("sw-html");
+  const swCSS = document.getElementById("sw-css");
+  const swJS = document.getElementById("sw-js");
+
+  function renderPreview() {
+    if (!swHTML.checked) {
+      preview.srcdoc =
+        '<p style="font-family:sans-serif;color:#B3261E;padding:24px;">' +
+        '没有 HTML = 页面上没有任何内容，浏览器只能显示一片空白。<br>试着把 HTML 开关打开。</p>';
+      return;
+    }
+    let css = "";
+    if (swCSS.checked) {
+      css =
+        'body{font-family:"Microsoft YaHei",sans-serif;background:#F4F6F9;margin:0;padding:22px;}' +
+        '.card{background:#fff;border:1px solid #D8DEE6;padding:22px;max-width:300px;}' +
+        '.card h2{margin:0 0 4px;font-size:20px;color:#1C2733;}' +
+        '.card .role{color:#5A6B7C;margin:0 0 16px;font-size:14px;}' +
+        '.card button{background:#1F5FD0;color:#fff;border:0;padding:9px 20px;font-size:14px;cursor:pointer;}' +
+        '#hello{margin:12px 0 0;font-size:14px;color:#1E7A46;}';
+    } else {
+      css = 'body{margin:0;padding:22px;}#hello:empty{margin:8px 0 0;}';
+    }
+    let js = "";
+    if (swJS.checked) {
+      js =
+        'document.querySelector("#hello-btn").addEventListener("click", function(){' +
+        '  document.querySelector("#hello").textContent = "你好！这是 JS 在工作。";' +
+        '});';
+    } else {
+      js =
+        'document.querySelector("#hello-btn").addEventListener("click", function(){' +
+        '  document.querySelector("#hello").textContent = "按钮被点了，但没有 JS，所以只有这句话（还是 CSS 的功劳）。";' +
+        '});';
+    }
+    preview.srcdoc =
+      '<style>' + css + '</style>' +
+      demoBody +
+      '<scr' + 'ipt>' + js + '</scr' + 'ipt>';
+  }
+  [swHTML, swCSS, swJS].forEach(function (el) {
+    el.addEventListener("change", renderPreview);
+  });
+  renderPreview();
+
+  /* ---------- 代码复制 ---------- */
+  document.querySelectorAll(".copy-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const code = btn.parentElement.querySelector("code").innerText;
+      function done() {
+        btn.textContent = "已复制";
+        btn.classList.add("done");
+        setTimeout(function () {
+          btn.textContent = "复制";
+          btn.classList.remove("done");
+        }, 1500);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, done);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    });
+  });
+
+  /* ---------- 练习台 ---------- */
+  document.querySelectorAll(".lab").forEach(function (lab) {
+    const ta = lab.querySelector("textarea");
+    const frame = lab.querySelector("iframe");
+    const reset = lab.querySelector(".reset");
+    const initial = ta.value;
+    let timer = null;
+
+    function update() {
+      frame.srcdoc = ta.value;
+    }
+    function schedule() {
+      clearTimeout(timer);
+      timer = setTimeout(update, 300);
+    }
+    ta.addEventListener("input", schedule);
+    reset.addEventListener("click", function () {
+      ta.value = initial;
+      update();
+    });
+    update();
+  });
+
+  /* ---------- 学习清单 + 进度 ---------- */
+  const STORAGE_KEY = "web-tutorial-checklist-v1";
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch (e) {
+    saved = {};
+  }
+
+  const boxes = Array.prototype.slice.call(
+    document.querySelectorAll("#task-list input[type=checkbox]")
+  );
+  const progressBar = document.getElementById("progress-bar");
+  const progressText = document.getElementById("progress-text");
+
+  function refreshProgress() {
+    const done = boxes.filter(function (b) { return b.checked; }).length;
+    progressBar.style.width = (done / boxes.length * 100) + "%";
+    progressText.textContent = "练习进度 " + done + " / " + boxes.length;
+    boxes.forEach(function (b) {
+      b.closest("li").classList.toggle("done", b.checked);
+    });
+  }
+
+  boxes.forEach(function (box) {
+    box.checked = !!saved[box.dataset.id];
+    box.addEventListener("change", function () {
+      saved[box.dataset.id] = box.checked;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (e) {}
+      refreshProgress();
+    });
+  });
+  refreshProgress();
+
+  /* ---------- 目录高亮 ---------- */
+  const links = Array.prototype.slice.call(
+    document.querySelectorAll(".sidebar a")
+  );
+  const sections = links
+    .map(function (a) { return document.querySelector(a.getAttribute("href")); })
+    .filter(Boolean);
+
+  if ("IntersectionObserver" in window) {
+    let current = sections[0];
+    const observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) current = entry.target;
+      });
+      links.forEach(function (a) {
+        a.classList.toggle(
+          "active",
+          a.getAttribute("href") === "#" + current.id
+        );
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    sections.forEach(function (s) { observer.observe(s); });
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>章节目录 — HEW 网页学习版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">章节目录</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html" class="is-on">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <p class="page-head__eyebrow">CHAPTERS</p>
+    <h1>六章，一条主线</h1>
+    <p>
+      顺序不是随便排的：先把「页面与数据长什么样」讲清楚，再进最容易出错的画布与计时，
+      然后是业务规则最密集的竞拍，最后收在最容易忽略、却决定成败的认证与样式上。
+      每章都能独立阅读，但按顺序读省力得多。
+    </p>
+  </div>
+
+  <div class="chapter-grid">
+    <a class="chapter-card" href="ch1-architecture.html">
+      <span class="chapter-card__num">CHAPTER 01</span>
+      <h3>整体架构</h3>
+      <p>12 个页面怎么串起来、数据存在哪、为什么没有后端也能跑通「画 → 存 → 挂拍 → 出价 → 结算 → 下载」。</p>
+      <div class="chapter-card__tags"><span class="tag tag--navy">结构</span><span class="tag tag--navy">状态管理</span><span class="tag tag--gold">必读</span></div>
+    </a>
+    <a class="chapter-card" href="ch2-canvas.html">
+      <span class="chapter-card__num">CHAPTER 02</span>
+      <h3>画布与图层</h3>
+      <p>把「画画」变成数据：图层模型、笔画模型、坐标换算、离屏合成，以及为什么不用保存 ImageData。</p>
+      <div class="chapter-card__tags"><span class="tag tag--navy">Canvas</span><span class="tag tag--gold">核心</span></div>
+    </a>
+    <a class="chapter-card" href="ch3-timer-storage.html">
+      <span class="chapter-card__num">CHAPTER 03</span>
+      <h3>计时、撤销与暂存</h3>
+      <p>deadline 作为唯一时间真相、50 步撤销栈、IndexedDB 断点续画，以及 ZIP 文件格式是怎么手写出来的。</p>
+      <div class="chapter-card__tags"><span class="tag tag--navy">IndexedDB</span><span class="tag tag--gold">核心</span></div>
+    </a>
+    <a class="chapter-card" href="ch4-auction.html">
+      <span class="chapter-card__num">CHAPTER 04</span>
+      <h3>竞拍与积分</h3>
+      <p>一次入札背后的 6 道校验、差额消费与返还、自动入札、取消与再出品的状态机、积分履历。</p>
+      <div class="chapter-card__tags"><span class="tag tag--navy">业务规则</span><span class="tag tag--gold">核心</span></div>
+    </a>
+    <a class="chapter-card" href="ch5-auth.html">
+      <span class="chapter-card__num">CHAPTER 05</span>
+      <h3>认证与账户</h3>
+      <p>用户名密码、一次性恢复码、权限矩阵，以及「教学原型」与真实安全实现之间的差距在哪。</p>
+      <div class="chapter-card__tags"><span class="tag tag--navy">认证</span><span class="tag tag--navy">安全</span></div>
+    </a>
+    <a class="chapter-card" href="ch6-styles.html">
+      <span class="chapter-card__num">CHAPTER 06</span>
+      <h3>样式系统</h3>
+      <p>设计令牌、字体三件套、方眼纸背景、值札撕口的 mask 画法、响应式塌陷与可访问性。</p>
+      <div class="chapter-card__tags"><span class="tag tag--navy">CSS</span><span class="tag tag--navy">视觉</span></div>
+    </a>
+    <a class="chapter-card" href="quiz.html">
+      <span class="chapter-card__num">QUIZ</span>
+      <h3>自测题</h3>
+      <p>12 道题覆盖六章要点，选完即时判分并附解析，用来确认自己真的读懂了而不是读过。</p>
+      <div class="chapter-card__tags"><span class="tag tag--gold">检验</span></div>
+    </a>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title">读之前 <span>BEFORE</span></h2>
+    <div class="grid-2">
+      <div class="box box--note">
+        <h4>你需要知道的</h4>
+        <ul>
+          <li>会写基本的 HTML 与 CSS，JS 能看懂函数和对象即可。</li>
+          <li>知道 Canvas、localStorage 这两个名字，不需要会用过。</li>
+          <li>页面用浏览器直接打开就能跑；建议用本地服务器（<code class="code-inline">python -m http.server</code>）以便 IndexedDB 与下载功能正常。</li>
+        </ul>
+      </div>
+      <div class="box box--try">
+        <h4>建议的节奏</h4>
+        <ul>
+          <li>每章 20～30 分钟：读 10 分钟，打开对应页面动手 10 分钟，再回源码对照 5 分钟。</li>
+          <li>六章 + 自测题大约 3 小时。</li>
+          <li>卡住了先看章节里的「踩过的坑」，八成就是同一个问题。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2 class="section-title">读完之后 <span>AFTER</span></h2>
+    <div class="grid-3">
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">改一个业务规则</h3>
+        <p class="fs-13 text-muted">比如「入札上限改成必须超过当前价格 10pt」。改
+          <code class="code-inline">js/common.js</code> 的 <code class="code-inline">placeBid()</code>，再看第 4 章怎么描述这条规则。</p>
+      </div>
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">加一个画面</h3>
+        <p class="fs-13 text-muted">比如「竞拍历史」页。照着第 1 章的目录约定新建文件，
+          记得在 <code class="code-inline">NAV_ITEMS</code> 里加一项。</p>
+      </div>
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">换一套视觉</h3>
+        <p class="fs-13 text-muted">只改 <code class="code-inline">css/style.css</code> 顶部的设计令牌，
+          整站配色与字号会一起变——第 6 章会讲令牌化带来的好处。</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__note">HEW 网页学习版 — 依据 <code class="code-inline">設計・要件/</code> 生成的静态原型教学副本。</div>
+    <nav>
+      <a href="../index.html">学习导览</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

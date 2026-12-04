@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Move Session to Workspace",
+    "description": "Adds “Move to workspace…” to the session row menu. The session's complete history is copied into the target workspace as a new session and the copy is attached there. The dialog can delete the original after a successful move (default), or archive it so it can be restored from the archived view."
+  }
+}

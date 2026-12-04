@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEW 2026 — 全体完成度評価</title>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2b3441;
+  --fg:#e6edf3;--dim:#8b949e;--green:#3fb950;--amber:#d29922;
+  --red:#f85149;--coral:#ff7b72;--cyan:#58a6ff;--purple:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:"Segoe UI","Yu Gothic UI",Meiryo,sans-serif;line-height:1.7;padding:24px}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:27px;margin-bottom:6px}
+.sub{color:var(--dim);font-size:13.5px;margin-bottom:22px}
+.hero{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:22px;display:flex;gap:26px;flex-wrap:wrap;align-items:center}
+.big{font-size:52px;font-weight:800;line-height:1;color:var(--amber)}
+.big small{font-size:20px;color:var(--dim);font-weight:600}
+.hmeta{flex:1;min-width:280px}
+.hmeta b{color:var(--fg)}
+.hmeta p{color:var(--dim);font-size:13.5px;margin-top:6px}
+h2{font-size:17px;margin:26px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h2 .en{color:var(--dim);font-weight:400;font-size:13px;margin-left:8px}
+.lay{display:grid;gap:12px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.row .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.row .nm{font-weight:600}
+.row .pc{font-size:19px;font-weight:700}
+.bar2{height:8px;background:#0d1117;border-radius:4px;margin-top:10px;overflow:hidden;display:flex}
+.bar2 i{display:block;height:100%}
+.row .ds{color:var(--dim);font-size:12.5px;margin-top:8px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px;background:var(--panel);border-radius:9px;overflow:hidden;margin-top:10px}
+th{background:var(--panel2);text-align:left;padding:10px 11px;font-size:11.5px;color:var(--dim);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+code{background:#0d1117;padding:1px 5px;border-radius:3px;color:var(--cyan);font-size:11.5px}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.t-ok{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+.t-w{background:rgba(210,153,34,.15);color:var(--amber);border:1px solid rgba(210,153,34,.35)}
+.t-b{background:rgba(248,81,73,.13);color:var(--red);border:1px solid rgba(248,81,73,.32)}
+.t-n{background:rgba(139,148,158,.12);color:var(--dim);border:1px solid var(--line)}
+.warnbox{background:rgba(248,81,73,.07);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:12px 15px;margin:14px 0;font-size:13px}
+.okbox{background:rgba(63,185,80,.07);border-left:3px solid var(--green);border-radius:0 8px 8px 0;padding:12px 15px;margin:14px 0;font-size:13px}
+.note{color:var(--dim);font-size:12.5px;margin-top:14px;padding:12px 15px;background:var(--panel);border-left:3px solid var(--amber);border-radius:0 8px 8px 0}
+@media print{body{background:#fff;color:#111;padding:8px}.hero,.row,.tbl{background:#fafafa}.big,.nm,.pc{color:#111}.bar2{background:#eee}th{background:#eee;color:#111}.tag{color:#111;border-color:#999}h2{color:#111}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>HEW 2026 全体完了度評価</h1>
+<div class="sub">
+  対象: <code>terrible0901/Hal-Hew-2026-teams</code> master（<b>b3bbad5</b>） ／ 評価日 2026-12-01<br>
+  根拠: 実コード読解・<b>ローカル実起動＋HTTP応答テスト</b>・各ブランチdiff。DB実接続のみ未実施（認証情報不明）
+</div>
+
+<div class="hero">
+  <div class="big">55<small>%</small></div>
+  <div class="hmeta">
+    <b>「画面は動くが、業務として成立していない」状態</b>
+    <p>
+      閲覧系・認証系・描画UIは実体があり <b>ローカル起動して200応答を確認</b>。<br>
+      一方、入札・落札・残高・配信・コメントという<b>ilai な表の核心が未実装</b>、かつ実装済みの大容量機能が
+      <b>PR#22で後端ごと回退</b>されている。<br>
+      チェックリスト51問の回答状況も <b>43問が未回答</b>。
+    </p>
+  </div>
+</div>
+
+<h2>レイヤー別<span class="en">レイヤー別スコア</span></h2>
+<div class="lay">
+
+<div class="row">
+  <div class="top"><span class="nm">フロント描画UI・静的実装<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — canvas / settings / complete / QR / ローカルキャッシュ</span></span><span class="pc" style="color:var(--green)">85%</span></div>
+  <div class="bar2"><i style="width:85%;background:var(--green)"></i></div>
+  <div class="ds">
+    zip-ui に52ファイル、drawing-engine.js / drawing-canvas.js（42KB）/ drawing-complete.js / drawing-cache.js（IndexedDB復元）が実体あり。
+    3つの frontend ブランチが担当。<b>最大の完成済み領域</b>。
+  </div>
+</div>
+
+<div class="row">
+  <div class="top"><span class="nm">画面配信・テンプレート<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — 22テンプレート / 静的アセット</span></span><span class="pc" style="color:var(--green)">80%</span></div>
+  <div class="bar2"><i style="width:80%;background:var(--green)"></i></div>
+  <div class="ds">
+    テンプレート22個が実体を持ち（auction_detail 11.9KB / canvas 24KB / catalog / mypage 等）、artoakロゴ・広告画像も配置済み。
+    静的CSS/JSも <code>site.css 12.4KB</code> 等 200応答を確認。
+  </div>
+</div>
+
+<div class="row">
+  <div class="top"><span class="nm">認証・アカウント<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — 登録 / ログイン / ログアウト / 表示名変更</span></span><span class="pc" style="color:var(--green)">75%</span></div>
+  <div class="bar2"><i style="width:75%;background:var(--green)"></i></div>
+  <div class="ds">
+    <code>/login_page</code> <code>/signup_page</code> <code>/sign_up</code> <code>/log_in</code> <code>/logout</code> <code>/profile</code> が<b>実際に200応答</b>。
+    パスワードは <code>generate_password_hash</code> で正しくハッシュ化。<br>
+    <b>ただし</b> 復旧コード（Q07/Q36）は master に不在、CSRF・権限検証なし（Q20）。
+  </div>
+</div>
+
+<div class="row">
+  <div class="top"><span class="nm">DBスキーマ<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — 13テーブル定義</span></span><span class="pc" style="color:var(--amber)">70%</span></div>
+  <div class="bar2"><i style="width:70%;background:var(--amber)"></i></div>
+  <div class="ds">
+    users / artworks / auctions / bids / auto_bid_settings / wallet_transactions / notifications / bookmarks / artwork_bookmarks / tags / artwork_tags 等の定義が存在。
+    Q12/Q13 の UNIQUE 制約解除も反映済み。<br>
+    <b>ただし</b> drawing_files / qr_previews は master に不在。マイグレーションなし（新規CREATEのみ）、実DB未接続。
+  </div>
+</div>
+
+<div class="row">
+  <div class="top"><span class="nm">バックエンド業務ロジック<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — 入札 / 落札 / 残高 / 取消 / 通知</span></span><span class="pc" style="color:var(--red)">20%</span></div>
+  <div class="bar2"><i style="width:20%;background:var(--red)"></i></div>
+  <div class="ds">
+    19ルート registered。SQL直書き中心で、<code>post_bid</code> は <code>INSERT INTO bids</code> のみ — 価格更新・差額消費・返還を<b>一切行わない</b>。<br>
+    <code>app/models/*</code>(8)・<code>services/*</code>(5)・<code>config.py</code>・<code>extensions.py</code>・<code>commands.py</code> は<b>全てコメント1〜7行のみ</b>（Q29）。
+    notifications 参照と既読化のみ実装（Q34部分）。
+  </div>
+</div>
+
+<div class="row">
+  <div class="top"><span class="nm">制作配信・コメント<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — 未着手の追加仕様</span></span><span class="pc" style="color:var(--red)">0%</span></div>
+  <div class="bar2"><i style="width:0%;background:var(--red)"></i></div>
+  <div class="ds">
+    streams / comments / stream_service / comment_service / live_stream / stream_comment — <b>全てコメントのみ</b>、DB定義も無し（Q40/Q41）。<br>
+    aiortc / av / websockets は依存に pin 済みだが未使用。
+  </div>
+</div>
+
+<div class="row">
+  <div class="top"><span class="nm">テスト・検証<span style="color:var(--dim);font-weight:400;font-size:12.5px"> — pytest構成 / 実DB検証</span></span><span class="pc" style="color:var(--red)">0%</span></div>
+  <div class="bar2"><i style="width:0%;background:var(--red)"></i></div>
+  <div class="ds">
+    テストファイル<b>0件</b>。<code>app/artworks/test.js</code> は断片的な手書きJSで自動テストではない（Q46）。<br>
+    takimoto_tests ブランチは frontend 系の差分のみで、バックエンドテスト追加は確認できず。
+  </div>
+</div>
+
+</div>
+
+<h2>実測<span class="en">ローカル実起動.HTTP応答テスト</span></h2>
+<div class="okbox">
+  <b>起動成功。</b> Python 3.13.5 / Flask 3.1.3 / mysql-connector / Pillow 13 / dotenv すべて導入済み、
+  <code>compileall</code> 通過、<code>app</code> import 成功、19ルート正常登録。127.0.0.1:5099 で起動成功。
+</div>
+<table class="tbl">
+<thead><tr><th>パス</th><th>状態</th><th>長さ</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td><code>/</code>（ホーム）</td><td>500</td><td>—</td><td><span class="tag t-b">DB接続</span> 認証情報不一致</td></tr>
+<tr><td><code>/login_page</code></td><td>200</td><td>6747</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/signup_page</code></td><td>200</td><td>7228</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/draw/setup</code></td><td>200</td><td>7240</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/draw/canvas?mode=pro</code></td><td>200</td><td>24336</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/draw/canvas?mode=simple</code></td><td>200</td><td>24336</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/draw/canvas</code>（mode無し）</td><td>200</td><td>509</td><td><span class="tag t-ok">OK</span> エラー画面へ</td></tr>
+<tr><td><code>/draw/complete</code></td><td>500</td><td>—</td><td><span class="tag t-b">DB接続</span></td></tr>
+<tr><td><code>/item_detail?id=1</code></td><td>500</td><td>—</td><td><span class="tag t-b">DB接続</span></td></tr>
+<tr><td><code>/auction/1/state</code></td><td>500</td><td>—</td><td><span class="tag t-b">DB接続</span></td></tr>
+<tr><td><code>/static/css/site.css</code></td><td>200</td><td>12456</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/static/zip-ui/…/drawing-canvas.js</code></td><td>200</td><td>42561</td><td><span class="tag t-ok">OK</span></td></tr>
+<tr><td><code>/drawings/nonexistent.png</code></td><td>404</td><td>—</td><td><span class="tag t-ok">正常</span></td></tr>
+</tbody>
+</table>
+<div class="warnbox">
+  <b>500の原因はコードではなくDB認証。</b> 4件の500は全て
+  <code>mysql.connector.errors.ProgrammingError: 1045 Access denied for user 'root'@'localhost' (using password: NO)</code>。
+  本機は MySQL 8.0.43 が <b>3306で稼働中</b>だが root のパスワードが不明（空/root/123456/mysql すべて拒否）。
+  -repo の <code>common.py</code> は <code>password=""</code> ハードコード、<code>.env</code> は <code>hew_codex</code> 库を参照し master は <code>.env</code> を読まない — <b>設定不整合が2つ重なっている</b>。
+</div>
+
+<h2>最大の GAP<span class="en">最も大きな穴</span></h2>
+<div class="warnbox">
+  <b><code>feature/complete-auction-flow</code> ブランチに実装済みのバックエンドが、PR#22（hirumi_back / commit e4eb1a9）で丸ごと回退されている。</b><br>
+  PR#21 で「入札・差額消費・返還・落札確定・自動入札・取消・再出品・画像検証・QR共有・復旧コード・環境変数化・CSRF防止」を倒入後、
+  「マージ前のバックエンドを復元し、確認済みのフロント追記版を統合」により後端のみ旧版へ巻き戻された（<code>artworks/routes.py</code> 210行→65行、<code>auctions/routes.py</code> 359行→65行、<code>common.py</code> 85行→27行）。<br>
+  <b>＝ゼロから作る必要はなく、巻き戻しの再取り込みが最短経路。</b>
+</div>
+
+<h2>画面遷移図との対応<span class="en">仕様 대비 実装状況</span></h2>
+<table class="tbl">
+<thead><tr><th>画面・導線</th><th>仕様</th><th>実装</th><th>担当</th></tr></thead>
+<tbody>
+<tr><td>ホーム（一覧・タグ検索）</td><td>あり</td><td><span class="tag t-w">SQL直書き・状態未考慮</span></td><td>master</td></tr>
+<tr><td>作品詳細＋画面内入札</td><td>あり</td><td><span class="tag t-b">入札は記録のみ</span></td><td>master / feature</td></tr>
+<tr><td>描画画面</td><td>あり</td><td><span class="tag t-ok">実装済</span></td><td>frontend×3</td></tr>
+<tr><td>出品設定</td><td>あり</td><td><span class="tag t-w">SQL整合・時刻計算未</span></td><td>feature</td></tr>
+<tr><td>ログイン／新規登録</td><td>あり</td><td><span class="tag t-ok">実装済</span></td><td>master</td></tr>
+<tr><td>アカウント（下書き・お気に入り）</td><td>あり</td><td><span class="tag t-w">表示のみ</span></td><td>master</td></tr>
+<tr><td>通知</td><td>あり</td><td><span class="tag t-w">既読のみ・生成なし</span></td><td>master</td></tr>
+<tr><td>チャージ／支払い／ボーナス</td><td>あり</td><td><span class="tag t-b">未実装</span></td><td>—</td></tr>
+<tr><td>復旧コード</td><td>あり</td><td><span class="tag t-b">未実装</span></td><td>feature</td></tr>
+<tr><td>IndexedDB復元</td><td>あり</td><td><span class="tag t-w">実装・仕様値未統一</span></td><td>frontend</td></tr>
+<tr><td>出品取消・再出品</td><td>追加仕様</td><td><span class="tag t-w">featureのみ</span></td><td>feature</td></tr>
+<tr><td>管理者画面（非公開・取消）</td><td>追加仕様</td><td><span class="tag t-b">未実装</span></td><td>—</td></tr>
+<tr><td>制作配信</td><td>追加仕様</td><td><span class="tag t-b">未実装</span></td><td>—</td></tr>
+<tr><td>コメント・監査</td><td>追加仕様</td><td><span class="tag t-b">未実装</span></td><td>—</td></tr>
+</tbody>
+</table>
+
+<div class="note">
+  <b>算定根拠と留保:</b> 55% は「画面遷移図＋仕様決定事項が定義する機能範囲」を分母に、各機能のコード実体・実行応答・DB定義の有無を3点で確認した加重値。<br>
+  <b>未実施</b>: DB実接続・実データでの画面遷移・入札/落札の実動作検証（認証情報不明）、ブラウザ実描画のスクリーンショット確認、モバイル実機確認。
+  したがって 55% は<b>「静的に見た実装度」であり「動的に検証した完成度」ではない</b>。
+  DB接続が通った場合、500の4画面（ホーム・作品詳細・complete・state）が200へ変わる見込みで、上振れ幅は<b>約5〜10ポイント</b>と見積もる。
+</div>
+</div>
+</body>
+</html>

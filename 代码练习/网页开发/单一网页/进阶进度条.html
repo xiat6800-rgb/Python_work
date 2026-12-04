@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网页加载进度条动画</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: white;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /*///// 加载动画容器 /////*/
+        #loader-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease-out;
+        }
+        .logo {
+            font-size: 3.5rem;
+            margin-bottom: 40px;
+            text-align: center;
+            background: linear-gradient(45deg, #ff8a00, #e52e71, #22c1c3);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            animation: pulse 2s infinite;
+        }
+        .logo i {
+            margin-right: 15px;
+        }
+        /* /////进度条容器////// */
+        .progress-container {
+            width: 80%;
+            max-width: 500px;
+            height: 22px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            margin-bottom: 25px;
+        }
+        /* 进度条 */
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(to right, #ff8a00, #e52e71, #22c1c3);
+            border-radius: 20px;
+            transition: width 0.4s ease;
+            position: relative;
+        }
+        /* 进度百分比 */
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            font-size: 0.9rem;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        /* 进度提示 */
+        .loading-text {
+            margin-top: 20px;
+            font-size: 1.2rem;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+        }
+		/* 该区域的span是为了让“加载中”每个字不同频率 */
+        .loading-text span {
+            display: inline-block;
+            animation: bounce 1.5s infinite;
+        }
+        .loading-text span:nth-child(2) {
+            animation-delay: 0.2s;
+		}
+        .loading-text span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        /* 主要内容 */
+        #content {
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+            display: none;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, #ff8a00, #e52e71);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .subtitle {
+            font-size: 1.4rem;
+            margin-bottom: 30px;
+            color: #ddd;
+        }
+        .features {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 50px;
+        }
+        .feature {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 15px;
+            padding: 30px;
+            width: 300px;
+            text-align: center;
+            transition: transform 0.3s ease;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+        }
+        .feature:hover {
+            transform: translateY(-10px);
+            background: rgba(0, 0, 0, 0.5);
+        }
+        .feature i {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            color: #e52e71;
+        }
+        .feature h3 {
+            font-size: 1.6rem;
+            margin-bottom: 15px;
+            color: #ff8a00;
+        }
+        .cta {
+            text-align: center;
+            padding: 40px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            margin-top: 30px;
+        }
+        .cta-button {
+            display: inline-block;
+            padding: 15px 40px;
+            background: linear-gradient(45deg, #ff8a00, #e52e71);
+            color: white;
+            text-decoration: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        .cta-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        /* 动画 */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2.5rem;
+            }
+            .progress-container {
+                width: 90%;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            .features {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 加载动画 -->
+    <div id="loader-container">
+        <div class="logo">
+            <i class="fas fa-rocket"></i>网页加载动画
+		</div>
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-text">0%</div>
+			</div>
+        </div>
+        <div class="loading-text">
+            <span>加</span><span>载</span><span>中</span><span>.</span><span>.</span><span>.</span>
+        </div>
+    </div>
+
+    <!-- 主要内容 -->
+    <div id="content">
+        <header>
+            <h1>欢迎来到现代网页体验</h1>
+            <p class="subtitle">使用进度条动画提升用户体验</p>
+        </header>
+        <div class="features">
+            <div class="feature">
+                <i class="fas fa-bolt"></i>
+                <h3>快速加载</h3>
+                <p>精心设计的加载动画让用户感知等待时间更短</p>
+            </div>
+            <div class="feature">
+                <i class="fas fa-paint-brush"></i>
+                <h3>精美设计</h3>
+                <p>现代简约的UI设计，提供愉悦的视觉体验</p>
+            </div>
+            <div class="feature">
+                <i class="fas fa-mobile-alt"></i>
+                <h3>响应式布局</h3>
+                <p>在各种设备上都能完美展示内容</p>
+            </div>
+        </div>
+        <div class="cta">
+            <h2>准备好开始了吗？</h2>
+            <p>体验现代网页设计的魅力，提升您的用户体验</p>
+            <a href="#" class="cta-button">立即探索</a>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const loaderContainer = document.getElementById('loader-container');
+            const progressBar = document.querySelector('.progress-bar');
+            const progressText = document.querySelector('.progress-text');
+            const content = document.getElementById('content');
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 5) + 1;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    // 加载完成后显示内容
+                    setTimeout(() => {
+                        loaderContainer.style.opacity = '0';
+                        // 完全隐藏后显示内容
+                        setTimeout(() => {
+                            loaderContainer.style.display = 'none';
+                            content.style.display = 'block';
+                            // 添加内容动画
+                            content.animate([
+                                { opacity: 0, transform: 'translateY(20px)' },
+                                { opacity: 1, transform: 'translateY(0)' }
+                            ], {
+                                duration: 800,
+                                easing: 'ease-out'
+                            });
+                        }, 800);
+                    }, 500);
+                }
+                progressBar.style.width = progress + '%';
+                progressText.textContent = progress + '%';
+            }, 80);
+        });
+    </script>
+
+</body>
+</html>

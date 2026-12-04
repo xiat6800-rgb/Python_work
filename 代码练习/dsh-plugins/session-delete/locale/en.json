@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Delete Session",
+    "description": "Adds a Delete action to the session row menu that permanently removes a session's stored log."
+  }
+}

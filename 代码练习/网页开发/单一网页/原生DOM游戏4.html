@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>提瓦特·史莱姆讨伐战</title>
+<style>
+  :root{ --grass:#3d6b3a; --grass2:#2c4d2a; --slime:#67d96b; --bomb:#e2553d; }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; padding:24px; font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+    color:#f5f0e6; text-align:center; user-select:none;
+    background:linear-gradient(160deg,#1b2a1a,#12200f); min-height:100vh;
+  }
+  h1{ font-size:22px; letter-spacing:2px; margin:0 0 16px; text-shadow:0 0 12px #67d96b55; }
+  /* HUD：分数 / 时间 / 最高分 */
+  .hud{ display:flex; justify-content:center; gap:20px; margin-bottom:14px; flex-wrap:wrap; }
+  .hud div{ background:#ffffff14; padding:8px 16px; border-radius:10px; font-size:14px; }
+  .hud span{ font-size:20px; font-weight:bold; color:#ffe08a; }
+  /* 开始按钮 */
+  button{
+    padding:10px 28px; font-size:16px; border:none; border-radius:24px; cursor:pointer;
+    background:linear-gradient(135deg,#67d96b,#3aa06a); color:#123; font-weight:bold;
+  }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  /* 4x4 棋盘：用 CSS Grid 排布，浏览器负责布局 */
+  .board{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px;
+    width:min(92vw,420px); margin:18px auto;
+    background:#00000033; padding:12px; border-radius:16px;
+  }
+  .cell{
+    position:relative; aspect-ratio:1/1; overflow:hidden; border-radius:12px;
+    background:radial-gradient(circle at 50% 70%, var(--grass), var(--grass2));
+    box-shadow:inset 0 -6px 10px #0006; touch-action:manipulation;
+  }
+  /* 怪物本体：默认藏在格子下方 translateY(110%) */
+  .target{
+    position:absolute; left:10%; width:80%; height:80%; border-radius:50% 50% 45% 45%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; color:#123; font-weight:bold; cursor:pointer;
+    animation:rise .18s ease-out forwards;
+  }
+  .slime{ background:radial-gradient(circle at 35% 30%,#b6ffb8,var(--slime)); box-shadow:0 0 14px #67d96b88; }
+  .bomb { background:radial-gradient(circle at 35% 30%,#ffb9a8,var(--bomb)); box-shadow:0 0 14px #e2553d88; }
+  @keyframes rise{ from{ transform:translateY(110%);} to{ transform:translateY(10%);} }
+  .target.hit{ animation:pop .3s ease-out forwards; }
+  @keyframes pop{ to{ transform:translateY(10%) scale(1.4); opacity:0; } }
+  /* 命中飘字 */
+  .float{ position:absolute; font-size:18px; font-weight:bold; color:#fff; animation:up .3s ease-out forwards; }
+  @keyframes up{ to{ transform:translateY(-40px); opacity:0; } }
+  #msg{ font-size:14px; opacity:.85; min-height:22px; }
+</style>
+</head>
+<body>
+
+<h1>⚔️ 提瓦特·史莱姆讨伐战</h1>
+
+<div class="hud">
+  <div>得分 <span id="score">0</span></div>
+  <div>剩余时间 <span id="time">60</span></div>
+  <div>最高纪录 <span id="best">0</span></div>
+</div>
+
+<button id="startBtn">开始讨伐</button>
+
+<main id="board" class="board"></main>
+
+<p id="msg">点击「开始讨伐」，60 秒内打最多的史莱姆；碰到红色的爆弹花会扣 2 分！</p>
+
+<script>
+// ===== 1. 取到页面上的节点（DOM 树的入口） =====
+const board    = document.getElementById('board');
+const scoreEl  = document.getElementById('score');
+const timeEl   = document.getElementById('time');
+const bestEl   = document.getElementById('best');
+const startBtn = document.getElementById('startBtn');
+const msgEl    = document.getElementById('msg');
+
+const TOTAL_TIME = 60, ROWS = 4, COLS = 4;
+let score = 0, timeLeft = TOTAL_TIME, playing = false;
+let spawnTimer = null, countTimer = null;
+
+// localStorage：浏览器本地的小仓库，关掉网页也不会丢
+let best = Number(localStorage.getItem('slimeBest') || 0);
+bestEl.textContent = best;
+
+// ===== 2. 建立 16 个格子 =====
+function buildBoard(){
+  const frag = document.createDocumentFragment(); // 先在「背包」里组装，最后一次性放进页面
+  for(let i = 0; i < ROWS * COLS; i++){
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    frag.appendChild(cell);
+  }
+  board.replaceChildren(frag); // 清空旧内容 + 放入新内容
+}
+
+// ===== 3. 随机生成一只怪物 =====
+function spawn(){
+  const free = [...board.children].filter(c => c.children.length === 0); // 只挑空格子
+  if(free.length === 0) return scheduleSpawn();
+
+  const cell   = free[Math.floor(Math.random() * free.length)];
+  const isBomb = Math.random() < 0.2;                    // 20% 概率是爆弹花
+  const target = document.createElement('div');
+  target.className = 'target ' + (isBomb ? 'bomb' : 'slime');
+  target.textContent = isBomb ? '爆弹花' : '史莱姆';     // 用 textContent 而不是 innerHTML（安全习惯）
+  target.dataset.points = isBomb ? -2 : 1;               // 自定义数据 → HTML 里写作 data-points
+
+  // 随着时间推移，怪物出现更快、停留更短（难度递增）
+  const life = Math.max(550, 1200 - (TOTAL_TIME - timeLeft) * 12);
+  target.dataset.timerId = setTimeout(() => target.remove(), life); // 到点自动缩回地里
+
+  cell.appendChild(target);
+  scheduleSpawn();
+}
+function scheduleSpawn(){
+  const gap = Math.max(320, 800 - (TOTAL_TIME - timeLeft) * 8);
+  spawnTimer = setTimeout(spawn, gap);
+}
+
+// ===== 4. 点击判定：事件委托（只在父容器上挂一个监听器） =====
+board.addEventListener('click', (event) => {
+  if(!playing) return;
+  const target = event.target.closest('.target'); // 找到被点的那一只
+  if(!target) return;                             // 点到空草地：什么都不做
+
+  clearTimeout(Number(target.dataset.timerId));   // 取消它原本的自动消失
+  const points = Number(target.dataset.points);
+  score = Math.max(0, score + points);            // 分数不会变成负数
+  scoreEl.textContent = score;
+
+  target.classList.add('hit');                    // 加一个 class 触发 CSS 动画
+  const float = document.createElement('span');
+  float.className = 'float';
+  float.textContent = (points > 0 ? '+' : '') + points;
+  target.appendChild(float);
+  setTimeout(() => target.remove(), 320);
+});
+
+// ===== 5. 开始 / 结束 =====
+startBtn.addEventListener('click', startGame);
+
+function startGame(){
+  buildBoard();
+  score = 0; timeLeft = TOTAL_TIME; playing = true;
+  scoreEl.textContent = 0; timeEl.textContent = TOTAL_TIME;
+  startBtn.disabled = true;
+  msgEl.textContent = '讨伐中！绿色史莱姆加分，红色爆弹花减分。';
+  scheduleSpawn();
+  countTimer = setInterval(() => {
+    timeLeft--;
+    timeEl.textContent = timeLeft;
+    if(timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function endGame(){
+  playing = false;
+  clearTimeout(spawnTimer);
+  clearInterval(countTimer);
+  board.replaceChildren();
+  startBtn.disabled = false;
+  if(score > best){
+    best = score;
+    localStorage.setItem('slimeBest', String(best));
+    bestEl.textContent = best;
+  }
+  msgEl.textContent = `讨伐结束！本次得分 ${score} 分，最高纪录 ${best} 分。`;
+}
+
+buildBoard(); // 页面打开先摆好空棋盘
+</script>
+</body>
+</html>

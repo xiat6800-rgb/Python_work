@@ -1,0 +1,17 @@
+{
+  "guide": { "page": 3, "title": "导读：怎样用这本手册" },
+  "ch1": { "page": 3, "title": "第 01 章 学习路线图与书目导航" },
+  "ch2": { "page": 5, "title": "第 02 章 环境准备：虚拟机 / WSL / 树莓派三选一" },
+  "ch3": { "page": 6, "title": "第 03 章 终端与 Shell 基础" },
+  "ch4": { "page": 8, "title": "第 04 章 文件系统与目录操作" },
+  "ch5": { "page": 9, "title": "第 05 章 文本三剑客：grep / sed / awk" },
+  "ch6": { "page": 10, "title": "第 06 章 用户身份与文件权限" },
+  "ch7": { "page": 11, "title": "第 07 章 进程管理与系统状态排查" },
+  "ch8": { "page": 12, "title": "第 08 章 软件包管理" },
+  "ch9": { "page": 13, "title": "第 09 章 Shell 脚本入门" },
+  "ch10": { "page": 15, "title": "第 10 章 网络配置与 SSH 远程管理" },
+  "appa": { "page": 17, "title": "附录 A：命令速查表" },
+  "appb": { "page": 19, "title": "附录 B：常见报错与排查手册" },
+  "appc": { "page": 20, "title": "附录 C：自检清单与练习" },
+  "appd": { "page": 21, "title": "附录 D：书目来源与说明" }
+}

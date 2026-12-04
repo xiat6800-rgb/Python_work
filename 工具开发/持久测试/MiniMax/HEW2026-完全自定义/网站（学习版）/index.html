@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW 网页学习版 — 学习导览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/study.css">
+</head>
+<body>
+
+<section class="guide-hero">
+  <div class="wrap">
+    <span class="study-head__mark">HEW 学习版</span>
+    <h1>把「画下来 → 卖出去」这站点<br>拆开来，一章一章看懂</h1>
+    <p>
+      这是 HEW（描いて・出して・競る）静态网站原型的<b>教学副本</b>：
+      12 个页面全部保留、全部可跑，源码里加满了中文注释，另配 6 章教程与一套自测题。
+      面向想读懂「一个纯前端静态站是怎么做出来的」的人。
+    </p>
+    <div class="row mt-2">
+      <a class="btn btn--vermilion btn--lg" href="learn/index.html">从第 1 章开始</a>
+      <a class="btn btn--ghost btn--lg" href="app/home.html">直接运行应用</a>
+      <a class="btn btn--ghost btn--lg" href="learn/quiz.html">先做自测题</a>
+    </div>
+    <div class="guide-meta">
+      <div><b>12</b>可运行页面</div>
+      <div><b>6</b>教程章节</div>
+      <div><b>3</b>源文件（HTML/CSS/JS）</div>
+      <div><b>0</b>外部依赖</div>
+      <div><b>0</b>构建步骤</div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <section class="section">
+    <h2 class="section-title">这个原型在做什么 <span>WHAT IT IS</span></h2>
+    <div class="grid-2">
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">一句话</h3>
+        <p class="fs-13 text-muted" style="margin:0">
+          用户在限定时间内（10 秒～5 分钟）用 Canvas 画一张画，保存成 PNG 与图层 ZIP，
+          作为作品挂到竞拍上；其他用户用积分出价，结束时间一到最高价者中标。
+        </p>
+      </div>
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">为什么它值得拆开看</h3>
+        <p class="fs-13 text-muted" style="margin:0">
+          它没有后端、没有框架、没有构建步骤，却在浏览器里跑通了
+          「画 → 存 → 挂拍 → 出价 → 结算 → 下载」的完整链路。
+          复杂度全压在 Canvas、IndexedDB、状态机与文件格式这四件事上——正好是能学到东西的地方。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">目录结构 <span>STRUCTURE</span></h2>
+    <pre class="tree"><span class="d">网站学习版/</span>
+├── <span class="f">index.html</span>          <span class="c">← 你在这里：学习导览</span>
+├── <span class="f">learn/</span>                 <span class="c">教程章节</span>
+│   ├── index.html         <span class="c">章节目录</span>
+│   ├── ch1-architecture.html   <span class="c">整体架构</span>
+│   ├── ch2-canvas.html         <span class="c">画布与图层</span>
+│   ├── ch3-timer-storage.html   <span class="c">计时、撤销与暂存</span>
+│   ├── ch4-auction.html         <span class="c">竞拍与积分</span>
+│   ├── ch5-auth.html            <span class="c">认证与账户</span>
+│   ├── ch6-styles.html          <span class="c">样式系统</span>
+│   └── quiz.html               <span class="c">自测题（10 题，即时判分）</span>
+├── <span class="f">app/</span>                  <span class="c">12 个可运行页面（与原型一一对应）</span>
+│   ├── home.html  auction.html  draw.html  listing.html
+│   ├── login.html  account.html  notifications.html
+│   ├── bonus.html  charge.html  payment.html
+│   └── stream.html  admin.html
+├── <span class="f">css/</span>
+│   ├── style.css        <span class="c">应用样式（加了中文教学注释）</span>
+│   └── study.css        <span class="c">学习页专用样式（代码块、侧栏、题目）</span>
+├── <span class="f">js/</span>
+│   ├── common.js        <span class="c">横向公共能力：存储/数据/倒计时/入札/通知/ZIP</span>
+│   └── canvas.js        <span class="c">纵向绘图引擎：图层/笔画/撤销/暂存/导出</span>
+└── <span class="f">README.md</span></pre>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">六章路线 <span>CHAPTERS</span></h2>
+    <div class="chapter-grid">
+      <a class="chapter-card" href="learn/ch1-architecture.html">
+        <span class="chapter-card__num">CHAPTER 01</span>
+        <h3>整体架构</h3>
+        <p>12 个页面怎么串起来、数据存在哪、为什么没有后端也能跑通全流程。</p>
+        <div class="chapter-card__tags"><span class="tag tag--navy">结构</span><span class="tag tag--navy">状态管理</span></div>
+      </a>
+      <a class="chapter-card" href="learn/ch2-canvas.html">
+        <span class="chapter-card__num">CHAPTER 02</span>
+        <h3>画布与图层</h3>
+        <p>把「画画」变成数据：图层模型、笔画模型、坐标换算，以及为什么不用保存 ImageData。</p>
+        <div class="chapter-card__tags"><span class="tag tag--navy">Canvas</span><span class="tag tag--navy">数据结构</span></div>
+      </a>
+      <a class="chapter-card" href="learn/ch3-timer-storage.html">
+        <span class="chapter-card__num">CHAPTER 03</span>
+        <h3>计时、撤销与暂存</h3>
+        <p>deadline 作为唯一时间真相、50 步撤销栈、IndexedDB 断点续画、ZIP 格式原理。</p>
+        <div class="chapter-card__tags"><span class="tag tag--navy">IndexedDB</span><span class="tag tag--navy">文件格式</span></div>
+      </a>
+      <a class="chapter-card" href="learn/ch4-auction.html">
+        <span class="chapter-card__num">CHAPTER 04</span>
+        <h3>竞拍与积分</h3>
+        <p>一次入札背后的 6 道校验、差额消费与返还、自动入札、取消与再出品的状态机。</p>
+        <div class="chapter-card__tags"><span class="tag tag--navy">业务规则</span><span class="tag tag--navy">状态机</span></div>
+      </a>
+      <a class="chapter-card" href="learn/ch5-auth.html">
+        <span class="chapter-card__num">CHAPTER 05</span>
+        <h3>认证与账户</h3>
+        <p>用户名密码、一次性恢复码、权限矩阵，以及「教学原型」与真实安全实现的差距。</p>
+        <div class="chapter-card__tags"><span class="tag tag--navy">认证</span><span class="tag tag--navy">安全</span></div>
+      </a>
+      <a class="chapter-card" href="learn/ch6-styles.html">
+        <span class="chapter-card__num">CHAPTER 06</span>
+        <h3>样式系统</h3>
+        <p>设计令牌、字体三件套、方眼纸背景，以及值札撕口的 mask 画法与响应式塌陷。</p>
+        <div class="chapter-card__tags"><span class="tag tag--navy">CSS</span><span class="tag tag--navy">视觉设计</span></div>
+      </a>
+      <a class="chapter-card" href="learn/quiz.html">
+        <span class="chapter-card__num">QUIZ</span>
+        <h3>自测题</h3>
+        <p>10 道题覆盖六章要点，即时判分并附解析，用来确认自己真的读懂了。</p>
+        <div class="chapter-card__tags"><span class="tag tag--gold">检验</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">怎么用 <span>HOW TO STUDY</span></h2>
+    <div class="grid-3">
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">路线 A · 先看效果</h3>
+        <p class="fs-13 text-muted">从 <a href="app/home.html">首页</a> 出发，依次点开
+          <a href="app/draw.html">画布</a> → <a href="app/listing.html">出品设置</a> → <a href="app/auction.html?id=102">商品详情</a> →
+          <a href="app/stream.html">配信</a> → <a href="app/admin.html">管理画面</a>，
+          把整条链路先跑一遍，再回头看章节会快很多。</p>
+      </div>
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">路线 B · 跟着读</h3>
+        <p class="fs-13 text-muted">每章先看「学习目标」，读完立刻打开对应的
+          <code class="code-inline">app/</code> 页面做一次「动手实验」，
+          再去源码里搜章节里提到的函数名对照着看。</p>
+      </div>
+      <div class="card card--pad">
+        <h3 class="fs-14" style="margin-bottom:8px">路线 C · 改着玩</h3>
+        <p class="fs-13 text-muted">改 <code class="code-inline">js/canvas.js</code> 里的笔刷形状、
+          改 <code class="code-inline">css/style.css</code> 的值札撕口、
+          给 <code class="code-inline">placeBid()</code> 加一条新规则——每章结尾都留了改法建议。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">应用页面索引 <span>APP PAGES</span></h2>
+    <div class="ledger" style="grid-template-columns:repeat(auto-fill,minmax(250px,1fr))">
+      <a class="art-card" href="app/home.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">ホーム画面</h3>
+        <div class="art-card__meta">作品台账 · 标签 AND 搜索</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第1章</span></div></div>
+      </a>
+      <a class="art-card" href="app/auction.html?id=102" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">商品詳細画面</h3>
+        <div class="art-card__meta">画面内入札 · 自动入札 · 收藏</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第4章</span></div></div>
+      </a>
+      <a class="art-card" href="app/draw.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">絵を描く画面</h3>
+        <div class="art-card__meta">图层 · 撤销 · 暂存 · 导出</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第2章</span><span class="tag tag--navy">第3章</span></div></div>
+      </a>
+      <a class="art-card" href="app/listing.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">出品設定画面</h3>
+        <div class="art-card__meta">标题 · 标签 · 开始价 · 举办时间</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第1章</span></div></div>
+      </a>
+      <a class="art-card" href="app/login.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">ログイン／新規登録</h3>
+        <div class="art-card__meta">恢复码 · 密码重置</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第5章</span></div></div>
+      </a>
+      <a class="art-card" href="app/account.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">アカウント画面</h3>
+        <div class="art-card__meta">下書き · 收藏 · 余额 · 履历</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第5章</span></div></div>
+      </a>
+      <a class="art-card" href="app/notifications.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">通知画面</h3>
+        <div class="art-card__meta">应用内通知 · 已读状态</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第1章</span></div></div>
+      </a>
+      <a class="art-card" href="app/bonus.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">ボーナスポイント</h3>
+        <div class="art-card__meta">条件与获得履历</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第1章</span></div></div>
+      </a>
+      <a class="art-card" href="app/charge.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">アプリ内チャージ</h3>
+        <div class="art-card__meta">Ver0.5 未提供</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第1章</span></div></div>
+      </a>
+      <a class="art-card" href="app/payment.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">支払い画面</h3>
+        <div class="art-card__meta">迁移目标，非真实结算</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第1章</span></div></div>
+      </a>
+      <a class="art-card" href="app/stream.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">制作ライブ配信</h3>
+        <div class="art-card__meta">状态机 · 评论权限</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第4章</span></div></div>
+      </a>
+      <a class="art-card" href="app/admin.html" style="text-decoration:none">
+        <div class="art-card__body"><h3 class="art-card__title">管理画面</h3>
+        <div class="art-card__meta">取消 · 非公开 · 审计</div>
+        <div class="art-card__tags"><span class="tag tag--navy">第4章</span></div></div>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">与原版「网页」的关系 <span>VS. ORIGINAL</span></h2>
+    <table class="cmp">
+      <thead><tr><th>对比项</th><th>网页/（原版）</th><th>网站学习版/（本目录）</th></tr></thead>
+      <tbody>
+        <tr><td>定位</td><td>可直接使用的原型</td><td>教学副本：同样能跑，但处处有讲解</td></tr>
+        <tr><td>界面文案</td><td>日文</td><td>日文（保持一致，方便对照）</td></tr>
+        <tr><td>源码注释</td><td>日文、只标关键处</td><td>中文、按模块逐段讲解</td></tr>
+        <tr><td>额外内容</td><td>无</td><td>学习导览首页、6 章教程、自测题、每页「本页学习要点」条</td></tr>
+        <tr><td>代码是否相同</td><td>—</td><td>逻辑完全一致，只多了注释与导引条</td></tr>
+      </tbody>
+    </table>
+    <p class="fs-13 text-muted mt-2">
+      两套完全独立，可以同时打开对照。
+      原版在 <a href="../网页/index.html">../网页/index.html</a>，
+      本版的运行入口在 <a href="app/home.html">app/home.html</a>。
+    </p>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">看代码前的一句提醒 <span>BEFORE YOU READ</span></h2>
+    <div class="box box--pitfall">
+      <h4>三个最容易踩的坑（都真实发生过）</h4>
+      <ul>
+        <li>把 2D 上下文当成 canvas 元素存起来 → 导出 PNG/ZIP 时报 <code class="code-inline">toBlob is not a function</code>。</li>
+        <li>初始化时漏取一个 DOM 引用 → 后面整段代码不执行，画布看着正常却画不了。</li>
+        <li>改完 CSS/JS 但页面没变 → 浏览器缓存。资源引用上的 <code class="code-inline">?v=N</code> 就是为这个准备的。</li>
+      </ul>
+    </div>
+    <p class="fs-13 text-muted mt-2">
+      这三条分别在第 2、3、6 章展开讲。带着坑读代码，比顺读收获大得多。
+    </p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__note">
+      HEW 网页学习版 — 依据 <code class="code-inline">設計・要件/</code>（要件定義書 Ver0.5 / 画面遷移図 / 仕様決定事項 2026-10-26）生成的静态原型及其教学副本。<br>
+      界面文案依设计文档使用日文；教学讲解使用中文。
+    </div>
+    <nav>
+      <a href="learn/index.html">章节目录</a>
+      <a href="learn/quiz.html">自测题</a>
+      <a href="app/home.html">运行应用</a>
+      <a href="../网页/index.html">原版原型</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

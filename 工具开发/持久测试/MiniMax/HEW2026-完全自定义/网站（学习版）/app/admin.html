@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 管理画面</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="admin">
+<!-- ==================== 本页学习要点 ====================
+     理由必填的取消、未返还额返还与审计
+     观察点：不填理由就点「実行する」会被挡下——设计文档要求管理者的理由是必填的。
+     对应教程：第4章 竞拍与积分
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>理由必填的取消、未返还额返还与审计</b> —— 见 <a href="../learn/ch4-auction.html">第4章 竞拍与积分</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ 管理画面</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">ADMIN MODE</p>
+    <h1>管理画面</h1>
+    <p>Ver0.5 の公開機能として提供する管理画面ではなく、追加仕様（取消・非公開化・コメント監査）用の操作画面です。</p>
+  </div>
+
+  <div class="note note--warn mb-2">
+    管理者の取り消しには理由の入力が必須です。取り消し・返還・自動入札の停止は同一トランザクションで処理され、再送しても二重返還は起こりません。
+  </div>
+
+  <div class="tabs" id="adminTabs">
+    <button class="is-on" data-tab="auctions">出品の管理</button>
+    <button data-tab="artworks">作品の管理</button>
+    <button data-tab="audit">コメント監査</button>
+  </div>
+
+  <!-- 出品の管理 -->
+  <section class="tab-panel" id="tab-auctions">
+    <div class="panel">
+      <div class="panel__head">開催中の出品 <small>ACTIVE AUCTIONS</small></div>
+      <div class="panel__body" style="padding:0">
+        <table class="table admin-table">
+          <thead>
+            <tr><th>作品</th><th>作者</th><th class="num">現在価格</th><th class="num">入札</th><th>終了</th><th>操作</th></tr>
+          </thead>
+          <tbody id="adminAuctions"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 作品の管理 -->
+  <section class="tab-panel" id="tab-artworks" hidden>
+    <div class="panel">
+      <div class="panel__head">公開状態の管理 <small>VISIBILITY</small></div>
+      <div class="panel__body" style="padding:0">
+        <table class="table admin-table">
+          <thead>
+            <tr><th>作品</th><th>作者</th><th>状態</th><th>操作</th></tr>
+          </thead>
+          <tbody id="adminArtworks"></tbody>
+        </table>
+      </div>
+      <div class="panel__body">
+        <div class="note">
+          非公開化しても落札済みの取引結果は変えません。落札後は作者・落札者・管理者だけが閲覧できます。
+          公開へ戻しても取り消済みの競売は再開しません。再出品は通常の条件で判定します。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- コメント監査 -->
+  <section class="tab-panel" id="tab-audit" hidden>
+    <div class="panel">
+      <div class="panel__head">削除・非表示されたコメント <small>AUDIT</small></div>
+      <div class="panel__body" style="padding:0">
+        <table class="table admin-table">
+          <thead>
+            <tr><th>本文（管理者のみ閲覧可）</th><th>操作</th><th>操作日時</th><th>消去期限</th></tr>
+          </thead>
+          <tbody id="adminAudit"></tbody>
+        </table>
+      </div>
+      <div class="panel__body">
+        <div class="note note--warn">
+          非公開の本文は最初の操作日から暦月1か月で消去されます（翌月に同日がない場合は月末同時刻）。再操作で期限は延長されません。
+          期限到達後は消去処理待ちでも管理者に本文を返しません。通常コメントと監査記録は保持されます。
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+
+  /* タブ */
+  H.qs('#adminTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    H.qsa('#adminTabs button').forEach((b) => b.classList.toggle('is-on', b === btn));
+    ['auctions', 'artworks', 'audit'].forEach((t) => {
+      document.getElementById('tab-' + t).hidden = t !== btn.dataset.tab;
+    });
+  });
+
+  /* 理由入力モーダル */
+  function askReason(title, onOk) {
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop';
+    back.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true">' +
+      '<div class="modal__head"><span>' + title + '</span><button class="icon-btn" data-close>×</button></div>' +
+      '<div class="modal__body">' +
+      '<div class="field"><label class="field__label" for="reasonInput">理由 <span class="field__req">必須</span></label>' +
+      '<textarea class="textarea" id="reasonInput" placeholder="操作理由を入力してください"></textarea></div>' +
+      '<div id="reasonMsg"></div>' +
+      '</div>' +
+      '<div class="modal__foot"><button class="btn btn--ghost" data-close>やめる</button>' +
+      '<button class="btn btn--vermilion" id="reasonOk">実行する</button></div>' +
+      '</div>';
+    document.body.appendChild(back);
+    const close = () => back.remove();
+    H.qsa('[data-close]', back).forEach((b) => b.addEventListener('click', close));
+    H.qs('#reasonOk', back).addEventListener('click', () => {
+      const reason = H.qs('#reasonInput', back).value.trim();
+      if (!reason) {
+        H.qs('#reasonMsg', back).innerHTML = '<div class="msg msg--err">理由を入力してください。</div>';
+        return;
+      }
+      close();
+      onOk(reason);
+    });
+    H.qs('#reasonInput', back).focus();
+  }
+
+  /* ---------- 出品の管理 ---------- */
+  function renderAuctions() {
+    const body = H.qs('#adminAuctions');
+    const rows = H.ARTWORKS.map((a) => {
+      const st = H.auctionState(a.id);
+      const ended = a.endAt <= Date.now();
+      const canCancel = !ended && !st.cancelled;
+      return `
+        <tr>
+          <td><a href="auction.html?id=${a.id}">${a.title}</a></td>
+          <td>${a.disp}</td>
+          <td class="num">${H.yen(st.currentPrice)}</td>
+          <td class="num">${st.bids.length}</td>
+          <td class="num">${H.fmtDateTime(a.endAt).slice(5)}</td>
+          <td>
+            ${st.cancelled
+              ? '<span class="badge badge--muted">取消済み</span>'
+              : canCancel
+                ? '<button class="btn btn--sm danger" data-cancel="' + a.id + '">理由付きで取り消す</button>'
+                : '<span class="badge badge--muted">終了済</span>'}
+          </td>
+        </tr>`;
+    }).join('');
+    body.innerHTML = rows;
+  }
+
+  H.qs('#adminAuctions').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-cancel]');
+    if (!btn) return;
+    const art = H.ARTWORKS.find((a) => String(a.id) === btn.dataset.cancel);
+    const st = H.auctionState(art.id);
+    if (art.endAt <= Date.now()) { H.toast('終了日時を過ぎた出品は取り消せません', 'err'); return; }
+    askReason('「' + art.title + '」の取り消し理由', (reason) => {
+      // 未返還分の全額返還（返還済みの入札は二重返還しない）
+      const top = st.bids[0];
+      let refunded = 0;
+      if (top && !top.refunded) {
+        if (top.bidder === H.session().username) {
+          H.wallet.add(top.amount, '返還（管理者取消：' + art.title + '）', { auctionId: art.id });
+          refunded = top.amount;
+        }
+        top.refunded = true;
+      }
+      st.cancelled = true;
+      st.cancelReason = reason;
+      st.cancelAt = Date.now();
+      // 自動入札の停止
+      Object.keys(st.autoBids).forEach((k) => delete st.autoBids[k]);
+      H.saveAuctionState(art.id, st);
+      H.pushNotification({
+        type: 'auction_ending',
+        title: '出品が取り消されました',
+        body: '「' + art.title + '」は理由「' + reason + '」で取り消されました。',
+        auctionId: art.id
+      });
+      H.toast('取り消しました' + (refunded ? '（' + H.yen(refunded) + 'pt を返還）' : ''), 'ok');
+      renderAuctions();
+      renderArtworks();
+    });
+  });
+
+  /* ---------- 作品の管理 ---------- */
+  const HIDDEN_KEY = 'hew.hiddenArtworks';
+  function hiddenList() { return H.store.get(HIDDEN_KEY, []); }
+
+  function renderArtworks() {
+    const body = H.qs('#adminArtworks');
+    const hidden = hiddenList();
+    body.innerHTML = H.ARTWORKS.map((a) => {
+      const isHidden = hidden.indexOf(String(a.id)) > -1;
+      const st = H.auctionState(a.id);
+      const ended = a.endAt <= Date.now();
+      return `
+        <tr>
+          <td><a href="auction.html?id=${a.id}">${a.title}</a></td>
+          <td>${a.disp}</td>
+          <td>${isHidden ? '<span class="badge badge--muted">非公開</span>' : '<span class="badge badge--jade">公開</span>'}</td>
+          <td>
+            ${isHidden
+              ? '<button class="btn btn--sm" data-restore="' + a.id + '">理由付きで公開へ戻す</button>'
+              : '<button class="btn btn--sm danger" data-hide="' + a.id + '"' + (st.winnerId ? ' title="落札済みは取引結果を変えません"' : '') + '>理由付きで非公開化</button>'}
+          </td>
+        </tr>`;
+    }).join('');
+  }
+
+  H.qs('#adminArtworks').addEventListener('click', (e) => {
+    const hideBtn = e.target.closest('[data-hide]');
+    const restoreBtn = e.target.closest('[data-restore]');
+    if (hideBtn) {
+      const art = H.ARTWORKS.find((a) => String(a.id) === hideBtn.dataset.hide);
+      const st = H.auctionState(art.id);
+      askReason('「' + art.title + '」を非公開にする理由', (reason) => {
+        const list = hiddenList();
+        if (list.indexOf(String(art.id)) === -1) list.push(String(art.id));
+        H.store.set(HIDDEN_KEY, list);
+        // 開催中なら競売を取り消し、未返還分を返還
+        if (!st.cancelled && art.endAt > Date.now()) {
+          const top = st.bids[0];
+          if (top && !top.refunded) {
+            if (top.bidder === H.session().username) {
+              H.wallet.add(top.amount, '返還（非公開化：' + art.title + '）', { auctionId: art.id });
+            }
+            top.refunded = true;
+          }
+          st.cancelled = true;
+          st.cancelReason = reason;
+          H.saveAuctionState(art.id, st);
+        }
+        H.toast('非公開化しました。開催中の場合は競売を取り消して返還しました。', 'ok');
+        renderArtworks();
+        renderAuctions();
+      });
+    } else if (restoreBtn) {
+      const art = H.ARTWORKS.find((a) => String(a.id) === restoreBtn.dataset.restore);
+      askReason('「' + art.title + '」を公開へ戻す理由', (reason) => {
+        const list = hiddenList().filter((x) => x !== String(art.id));
+        H.store.set(HIDDEN_KEY, list);
+        H.toast('公開へ戻しました。取り消済みの競売は再開しません。', 'ok');
+        renderArtworks();
+      });
+    }
+  });
+
+  /* ---------- コメント監査 ---------- */
+  function renderAudit() {
+    const body = H.qs('#adminAudit');
+    const list = H.store.get('hew.stream.comments', []);
+    const hidden = list.filter((c) => c.hidden);
+    if (!hidden.length) {
+      body.innerHTML = '<tr><td colspan="4" class="center text-muted" style="padding:26px">削除・非表示されたコメントはありません</td></tr>';
+      return;
+    }
+    body.innerHTML = hidden.map((c) => {
+      const expired = c.purgeAt && Date.now() >= c.purgeAt;
+      return `
+        <tr>
+          <td>${expired ? '<span class="text-muted">（期限到達のため本文は返しません）</span>' : escapeHtml(c.text)}</td>
+          <td>${c.reason || '—'}<br><span class="role-pill role-pill--admin">${c.hiddenBy || '—'}</span></td>
+          <td class="num">${c.hiddenAt ? H.fmtDateTime(c.hiddenAt) : '—'}</td>
+          <td class="num">${c.purgeAt ? H.fmtDateTime(c.purgeAt) : '—'}</td>
+        </tr>`;
+    }).join('');
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  renderAuctions();
+  renderArtworks();
+  renderAudit();
+})();
+</script>
+</body>
+</html>

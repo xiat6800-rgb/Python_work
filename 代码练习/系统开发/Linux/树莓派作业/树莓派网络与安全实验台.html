@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一台 Pi，四个身份 · 树莓派网络与安全实验台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:      #0A2019;
+    --board-deep: #071711;
+    --panel:      #0F2B22;
+    --panel-2:    #123327;
+    --line:       rgba(226,237,225,.13);
+    --line-soft:  rgba(226,237,225,.07);
+    --silk:       #DFE8DE;
+    --silk-dim:   #92A89A;
+    --silk-faint: #6C8478;
+    --trace:      #3FC9A8;
+    --gold:       #D8A64A;
+    --red:        #E4745A;
+
+    --sans: "IBM Plex Sans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", "Noto Sans SC", ui-monospace, Consolas, monospace;
+
+    --measure: 38em;
+    --gut: clamp(20px, 5vw, 56px);
+  }
+
+  *{ box-sizing:border-box; }
+
+  html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+
+  body{
+    margin:0;
+    background-color:var(--board);
+    background-image:
+      linear-gradient(to right, var(--line-soft) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line-soft) 1px, transparent 1px);
+    background-size:96px 96px, 96px 96px;
+    color:var(--silk);
+    font-family:var(--sans);
+    font-size:17px;
+    line-height:1.75;
+    text-rendering:optimizeLegibility;
+  }
+
+  ::selection{ background:rgba(63,201,168,.28); }
+
+  a{ color:var(--trace); text-decoration:none; border-bottom:1px solid rgba(63,201,168,.3); }
+  a:hover{ border-bottom-color:var(--trace); }
+
+  :focus-visible{
+    outline:2px solid var(--trace);
+    outline-offset:3px;
+    border-radius:2px;
+  }
+
+  /* ---------- top rail ---------- */
+  .rail{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    padding:14px var(--gut);
+    border-bottom:1px solid var(--line);
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--silk-faint);
+    letter-spacing:.02em;
+  }
+  .rail strong{ color:var(--silk-dim); font-weight:500; }
+  .rail .rail-right{ text-align:right; }
+
+  /* ---------- hero ---------- */
+  .hero{
+    padding: clamp(40px, 7vw, 88px) var(--gut) clamp(28px, 4vw, 44px);
+    display:grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+    gap: clamp(28px, 5vw, 64px);
+    align-items:center;
+    border-bottom:1px solid var(--line);
+    background:
+      radial-gradient(900px 380px at 88% -8%, rgba(63,201,168,.10), transparent 62%),
+      radial-gradient(700px 320px at 0% 110%, rgba(216,166,74,.07), transparent 60%);
+  }
+
+  .hero h1{
+    margin:0 0 20px;
+    font-size: clamp(2.15rem, 5vw, 3.5rem);
+    line-height:1.12;
+    letter-spacing:-.022em;
+    font-weight:700;
+    max-width:11em;
+  }
+
+  .lede{
+    margin:0;
+    max-width:26em;
+    color:var(--silk-dim);
+    font-size:1.03rem;
+  }
+  .lede b{ color:var(--silk); font-weight:600; }
+
+  .specs{
+    margin:26px 0 0;
+    padding:0;
+    list-style:none;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 10px;
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--silk-dim);
+  }
+  .specs li{
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:4px 9px;
+    background:rgba(255,255,255,.018);
+  }
+  .specs li::before{
+    content:"";
+    display:inline-block;
+    width:5px; height:5px;
+    margin-right:7px;
+    vertical-align:1px;
+    border-radius:50%;
+    background:var(--trace);
+  }
+  .specs li.no::before{ background:var(--red); }
+
+  /* ---------- topology ---------- */
+  .topo{
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:
+      linear-gradient(180deg, rgba(18,51,39,.92), rgba(10,32,25,.92));
+    overflow:hidden;
+    box-shadow: 0 22px 50px -30px #000;
+  }
+  .topo svg{ display:block; width:100%; height:auto; }
+
+  .topo-readout{
+    border-top:1px solid var(--line);
+    padding:13px 16px 15px;
+    min-height:74px;
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    gap:2px 14px;
+    align-items:baseline;
+  }
+  .readout-name{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--gold);
+    white-space:nowrap;
+  }
+  .readout-text{
+    margin:0;
+    font-size:14px;
+    line-height:1.6;
+    color:var(--silk-dim);
+  }
+  .topo-readout.swap .readout-name,
+  .topo-readout.swap .readout-text{ animation: swap .22s ease-out; }
+  @keyframes swap{ from{ opacity:0; transform:translateY(3px);} to{ opacity:1; transform:none;} }
+
+  /* svg node behaviour */
+  .node{ cursor:pointer; }
+  .node .body{
+    fill:#0D2620;
+    stroke:rgba(226,237,225,.22);
+    stroke-width:1;
+    transition: stroke .18s, fill .18s;
+  }
+  .node:hover .body,
+  .node:focus-visible .body{
+    fill:#154134;
+    stroke:var(--trace);
+  }
+  .node .tag{ fill:var(--silk); font-family:var(--mono); font-size:12px; }
+  .node .sub{ fill:var(--silk-faint); font-family:var(--mono); font-size:10.5px; }
+  .wire{ stroke:rgba(226,237,225,.26); stroke-width:1.25; fill:none; }
+  .wire.dash{ stroke-dasharray:5 4; }
+  .wire.live{ stroke:var(--trace); stroke-width:1.75; }
+  .wire-label{ fill:var(--silk-faint); font-family:var(--mono); font-size:10.5px; }
+  .wire-label.live{ fill:var(--trace); }
+  .zone{ fill:none; stroke:rgba(216,166,74,.35); stroke-dasharray:6 5; }
+  .zone-label{ fill:var(--gold); font-family:var(--mono); font-size:10.5px; }
+
+  /* ---------- document shell ---------- */
+  .shell{
+    display:grid;
+    grid-template-columns: 250px minmax(0,1fr);
+    gap: clamp(28px, 5vw, 72px);
+    padding: 0 var(--gut) 96px;
+    max-width:1360px;
+    margin:0 auto;
+  }
+
+  /* ---------- toc ---------- */
+  .toc{
+    position:sticky;
+    top:0;
+    align-self:start;
+    padding:44px 0 40px;
+    font-size:13.5px;
+    max-height:100vh;
+    overflow-y:auto;
+  }
+  .toc p{
+    margin:0 0 12px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--silk-faint);
+  }
+  .toc ol{ list-style:none; margin:0; padding:0; }
+  .toc a{
+    display:flex;
+    gap:10px;
+    padding:6px 0;
+    color:var(--silk-dim);
+    border-bottom:0;
+    line-height:1.45;
+    border-left:2px solid transparent;
+    padding-left:12px;
+    margin-left:-14px;
+  }
+  .toc a:hover{ color:var(--silk); }
+  .toc a .n{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--silk-faint);
+    padding-top:2px;
+    min-width:1.1em;
+  }
+  .toc a.on{ color:var(--silk); border-left-color:var(--gold); }
+  .toc a.on .n{ color:var(--gold); }
+
+  /* ---------- article ---------- */
+  main{ padding-top:44px; min-width:0; }
+
+  section{ scroll-margin-top:24px; padding-bottom:26px; }
+
+  h2{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    margin:56px 0 6px;
+    font-size:1.42rem;
+    line-height:1.35;
+    letter-spacing:-.01em;
+    font-weight:600;
+  }
+  section:first-of-type h2{ margin-top:0; }
+
+  h2 .n{
+    font-family:var(--mono);
+    font-size:.82rem;
+    font-weight:500;
+    color:var(--gold);
+    letter-spacing:0;
+    padding-top:.35em;
+  }
+
+  h3{
+    margin:34px 0 8px;
+    font-size:1.02rem;
+    font-weight:600;
+    letter-spacing:.005em;
+    color:var(--silk);
+  }
+
+  .rule{
+    height:1px;
+    background:var(--line);
+    margin:0 0 20px;
+  }
+
+  p, ul, ol{ max-width:var(--measure); overflow-wrap:break-word; }
+  p{ margin:0 0 16px; color:var(--silk-dim); }
+  p strong, li strong{ color:var(--silk); font-weight:600; }
+  p code, li code, td code, th code{
+    font-family:var(--mono);
+    font-size:.88em;
+    color:#B9E6D6;
+    background:rgba(63,201,168,.09);
+    border:1px solid rgba(63,201,168,.14);
+    border-radius:3px;
+    padding:1px 5px;
+  }
+
+  ul, ol{ margin:0 0 18px; padding-left:1.15em; color:var(--silk-dim); }
+  li{ margin-bottom:7px; }
+  li::marker{ color:var(--silk-faint); }
+
+  /* ---------- code ---------- */
+  .code{
+    margin:18px 0 22px;
+    border:1px solid var(--line);
+    border-radius:5px;
+    background:var(--board-deep);
+    overflow:hidden;
+  }
+  .code-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:7px 12px;
+    border-bottom:1px solid var(--line-soft);
+    background:rgba(255,255,255,.022);
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--silk-faint);
+  }
+  .code-head .path{ color:var(--silk-dim); }
+  .copy{
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--silk-faint);
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:2px 8px;
+    cursor:pointer;
+    transition:color .15s, border-color .15s;
+  }
+  .copy:hover{ color:var(--trace); border-color:rgba(63,201,168,.5); }
+  .copy.done{ color:var(--gold); border-color:rgba(216,166,74,.5); }
+
+  pre{
+    margin:0;
+    padding:14px 16px 16px;
+    overflow-x:auto;
+    font-family:var(--mono);
+    font-size:13px;
+    line-height:1.72;
+    color:#CFDFD2;
+    tab-size:2;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(226,237,225,.22) transparent;
+  }
+  pre::-webkit-scrollbar{ height:8px; }
+  pre::-webkit-scrollbar-track{ background:transparent; }
+  pre::-webkit-scrollbar-thumb{
+    background:rgba(226,237,225,.18);
+    border-radius:4px;
+  }
+  pre::-webkit-scrollbar-thumb:hover{ background:rgba(63,201,168,.45); }
+
+  @media (max-width: 600px){
+    body{ font-size:16px; }
+    pre{ font-size:12px; padding:12px 12px 14px; }
+  }
+  pre .c{ color:var(--silk-faint); }
+  pre .k{ color:var(--gold); }
+
+  /* ---------- tables ---------- */
+  .table-wrap{ margin:20px 0 24px; overflow-x:auto; }
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14.5px;
+    line-height:1.6;
+  }
+  th, td{
+    text-align:left;
+    padding:10px 14px 10px 0;
+    border-bottom:1px solid var(--line-soft);
+    vertical-align:top;
+    color:var(--silk-dim);
+  }
+  th{
+    font-family:var(--mono);
+    font-size:11.5px;
+    font-weight:500;
+    color:var(--silk-faint);
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  td:first-child{ color:var(--silk); }
+  tbody tr:hover td{ background:rgba(255,255,255,.016); }
+
+  /* ---------- callouts ---------- */
+  .note{
+    margin:20px 0 24px;
+    padding:14px 18px 15px;
+    border-left:2px solid var(--trace);
+    background:rgba(63,201,168,.05);
+    max-width:var(--measure);
+  }
+  .note .k{
+    display:block;
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--trace);
+    margin-bottom:4px;
+  }
+  .note p{ margin:0; font-size:15px; }
+  .note p + p{ margin-top:8px; }
+
+  .note.stop{ border-left-color:var(--red); background:rgba(228,116,90,.055); }
+  .note.stop .k{ color:var(--red); }
+
+  /* ---------- checklist ---------- */
+  .check-group{
+    border:1px solid var(--line);
+    border-radius:5px;
+    margin:14px 0 18px;
+    overflow:hidden;
+    max-width:var(--measure);
+  }
+  .check-group > h4{
+    margin:0;
+    padding:9px 14px;
+    font-family:var(--mono);
+    font-size:11.5px;
+    font-weight:500;
+    color:var(--silk-faint);
+    background:rgba(255,255,255,.024);
+    border-bottom:1px solid var(--line-soft);
+  }
+  .check-group label{
+    display:flex;
+    align-items:flex-start;
+    gap:11px;
+    padding:9px 14px;
+    font-size:14.5px;
+    line-height:1.55;
+    color:var(--silk-dim);
+    border-bottom:1px solid var(--line-soft);
+    cursor:pointer;
+  }
+  .check-group label:last-child{ border-bottom:0; }
+  .check-group label:hover{ background:rgba(255,255,255,.018); }
+  .check-group input{
+    appearance:none;
+    flex:0 0 auto;
+    width:15px; height:15px;
+    margin:3px 0 0;
+    border:1px solid rgba(226,237,225,.3);
+    border-radius:2px;
+    background:transparent;
+    cursor:pointer;
+    position:relative;
+  }
+  .check-group input:checked{
+    background:var(--trace);
+    border-color:var(--trace);
+  }
+  .check-group input:checked::after{
+    content:"";
+    position:absolute;
+    left:4px; top:1px;
+    width:4px; height:8px;
+    border:solid var(--board-deep);
+    border-width:0 2px 2px 0;
+    transform:rotate(42deg);
+  }
+  .check-group input:checked + span{ color:var(--silk-faint); text-decoration:line-through; }
+
+  .progress{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--silk-faint);
+    margin:0 0 18px;
+  }
+  .progress b{ color:var(--gold); font-weight:500; }
+
+  /* ---------- details ---------- */
+  details{
+    border-top:1px solid var(--line);
+    max-width:var(--measure);
+  }
+  details:last-of-type{ border-bottom:1px solid var(--line); }
+  summary{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:12px 0;
+    cursor:pointer;
+    font-size:15px;
+    color:var(--silk);
+    list-style:none;
+  }
+  summary::-webkit-details-marker{ display:none; }
+  summary::before{
+    content:"＋";
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--gold);
+    width:12px;
+  }
+  details[open] summary::before{ content:"－"; }
+  details > div{ padding:0 0 8px; }
+
+  footer{
+    border-top:1px solid var(--line);
+    padding:26px var(--gut) 60px;
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--silk-faint);
+    line-height:1.9;
+    max-width:1360px;
+    margin:0 auto;
+  }
+
+  @media (max-width: 940px){
+    .hero{ grid-template-columns:1fr; }
+    .hero h1{ max-width:none; }
+    .shell{ grid-template-columns:1fr; }
+    .toc{
+      position:static;
+      max-height:none;
+      padding:26px 0 0;
+      border-bottom:1px solid var(--line);
+      padding-bottom:20px;
+    }
+    .toc ol{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(150px,1fr));
+      gap:2px 16px;
+    }
+    main{ padding-top:34px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *, *::before, *::after{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="rail">
+  <span><strong>树莓派网络与安全实验台</strong> · 单机隔离方案</span>
+  <span class="rail-right">Raspberry Pi 4 / 5 · Pi OS Lite 64-bit</span>
+</div>
+
+<header class="hero">
+  <div>
+    <h1>一台 Pi，<br>四个身份</h1>
+    <p class="lede">抓包节点、靶场、蜜罐、扫描跳板——全部关在家庭内网里跑。<b>一个公网端口都不开</b>，笔记本只负责写代码和看结果。</p>
+    <ul class="specs">
+      <li>Tailscale 接入</li>
+      <li>USB SSD 存数据</li>
+      <li>5V/5A 供电</li>
+      <li>时区 Asia/Tokyo</li>
+      <li class="no">不开公网 22</li>
+      <li class="no">不跑本地大模型</li>
+    </ul>
+  </div>
+
+  <div class="topo">
+    <svg viewBox="0 0 760 500" role="img" aria-label="实验台拓扑图：公网、家用网关、管理型交换机、树莓派与笔记本之间的关系">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="rgba(226,237,225,.3)"/>
+        </marker>
+        <marker id="arrow-live" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M0,0 L10,5 L0,10 z" fill="#3FC9A8"/>
+        </marker>
+      </defs>
+
+      <!-- internet -->
+      <g class="node" tabindex="0" data-node
+         data-title="公网"
+         data-text="出口只有一条：你主动发起的 Tailscale 隧道。路由器上不做任何端口转发，Pi 在公网扫描器眼里不存在。">
+        <ellipse class="body" cx="640" cy="52" rx="82" ry="30"/>
+        <text class="tag" x="640" y="49" text-anchor="middle">公网 Internet</text>
+        <text class="sub" x="640" y="65" text-anchor="middle">开放端口 0</text>
+      </g>
+
+      <!-- router -->
+      <g class="node" tabindex="0" data-node
+         data-title="家用网关"
+         data-text="192.168.1.1，家里普通路由器。它唯一要改的地方就是不要碰：不加端口映射、不开 DMZ、不启用 UPnP 远程管理。">
+        <rect class="body" x="286" y="96" width="188" height="52" rx="4"/>
+        <text class="tag" x="380" y="119" text-anchor="middle">家用网关</text>
+        <text class="sub" x="380" y="135" text-anchor="middle">192.168.1.1 · 不改配置</text>
+      </g>
+
+      <!-- switch -->
+      <g class="node" tabindex="0" data-node
+         data-title="管理型交换机"
+         data-text="普通傻瓜交换机不能镜像端口。要抓全家流量，需要一台支持端口镜像（Port Mirroring / SPAN）的管理型交换机，把上行口复制到 Pi 所在端口。">
+        <rect class="body" x="286" y="196" width="188" height="58" rx="4"/>
+        <text class="tag" x="380" y="220" text-anchor="middle">管理型交换机</text>
+        <text class="sub" x="380" y="236" text-anchor="middle">端口镜像 → Pi</text>
+      </g>
+
+      <!-- pi -->
+      <g class="node" tabindex="0" data-node
+         data-title="树莓派 Pi"
+         data-text="Lite 版系统、无桌面、无 IDE。只跑命令行服务和 systemd 单元，数据全部落在 USB SSD 上，SD 卡只负责开机。">
+        <rect class="body" x="46" y="286" width="272" height="150" rx="5"/>
+        <text class="tag" x="66" y="312">树莓派 Pi 5</text>
+        <text class="sub" x="66" y="328">Debian · 无桌面</text>
+        <g>
+          <rect x="62" y="342" width="116" height="34" rx="3" fill="#123327" stroke="rgba(63,201,168,.35)"/>
+          <text class="sub" x="120" y="356" text-anchor="middle" fill="#B9E6D6">抓包节点</text>
+          <text class="sub" x="120" y="369" text-anchor="middle">tcpdump</text>
+
+          <rect x="186" y="342" width="116" height="34" rx="3" fill="#123327" stroke="rgba(228,116,90,.35)"/>
+          <text class="sub" x="244" y="356" text-anchor="middle" fill="#E9B4A6">靶场</text>
+          <text class="sub" x="244" y="369" text-anchor="middle">DVWA</text>
+
+          <rect x="62" y="384" width="116" height="34" rx="3" fill="#123327" stroke="rgba(216,166,74,.35)"/>
+          <text class="sub" x="120" y="398" text-anchor="middle" fill="#E8CE9C">蜜罐</text>
+          <text class="sub" x="120" y="411" text-anchor="middle">cowrie</text>
+
+          <rect x="186" y="384" width="116" height="34" rx="3" fill="#123327" stroke="rgba(226,237,225,.2)"/>
+          <text class="sub" x="244" y="398" text-anchor="middle">内网服务</text>
+          <text class="sub" x="244" y="411" text-anchor="middle">Pi-hole</text>
+        </g>
+      </g>
+
+      <!-- laptop -->
+      <g class="node" tabindex="0" data-node
+         data-title="笔记本"
+         data-text="写代码用 Qoder，跑大模型用 Ollama，看 pcap 用 Wireshark，打靶用 Kali 虚拟机。它只在你需要时连上来，不常驻。">
+        <rect class="body" x="500" y="286" width="212" height="106" rx="5"/>
+        <text class="tag" x="606" y="312" text-anchor="middle">笔记本</text>
+        <text class="sub" x="606" y="330" text-anchor="middle">Qoder · Ollama · Wireshark</text>
+        <text class="sub" x="606" y="346" text-anchor="middle">Kali VM（打靶端）</text>
+        <text class="sub" x="606" y="368" text-anchor="middle" fill="#6C8478">不承担常驻服务</text>
+      </g>
+
+      <!-- zone frame -->
+      <rect class="zone" x="34" y="268" width="292" height="186" rx="8"/>
+      <text class="zone-label" x="34" y="262">常驻实验区</text>
+
+      <!-- wires -->
+      <path class="wire" id="w-wan" d="M558,52 L474,52 L474,96" marker-end="url(#arrow)"/>
+      <path class="wire" id="w-rtr" d="M380,148 L380,194" marker-end="url(#arrow)"/>
+      <path class="wire" id="w-mirror" d="M318,254 L318,286" marker-end="url(#arrow)"/>
+      <path class="wire" id="w-lan" d="M474,225 L606,225 L606,284" marker-end="url(#arrow)"/>
+      <path class="wire dash" id="w-ts" d="M596,392 C520,462 340,462 268,412" marker-end="url(#arrow)"/>
+      <text class="wire-label" id="l-wan" x="486" y="42">不开放任何端口</text>
+      <text class="wire-label" id="l-mirror" x="330" y="276">镜像口</text>
+      <text class="wire-label" id="l-lan" x="536" y="216">LAN</text>
+      <text class="wire-label" id="l-ts" x="374" y="474" text-anchor="middle">Tailscale 加密隧道 · 唯一入口</text>
+    </svg>
+
+    <div class="topo-readout" id="readout" aria-live="polite">
+      <span class="readout-name" id="ro-name">HOVER</span>
+      <p class="readout-text" id="ro-text">把鼠标移到图上的框里，或者用 Tab 键跳过去，看每个部件在实验台里干什么。</p>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+
+  <nav class="toc" aria-label="目录">
+    <p>路线图</p>
+    <ol>
+      <li><a href="#why"><span class="n">0</span><span>为什么用 Pi 当实验台</span></a></li>
+      <li><a href="#hardware"><span class="n">1</span><span>硬件与系统</span></a></li>
+      <li><a href="#base"><span class="n">2</span><span>先把地基打硬</span></a></li>
+      <li><a href="#remote"><span class="n">3</span><span>远程接入</span></a></li>
+      <li><a href="#capture"><span class="n">4</span><span>抓包节点</span></a></li>
+      <li><a href="#range"><span class="n">5</span><span>靶场</span></a></li>
+      <li><a href="#honeypot"><span class="n">6</span><span>蜜罐</span></a></li>
+      <li><a href="#dns"><span class="n">7</span><span>内网 DNS 与日志</span></a></li>
+      <li><a href="#ops"><span class="n">8</span><span>常驻运行的规矩</span></a></li>
+      <li><a href="#redline"><span class="n">9</span><span>明确不做的事</span></a></li>
+      <li><a href="#path"><span class="n">10</span><span>与学习路线的接口</span></a></li>
+      <li><a href="#check"><span class="n">11</span><span>上手清单</span></a></li>
+      <li><a href="#cheat"><span class="n">12</span><span>命令速查</span></a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- 0 -->
+    <section id="why">
+      <h2><span class="n">0</span>为什么用 Pi 当实验台</h2>
+      <div class="rule"></div>
+
+      <p>笔记本上跑虚拟机打靶，能学，但学不到三件真实世界里绕不开的事：<strong>流量到底长什么样</strong>、<strong>一台机器常年在网里被人摸是什么感觉</strong>、<strong>把一个服务稳定跑三个月是什么样</strong>。虚拟机随手一删，不会留下痕迹；Pi 会一直亮着灯，日志一天天长，卡会因为写操作太多而坏——这些都是学习材料。</p>
+
+      <p>所以分工很清楚：</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>角色</th><th>谁来做</th><th>为什么</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>写代码、跑大模型</td>
+              <td>笔记本</td>
+              <td>Pi 没有 GPU、内存 4–8 GB，7B 模型推理会慢到无法用</td>
+            </tr>
+            <tr>
+              <td>常驻抓包、蜜罐、靶场、DNS</td>
+              <td>Pi</td>
+              <td>功耗 5–8 W，7×24 开着不心疼电费，坏了重刷 SD 卡</td>
+            </tr>
+            <tr>
+              <td>攻撃端（Kali、nmap、Burp）</td>
+              <td>笔记本虚拟机</td>
+              <td>工具生态是 x86 优先，ARM 上装不全是常态</td>
+            </tr>
+            <tr>
+              <td>真机靶机（Metasploitable 2 等）</td>
+              <td>笔记本虚拟机</td>
+              <td>x86 镜像，ARM 的 Pi 上根本起不来</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <span class="k">一句话原则</span>
+        <p>Pi 只做「放着不动也在产生价值」的事。需要交互、需要算力、需要图形界面的，回笔记本做。</p>
+      </div>
+    </section>
+
+    <!-- 1 -->
+    <section id="hardware">
+      <h2><span class="n">1</span>硬件与系统</h2>
+      <div class="rule"></div>
+
+      <h3>机型</h3>
+      <p>用 <strong>Pi 4 或 Pi 5</strong>，不要用 Pico（那是单片机，没有操作系统），也不要拿 Zero 硬撑抓包——Zero 是百兆网卡 + 单核，镜像口一开就丢包。Pi 5 的内置网卡是千兆，抓包和靶场能同时跑。</p>
+
+      <h3>三个容易翻车的物理细节</h3>
+      <ul>
+        <li><strong>供电</strong>：Pi 5 要官方 27 W USB-C 电源（5 V / 5 A）。用手机充电器会触发限流，日志里出现 <code>Under-voltage detected</code>，表现为莫名其妙的卡顿和 SD 卡损坏。随时可以查：<code>vcgencmd get_throttled</code>，正常必须回 <code>throttled=0x0</code>。</li>
+        <li><strong>SD 卡寿命</strong>：抓包和数据库都是高频写入，SD 卡撑不过几个月。系统可以留在卡上，<strong>所有数据写到 USB SSD</strong>（Pi 5 也可以上 NVMe HAT）。</li>
+        <li><strong>散热</strong>：Pi 5 满载抓包不加散热会到 80 °C 以上开始降频。官方 Active Cooler 就够，别裸奔。</li>
+      </ul>
+
+      <h3>系统</h3>
+      <p>装 <strong>Raspberry Pi OS Lite（64-bit）</strong>。带桌面的版本会吃掉几百 MB 内存，还多出一堆监听端口，跟「最小暴露」直接冲突。Bookworm（Debian 12）和 Trixie（Debian 13）都可以，新装就选新的。</p>
+
+      <p>写卡时用 Raspberry Pi Imager 的「高级选项」一次性预设好，省掉后面接显示器的麻烦：</p>
+      <ul>
+        <li>hostname：<code>labbpi</code>（别用默认的 raspberrypi，局域网上会撞名）</li>
+        <li>用户名 + 密码（密码只是 sudo 用，SSH 走密钥）</li>
+        <li>勾选 SSH，勾选「仅公钥认证」</li>
+        <li>Wi-Fi（如果走有线就跳过）</li>
+        <li>时区：<code>Asia/Tokyo</code></li>
+      </ul>
+
+      <div class="note">
+        <span class="k">日本环境的提醒</span>
+        <p>时区如果不是 Asia/Tokyo，cron、systemd timer、日志时间戳全部偏 9 小时，排查「为什么任务没跑」时会浪费半天。写卡后第一件事就是 <code>timedatectl</code> 确认。</p>
+      </div>
+
+      <h3>网络位置</h3>
+      <p>两个方案，按你手头设备选：</p>
+      <ul>
+        <li><strong>方案 A（推荐）</strong>：Pi 接管理型交换机，一个口做镜像源，另一个口留在正常 LAN。这样 Pi 既能看全网流量，又能被 Tailscale 访问。</li>
+        <li><strong>方案 B（便宜）</strong>：Pi 只接普通交换机/路由器，抓不到别人的流量，只能抓自己的。照样能学 Wireshark，但抓不到「全家设备」的真实样本。</li>
+      </ul>
+    </section>
+
+    <!-- 2 -->
+    <section id="base">
+      <h2><span class="n">2</span>先把地基打硬</h2>
+      <div class="rule"></div>
+
+      <p>顺序有讲究：<strong>先关掉密码登录，再开防火墙，最后才接网络</strong>。反过来做，中间那段空窗期就是被人扫到的窗口。</p>
+
+      <h3>SSH 只认密钥</h3>
+      <p>在笔记本上（PowerShell 也行）生成一对密钥，公钥塞进 Pi：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">笔记本 · PowerShell</span><button class="copy">复制</button></div>
+<pre>ssh-keygen -t ed25519 -C "laptop-to-pi"
+<span class="c"># 一条命令把公钥送上 Pi（会问一次密码）</span>
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh pi@labbpi.local "mkdir -p ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</pre>
+      </div>
+
+      <p>然后在 Pi 上加一份加固配置。放在 <code>sshd_config.d/</code> 下，升级系统时不会被覆盖：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">/etc/ssh/sshd_config.d/10-hardening.conf</span><button class="copy">复制</button></div>
+<pre>PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+MaxAuthTries 3
+LoginGraceTime 20</pre>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="path">reboot 前后都验证一次</span><button class="copy">复制</button></div>
+<pre>sudo sshd -t                                   <span class="c"># 语法检查，别把自己锁在外面</span>
+sudo systemctl restart ssh
+ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no pi@labbpi.local
+<span class="c"># 应该直接 Permission denied (publickey)。能进说明配置没生效</span></pre>
+      </div>
+
+      <h3>防火墙：默认全拒</h3>
+      <p>ufw 开起来，只允许 Tailscale 接口进来。SSH、靶场、蜜罐全部挂在这张私有网后面，局域网里的其他设备也碰不到：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · root</span><button class="copy">复制</button></div>
+<pre>sudo apt install -y ufw
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow <span class="k">in on tailscale0</span>
+sudo ufw enable
+sudo ufw status verbose</pre>
+      </div>
+
+      <h3>自动安全更新</h3>
+      <p>一台上线就不管的小机器，最怕的是三个月后才发现某个服务有已知漏洞。让 unattended-upgrades 只装安全补丁：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · root</span><button class="copy">复制</button></div>
+<pre>sudo apt install -y unattended-upgrades
+sudo dpkg-reconfigure -plow unattended-upgrades
+<span class="c"># 确认只开 security 源；日志在 /var/log/unattended-upgrades/</span></pre>
+      </div>
+
+      <h3>做一份能重刷的镜像</h3>
+      <p>「打坏了重刷 SD 卡」这句话的前提是<strong>你真的有镜像</strong>。配置完成后，用 WSL2 或任何 Linux 环境把卡整个读出来压缩存好：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">WSL2 · 一次性备份</span><button class="copy">复制</button></div>
+<pre>lsblk                                  <span class="c"># 找到 SD 卡设备，例如 /dev/sdX，别写错</span>
+sudo dd if=/dev/sdX bs=4M status=progress | gzip -1 &gt; pi-base-$(date +%F).img.gz</pre>
+      </div>
+      <p>Windows 上也可以用 Win32DiskImager 的 Read 功能。备份文件放硬盘，别放卡里。</p>
+    </section>
+
+    <!-- 3 -->
+    <section id="remote">
+      <h2><span class="n">3</span>远程接入：Tailscale，不是端口转发</h2>
+      <div class="rule"></div>
+
+      <p>你在学校、在图书馆、在回家的电车上都想连上这台 Pi。最直觉的做法是路由器上把 22 端口转发出去——<strong>不要这么做</strong>。公网 IPv4 上，一个开放的 22 端口每天会收到几千到几万次登录尝试，日志瞬间被噪音淹没，你真正想看的异常反而找不到了。</p>
+
+      <p>用 Tailscale 建一张私有网：设备之间 WireGuard 加密直连，不需要公网 IP，不需要改路由器。</p>
+
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 安装并加入网络</span><button class="copy">复制</button></div>
+<pre>curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up --ssh --accept-dns=false
+<span class="c"># --ssh        允许 Tailscale 自己的 SSH（可配合 ACL 做细粒度授权）</span>
+<span class="c"># --accept-dns 先关掉，避免和后面要装的 Pi-hole 抢 DNS</span>
+tailscale status</pre>
+      </div>
+
+      <p>笔记本装同样的客户端，登录同一个账号，然后</p>
+
+      <div class="code">
+        <div class="code-head"><span class="path">笔记本</span><button class="copy">复制</button></div>
+<pre>tailscale status
+<span class="c"># 100.x.y.z  labbpi   linux   -</span>
+ssh pi@labbpi                       <span class="c"># MagicDNS 短名，不用记 IP</span>
+ssh pi@labbpi "tailscale status"    <span class="c"># 确认隧道正常</span></pre>
+      </div>
+
+      <h3>三条纪律</h3>
+      <ul>
+        <li><strong>不开 Funnel</strong>。Tailscale Funnel 会把服务暴露到公网，等于你自己做了端口转发。蜜罐想被公网打，也不要用它——见第 6 节。</li>
+        <li><strong>ACL 收紧</strong>。默认同账号设备互通。在管理后台写 ACL，只让你的笔记本访问 Pi 的 22 端口，其他一律 deny。</li>
+        <li><strong>在家里也走 Tailscale</strong>。这样同一套连接方式在哪都一样，不会出现「家里能连、学校连不上」的双路径混乱。</li>
+      </ul>
+    </section>
+
+    <!-- 4 -->
+    <section id="capture">
+      <h2><span class="n">4</span>抓包节点</h2>
+      <div class="rule"></div>
+
+      <p>Wireshark 装在笔记本上，<strong>抓包这件事交给 Pi</strong>。因为抓包要 7×24 连续做，而你的笔记本会关机、会休眠、会被你带走。</p>
+
+      <h3>前提：镜像口</h3>
+      <p>交换机默认只把流量发给目标设备，Pi 挂在旁边只能看到广播和自己。要看到全家的流量，必须让交换机把某个端口（通常是路由器上行口）<strong>复制一份</strong>给 Pi 所在的端口。这个功能叫端口镜像 / Port Mirroring / SPAN，只有管理型交换机有。</p>
+      <p>买一台 5 口千兆管理型交换机（TP-Link TL-SG105E 这类，几千日元）就够用。网页后台里选「Mirroring」：源端口 = 上行口，目标端口 = Pi，模式 = Both（收发都镜像）。</p>
+
+      <div class="note stop">
+        <span class="k">不要做的事</span>
+        <p>用 ARP 欺骗/中间人方式「让别人把流量发给你」在别人的网络上可能触犯法律，在你自己家里技术上也没必要。有镜像口就够了。</p>
+      </div>
+
+      <h3>确认链路质量</h3>
+      <p>Pi OS Lite 默认没装这些工具，先补齐一次：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 装齐抓包工具</span><button class="copy">复制</button></div>
+<pre>sudo apt install -y ethtool tcpdump tshark jq
+<span class="c"># tshark 安装时会问「非 root 用户能否抓包」，选 No 即可</span></pre>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 检查链路</span><button class="copy">复制</button></div>
+<pre>ip -br address                          <span class="c"># 接口名通常是 eth0</span>
+ethtool eth0 | grep -E "Speed|Duplex"    <span class="c"># 必须是 1000Mb/s / Full</span>
+ip -s link show eth0                     <span class="c"># 观察 dropped 是否在涨</span></pre>
+      </div>
+      <p>如果 Speed 显示 100 Mb/s，说明网线或交换机口是百兆——千兆镜像下来会全部堵在这，抓到的包会大量丢弃。</p>
+
+      <h3>存储：先算再抓</h3>
+      <p>千兆线速全量抓包是理论 450 GB/小时，任何 SSD 都撑不了几天。所以三个手段必须一起用：</p>
+      <ul>
+        <li><strong>截断</strong>：<code>-s 96</code> 只保留以太网/IP/TCP 头部，不抓 payload。分析「谁在跟谁说话」够用，体积能降两个数量级。</li>
+        <li><strong>过滤</strong>：用 BPF 表达式只留你关心的，比如只看 DNS 和 TLS 握手。</li>
+        <li><strong>轮转</strong>：按小时切文件，旧文件定期删。</li>
+      </ul>
+
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 挂 SSD 并抓包</span><button class="copy">复制</button></div>
+<pre>lsblk -f                                <span class="c"># 查 SSD 的 UUID</span>
+sudo mkdir -p /mnt/ssd/cap
+<span class="c"># /etc/fstab 里按 UUID 挂载，别用 /dev/sda1（重插会变）</span>
+<span class="c"># UUID=xxxx-xxxx  /mnt/ssd  ext4  defaults,noatime  0  2</span>
+sudo mount -a &amp;&amp; df -h /mnt/ssd
+
+<span class="c"># 每小时切一个文件，只抓头部，只抓 DNS + TCP 建连</span>
+sudo tcpdump -i eth0 -n -s 96 \
+  -w /mnt/ssd/cap/%Y%m%d-%H%M.pcap -G 3600 \
+  <span class="k">'udp port 53 or tcp[tcpflags] &amp; tcp-syn != 0'</span></pre>
+      </div>
+
+      <p>先手动跑五分钟，看文件多大，再算一天要多少空间：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">容量估算</span><button class="copy">复制</button></div>
+<pre>du -sh /mnt/ssd/cap/*
+<span class="c"># 例如 5 分钟 60 MB → 一天约 17 GB → 一周要 120 GB</span>
+<span class="c"># 给 SSD 永远留 30% 以上空闲，写满会拖慢甚至写坏</span></pre>
+      </div>
+
+      <h3>在笔记本上看</h3>
+      <p>三种方式，从轻到重：</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>方式</th><th>适用</th><th>代价</th></tr></thead>
+          <tbody>
+            <tr><td>抓完再拷回来</td><td>日常分析。Pi 只负责落盘，笔记本用 Wireshark 慢慢看</td><td>不实时，要等</td></tr>
+            <tr><td>ssh + sshdump</td><td>Wireshark 里直接选远程接口，边抓边看</td><td>要在 Pi 上配 dumpcap 权限</td></tr>
+            <tr><td>管道到本机 Wireshark</td><td>临时排查某一个问题（WSL/Linux 下可用）</td><td>Windows 原生不行，得走 WSL</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="code">
+        <div class="code-head"><span class="path">WSL2 · 实时管道</span><button class="copy">复制</button></div>
+<pre>ssh pi@labbpi "sudo tcpdump -U -n -i eth0 -w - port 53" | wireshark -k -i -</pre>
+      </div>
+
+      <p>Pi 上也可以先用 tshark 做粗筛，省得把几百 MB 拉回来看：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 不下 pcap 也能看结论</span><button class="copy">复制</button></div>
+<pre>tshark -r /mnt/ssd/cap/20261026-2100.pcap -q -z io,stat,60
+tshark -r /mnt/ssd/cap/20261026-2100.pcap -Y "dns" -T fields -e dns.qry.name | sort | uniq -c | sort -rn | head -20</pre>
+      </div>
+
+      <div class="note">
+        <span class="k">法律边界</span>
+        <p>镜像口抓的是全家流量，里面必然有别人的通信。只抓自己家的网络、只用于学习、抓到的东西不外传不公开。日本这边与不正アクセス禁止法、電気通信事業法（通信の秘密）相关的边界要心里有数。</p>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section id="range">
+      <h2><span class="n">5</span>靶场</h2>
+      <div class="rule"></div>
+
+      <p>先说一个必须知道的现实：<strong>Metasploitable 2 是 x86 虚拟机镜像，Pi 上跑不了</strong>。Pi 的 CPU 是 ARM，没有 x86 虚拟化。它只能放笔记本的 VirtualBox / VMware 里。</p>
+
+      <p>Pi 上能跑的是 ARM 原生的 Web 靶场，或者用 Docker 跑 ARM64 镜像：</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>靶场</th><th>Pi 上可行性</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>DVWA</td><td>能跑（LAMP 手装最稳）</td><td>PHP + MariaDB，练 SQL 注入/XSS/命令注入的经典题库</td></tr>
+            <tr><td>OWASP Juice Shop</td><td>能跑（Node，有 arm64 镜像）</td><td>现代 Web 漏洞，量大，适合长期刷</td></tr>
+            <tr><td>bWAPP</td><td>能跑（PHP）</td><td>漏洞种类最全的一张表，界面老</td></tr>
+            <tr><td>Metasploitable 2</td><td>不能</td><td>x86 镜像，放笔记本虚拟机</td></tr>
+            <tr><td>VulnHub 各种 VM</td><td>不能</td><td>同上</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>手装 DVWA</h3>
+      <p>比拉 Docker 镜像更值得做一次，因为你会顺路把 LAMP 的每一层都摸一遍，这些正好是 FE 考试的考试范围。</p>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · root</span><button class="copy">复制</button></div>
+<pre>sudo apt install -y apache2 mariadb-server php php-mysql php-gd php-xml git
+sudo mysql_secure_installation
+
+sudo mysql -e "CREATE DATABASE dvwa; \
+  CREATE USER 'dvwa'@'localhost' IDENTIFIED BY '改掉这个密码'; \
+  GRANT ALL ON dvwa.* TO 'dvwa'@'localhost'; FLUSH PRIVILEGES;"
+
+sudo git clone https://github.com/digininja/DVWA.git /var/www/html/dvwa
+cd /var/www/html/dvwa
+sudo cp config/config.inc.php.dist config/config.inc.php
+<span class="c"># 编辑 config.inc.php 填 db_user / db_password / db_database</span>
+<span class="c"># reCAPTCHA 两行 key 直接留空，否则登录页会卡住</span>
+
+sudo chown -R www-data:www-data /var/www/html/dvwa/hackable/uploads
+sudo chmod -R 775 /var/www/html/dvwa/hackable/uploads
+sudo systemctl restart apache2 mariadb</pre>
+      </div>
+
+      <h3>隔离：让它出不去</h3>
+      <p>靶场是<strong>故意有洞</strong>的程序。万一你哪天把它接到公网，几小时内就会被扫到并被利用。所以从第一天就按「关在笼子里」配置：</p>
+      <ul>
+        <li>只监听在 Tailscale 接口或单独网段，不监听 <code>0.0.0.0</code> 让全家都能摸到（除非你就是要练这个）。</li>
+        <li>靶场进程<strong>不允许主动出网</strong>——很多反弹 shell 题就是靠出网工作的，你练的时候再临时放开。</li>
+        <li>靶场里不要放任何真实数据、真实密码、真实 API key。它会被你自己打穿。</li>
+      </ul>
+      <div class="code">
+        <div class="code-head"><span class="path">限制靶场出网（示例）</span><button class="copy">复制</button></div>
+<pre><span class="c"># 顺序很重要：先放行回环（靶场连 MySQL 走 lo），再禁掉 www-data 的新出站连接</span>
+sudo iptables -A OUTPUT -o lo -j ACCEPT
+sudo iptables -A OUTPUT -m owner --uid-owner www-data \
+  -m conntrack --ctstate NEW -j REJECT
+<span class="c"># 验证：从靶场页面执行 curl，应当失败；DVWA 页面仍能正常读数据库</span></pre>
+      </div>
+
+      <h3>打靶端</h3>
+      <p>扫描和攻击走笔记本的 Kali（或 WSL 里装 nmap/burp）。目标是 Pi 的 Tailscale IP：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">笔记本 · Kali</span><button class="copy">复制</button></div>
+<pre>nmap -sV -p- 100.x.y.z            <span class="c"># 先看 Pi 暴露了什么</span>
+nmap -sV -sC 100.x.y.z -oA pi-scan</pre>
+      </div>
+      <p>这一步有个附带收获：你会亲眼看到自己开的靶场在 nmap 眼里是什么样，也就理解了为什么「关掉不用的服务」是最有效的加固。</p>
+    </section>
+
+    <!-- 6 -->
+    <section id="honeypot">
+      <h2><span class="n">6</span>蜜罐</h2>
+      <div class="rule"></div>
+
+      <p>靶场是你打别人（的机器），蜜罐是<strong>别人来打你</strong>——哪怕只是自动化的扫描器。cowrie 是一个中交互 SSH 蜜罐：它会假装成一台真机器，让攻击者真的「登录」进来，记录下他试的每一个用户名密码和敲的每一条命令。</p>
+
+      <p>它的价值不在于抓黑客，而在于让你第一次看到<strong>真实世界的字典长什么样</strong>：</p>
+      <ul>
+        <li>被尝试最多的用户名不是 <code>pi</code>，而是 <code>root</code>、<code>admin</code>、<code>ubnt</code>、<code>support</code></li>
+        <li>密码前三名常年是 <code>123456</code>、<code>password</code>、<code>admin</code></li>
+        <li>从登录成功到第一条命令，平均只有几秒——脚本化的</li>
+      </ul>
+
+      <h3>安装</h3>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 单独用户跑，不要用 root</span><button class="copy">复制</button></div>
+<pre>sudo apt install -y python3-venv python3-dev libssl-dev libffi-dev build-essential git
+<span class="c"># 监听 2222（&gt;1024）不需要 root，所以不需要 authbind</span>
+sudo adduser --disabled-password cowrie
+sudo su - cowrie
+
+git clone https://github.com/cowrie/cowrie.git ~/cowrie
+cd ~/cowrie
+python3 -m venv cowrie-env
+source cowrie-env/bin/activate
+pip install --upgrade pip
+pip install -e .</pre>
+      </div>
+
+      <h3>配置端口：2222，不是 22</h3>
+      <p>Pi 自己的 SSH 在 22 上，蜜罐不能抢。让它听 2222，日志用 JSON lines 方便后面用 jq 统计：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">~/cowrie/etc/cowrie.cfg</span><button class="copy">复制</button></div>
+<pre>[honeypot]
+hostname = labbpi
+
+[ssh]
+enabled = true
+listen_endpoints = tcp:2222:interface=0.0.0.0
+
+[output_jsonlog]
+enabled = true
+logfile = var/log/cowrie/cowrie.json</pre>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="path">启动与查看</span><button class="copy">复制</button></div>
+<pre>~/cowrie/bin/cowrie start
+tail -f ~/cowrie/var/log/cowrie/cowrie.log
+
+<span class="c"># 谁在试什么密码</span>
+jq -r 'select(.eventid=="cowrie.login.failed") | "\(.username)\t\(.password)"' \
+   ~/cowrie/var/log/cowrie/cowrie.json | sort | uniq -c | sort -rn | head -20
+
+<span class="c"># 登录成功后敲了什么（这才是最有意思的部分）</span>
+jq -r 'select(.eventid=="cowrie.command.input") | .input' \
+   ~/cowrie/var/log/cowrie/cowrie.json | sort | uniq -c | sort -rn | head</pre>
+      </div>
+
+      <h3>要不要让公网打它</h3>
+      <div class="note stop">
+        <span class="k">先想清楚再动手</span>
+        <p>把蜜罐暴露到公网能收到大量样本，但也意味着：你的 IP 会进入各种「这个地址有货」的名单，家里网络开始持续被扫；蜜罐万一被绕过（cowrie 也有过逃逸问题），你就是攻击者的跳板。<strong>在日本，被用作跳板可能牵涉到法律责任。</strong></p>
+        <p>建议：先把 2222 只开给 Tailscale 和局域网，用自己另一台机器扫它、打它，把日志分析流程跑通。公网暴露放到至少三个月以后，且配合独立 VLAN + 限速 + 只写不执行的快照。</p>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section id="dns">
+      <h2><span class="n">7</span>内网 DNS 与日志</h2>
+      <div class="rule"></div>
+
+      <p>Pi-hole 是个 DNS 过滤器，装上之后全家设备的域名查询都经过它。对学习来说它真正的好处不是「去广告」，而是<strong>你第一次拥有了全网的 DNS 日志</strong>——一张「哪台设备在跟谁说话」的表。</p>
+
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 安装</span><button class="copy">复制</button></div>
+<pre>curl -sSL https://install.pi-hole.net | bash
+<span class="c"># 注意：Pi-hole 会接管 53 端口，和 systemd-resolved 冲突</span>
+<span class="c"># 安装器会提示停用 systemd-resolved 的 stub listener</span></pre>
+      </div>
+
+      <p>怎么读这些日志，比装它更重要。可以练的读法：</p>
+      <ul>
+        <li><strong>基线</strong>：先记录「正常一天」里每台设备访问的域名数量，之后突然翻倍就是异常信号。</li>
+        <li><strong>找不该有的查询</strong>：一台 IoT 设备突然开始查奇怪的随机域名，往往是 C2 心跳或者 DGA 的特征。</li>
+        <li><strong>DNS 隧道</strong>：每秒几十条长随机子域名查询，很可能是把数据藏在 DNS 里往外送。</li>
+      </ul>
+
+      <div class="note">
+        <span class="k">别让全家断网</span>
+        <p>Pi-hole 一挂，全家「上不了网」（其实是 DNS 不通）。配置时给客户端指定备用 DNS，或者给 Pi-hole 配 systemd 自动重启 + 简单看护脚本。这个小事故本身就是很好的一课：<strong>单点故障是最朴素的安全风险</strong>。</p>
+      </div>
+    </section>
+
+    <!-- 8 -->
+    <section id="ops">
+      <h2><span class="n">8</span>常驻运行的规矩</h2>
+      <div class="rule"></div>
+
+      <p>在 Pi 上「手动敲命令跑起来」的东西，活不过一次重启。所有常驻服务都该是 systemd 单元。</p>
+
+      <h3>部署形态：笔记本写，Pi 跑</h3>
+      <ul>
+        <li>代码在笔记本的 Qoder 里写，git 管版本，推到一个私有仓库。</li>
+        <li>Pi 上 <code>git pull</code>，或者从笔记本 <code>rsync</code> 过来。</li>
+        <li><strong>虚拟环境不跨机器复制</strong>。架构、路径、Python 版本都不一样，拷过去必炸。传 <code>requirements.txt</code>，在 Pi 上重建。</li>
+      </ul>
+
+      <div class="code">
+        <div class="code-head"><span class="path">笔记本 · 同步到 Pi</span><button class="copy">复制</button></div>
+<pre>rsync -av --delete --exclude .venv --exclude __pycache__ --exclude var `
+  .\my-service\  pi@labbpi:/opt/my-service/</pre>
+      </div>
+
+      <h3>systemd 单元模板</h3>
+      <div class="code">
+        <div class="code-head"><span class="path">/etc/systemd/system/my-service.service</span><button class="copy">复制</button></div>
+<pre>[Unit]
+Description=My lab service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/my-service
+ExecStart=/opt/my-service/.venv/bin/python main.py
+Restart=on-failure
+RestartSec=5
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target</pre>
+      </div>
+      <div class="code">
+        <div class="code-head"><span class="path">启用与排查</span><button class="copy">复制</button></div>
+<pre>sudo systemctl daemon-reload
+sudo systemctl enable --now my-service
+systemctl status my-service
+journalctl -u my-service -f        <span class="c"># 最常用的一条</span>
+journalctl -u my-service --since "1 hour ago"</pre>
+      </div>
+
+      <h3>健康自检</h3>
+      <p>每天早上花十秒看四个数，比出事后翻日志有效得多：</p>
+      <div class="code">
+        <div class="code-head"><span class="path">Pi · 日常体检</span><button class="copy">复制</button></div>
+<pre>vcgencmd measure_temp              <span class="c"># 建议 &lt; 75 °C</span>
+vcgencmd get_throttled             <span class="c"># 必须 0x0</span>
+df -h /mnt/ssd && df -h /           <span class="c"># SSD 留 30%，根分区别满</span>
+uptime && free -h</pre>
+      </div>
+
+      <h3>清理老数据</h3>
+      <div class="code">
+        <div class="code-head"><span class="path">crontab -e</span><button class="copy">复制</button></div>
+<pre><span class="c"># 每天 4 点删掉 7 天前的 pcap</span>
+0 4 * * * find /mnt/ssd/cap -name '*.pcap' -mtime +7 -delete</pre>
+      </div>
+    </section>
+
+    <!-- 9 -->
+    <section id="redline">
+      <h2><span class="n">9</span>明确不做的事</h2>
+      <div class="rule"></div>
+
+      <p>这张表比前面所有步骤都值得记住。它省下的是你踩坑后重新装一遍系统的那个周末。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>不做</th><th>原因</th><th>改做</th></tr></thead>
+          <tbody>
+            <tr><td>在 Pi 上跑 Ollama / 本地大模型</td><td>无 GPU，内存 4–8 GB，7B 模型每秒不到 2 个 token</td><td>模型跑笔记本，Pi 只调 API</td></tr>
+            <tr><td>在 Pi 上装 Qoder / VS Code Server</td><td>ARM 上扩展支持不全，内存一开就吃满</td><td>笔记本本地写，git / rsync 同步</td></tr>
+            <tr><td>在 Pi 上做大型编译（npm build、编内核）</td><td>单核性能差，编译十分钟，风扇起飞</td><td>笔记本构建，传产物</td></tr>
+            <tr><td>把 <code>.venv</code> 从笔记本拷到 Pi</td><td>架构不同（x86-64 vs aarch64），路径也不同</td><td><code>requirements.txt</code> + 本机重建</td></tr>
+            <tr><td>路由器上开 22 端口转发</td><td>每天上万次爆破尝试，日志淹没真正异常</td><td>Tailscale，零端口暴露</td></tr>
+            <tr><td>让靶场监听公网 / DMZ</td><td>故意有洞的程序上线＝送人头</td><td>只挂内网或 Tailscale</td></tr>
+            <tr><td>数据库、日志长期写在 SD 卡</td><td>写放大，几个月就坏卡</td><td>USB SSD + log2ram</td></tr>
+            <tr><td>打别人的设备「练手」</td><td>不正アクセス禁止法，不管理由</td><td>只打自己拥有或明确授权的靶</td></tr>
+            <tr><td>拿 Pi 跑生产服务、高并发</td><td>单机、家用宽带、无冗余</td><td>实验可以，唯一来源不行</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="path">
+      <h2><span class="n">10</span>与学习路线的接口</h2>
+      <div class="rule"></div>
+
+      <p>这台机器不是独立项目，它是你现有三条线（Bandit / CpawCTF / PortSwigger）的<strong>共用实验场</strong>。每个实验都能反向喂给 FE 考试。</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>在这里做的事</th><th>练到的能力</th><th>对应的考试/题库</th></tr></thead>
+          <tbody>
+            <tr><td>SSH 密钥、权限、sudo 配置</td><td>Linux 基本功</td><td>Bandit Level 0–15 · FE「ソフトウェア・ハードウェア」</td></tr>
+            <tr><td>抓 DNS、看 TLS 握手、看 DHCP</td><td>协议在线上到底怎么跑</td><td>FE「ネットワーク」· CpawCTF 网络题</td></tr>
+            <tr><td>DVWA 的注入 / XSS / CSRF</td><td>Web 攻防</td><td>PortSwigger Academy · FE「セキュリティ」</td></tr>
+            <tr><td>读 cowrie 日志找出攻击模式</td><td>日志分析与取证</td><td>FE「セキュリティ」インシデント対応</td></tr>
+            <tr><td>ufw 规则、最小暴露</td><td>防火墙与访问控制</td><td>FE「ネットワーク」· 情報セキュリティマネジメント</td></tr>
+            <tr><td>Pi-hole 的 DNS 日志</td><td>监测与基线</td><td>FE「セキュリティ」監視</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>建议的推进顺序，一次只加一个角色：</p>
+      <ol>
+        <li>先只做「远程接入 + 抓包」，稳定跑两周。这两周你会遇到丢包、磁盘满、SSD 掉线——这些故障本身就是内容。</li>
+        <li>再加靶场，同时开始打 DVWA 的 Low 难度，边打边对照 PortSwigger。</li>
+        <li>最后加蜜罐。因为到这一步你才有能力判断日志里什么是正常的。</li>
+      </ol>
+    </section>
+
+    <!-- 11 -->
+    <section id="check">
+      <h2><span class="n">11</span>上手清单</h2>
+      <div class="rule"></div>
+
+      <p>按顺序打勾。勾选状态会存在这台电脑的浏览器里，关掉页面再打开还在。</p>
+      <p class="progress" id="progress"></p>
+
+      <div class="check-group" data-group="hw">
+        <h4>硬件</h4>
+        <label><input type="checkbox" data-key="hw-1"><span>Pi 4 / 5 + 官方电源（5V/5A）+ 散热</span></label>
+        <label><input type="checkbox" data-key="hw-2"><span>USB SSD 已格式化并挂到 <code>/mnt/ssd</code>（fstab 用 UUID）</span></label>
+        <label><input type="checkbox" data-key="hw-3"><span>管理型交换机已配好端口镜像，Pi 口为镜像目标</span></label>
+        <label><input type="checkbox" data-key="hw-4"><span><code>ethtool eth0</code> 显示 1000Mb/s Full</span></label>
+        <label><input type="checkbox" data-key="hw-5"><span><code>vcgencmd get_throttled</code> 返回 0x0</span></label>
+      </div>
+
+      <div class="check-group" data-group="sys">
+        <h4>系统</h4>
+        <label><input type="checkbox" data-key="sys-1"><span>Pi OS Lite 64-bit，hostname 已改，无桌面</span></label>
+        <label><input type="checkbox" data-key="sys-2"><span><code>timedatectl</code> 显示 Asia/Tokyo，NTP 同步正常</span></label>
+        <label><input type="checkbox" data-key="sys-3"><span>SSH 只允许公钥，密码登录已验证失败</span></label>
+        <label><input type="checkbox" data-key="sys-4"><span>ufw 默认全拒，只放行 tailscale0</span></label>
+        <label><input type="checkbox" data-key="sys-5"><span>unattended-upgrades 已启用，只装安全更新</span></label>
+        <label><input type="checkbox" data-key="sys-6"><span>已备份一份完整系统镜像到硬盘</span></label>
+      </div>
+
+      <div class="check-group" data-group="net">
+        <h4>接入</h4>
+        <label><input type="checkbox" data-key="net-1"><span>Tailscale 双向可达，<code>ssh pi@labbpi</code> 免密登录</span></label>
+        <label><input type="checkbox" data-key="net-2"><span>路由器无任何端口转发 / 无 DMZ / 无 UPnP 远程</span></label>
+        <label><input type="checkbox" data-key="net-3"><span>Tailscale ACL 已收紧到只允许笔记本访问 22</span></label>
+        <label><input type="checkbox" data-key="net-4"><span>从校外网络（手机热点）验证过一次能连上</span></label>
+      </div>
+
+      <div class="check-group" data-group="cap">
+        <h4>抓包</h4>
+        <label><input type="checkbox" data-key="cap-1"><span>tcpdump 试跑 5 分钟，<code>du -sh</code> 算出日增量</span></label>
+        <label><input type="checkbox" data-key="cap-2"><span>按小时轮转 + <code>-s 96</code> 截断 + BPF 过滤已配好</span></label>
+        <label><input type="checkbox" data-key="cap-3"><span>老 pcap 自动清理的 cron 已加</span></label>
+        <label><input type="checkbox" data-key="cap-4"><span>笔记本上成功打开过一份 Pi 抓的 pcap</span></label>
+        <label><input type="checkbox" data-key="cap-5"><span>IP 不是 0.0.0.0 全网监听；SSD 剩余 &gt; 30%</span></label>
+      </div>
+
+      <div class="check-group" data-group="lab">
+        <h4>靶场与蜜罐</h4>
+        <label><input type="checkbox" data-key="lab-1"><span>DVWA 装好，数据库连接正常，能登录</span></label>
+        <label><input type="checkbox" data-key="lab-2"><span>靶场不能主动出网（用 curl 验证过失败）</span></label>
+        <label><input type="checkbox" data-key="lab-3"><span>笔记本 nmap 扫到了靶场端口，知道哪些该关</span></label>
+        <label><input type="checkbox" data-key="lab-4"><span>cowrie 在 2222 跑起来，systemd 托管，重启后自动起</span></label>
+        <label><input type="checkbox" data-key="lab-5"><span>用 jq 统计过一次最常被尝试的用户名/密码</span></label>
+        <label><input type="checkbox" data-key="lab-6"><span>蜜罐尚未暴露公网（或已明确评估过风险）</span></label>
+      </div>
+
+      <div class="note">
+        <span class="k">判断自己是否真的学会了</span>
+        <p>如果你的 Pi 在没有任何人操作的情况下跑了一周，而你能说清楚这周它抓了多少流量、谁试过登录、哪台设备查了最多的域名——这套实验台就成立了。跑得起来不算，读得懂日志才算。</p>
+      </div>
+    </section>
+
+    <!-- 12 -->
+    <section id="cheat">
+      <h2><span class="n">12</span>命令速查</h2>
+      <div class="rule"></div>
+
+      <details>
+        <summary>系统与硬件</summary>
+        <div>
+          <div class="code">
+            <div class="code-head"><span class="path">Pi</span><button class="copy">复制</button></div>
+<pre>vcgencmd measure_temp
+vcgencmd get_throttled
+timedatectl
+df -h &amp;&amp; free -h
+ip -br address
+sudo raspi-config</pre>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>SSH 与远程</summary>
+        <div>
+          <div class="code">
+            <div class="code-head"><span class="path">两侧通用</span><button class="copy">复制</button></div>
+<pre>ssh -v pi@labbpi                  <span class="c"># 认证失败时看详细过程</span>
+ssh pi@labbpi "sudo tailscale status"
+tailscale status
+tailscale ping labbpi
+tailscale netcheck</pre>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>抓包与分析</summary>
+        <div>
+          <div class="code">
+            <div class="code-head"><span class="path">Pi</span><button class="copy">复制</button></div>
+<pre>sudo tcpdump -i eth0 -n -c 20            <span class="c"># 先肉眼看 20 个包</span>
+sudo tcpdump -i eth0 -n port 53
+sudo tcpdump -r x.pcap -n | head
+tshark -r x.pcap -q -z io,stat,60
+tshark -r x.pcap -Y "http.request" -T fields -e http.host -e http.request.uri</pre>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>服务与日志</summary>
+        <div>
+          <div class="code">
+            <div class="code-head"><span class="path">Pi</span><button class="copy">复制</button></div>
+<pre>systemctl status my-service
+journalctl -u my-service -f
+journalctl -u my-service --since today
+sudo systemctl restart my-service
+sudo ss -tulpn                    <span class="c"># 谁在听哪个端口，最有用的一条</span></pre>
+          </div>
+        </div>
+      </details>
+
+      <details>
+        <summary>蜜罐日志</summary>
+        <div>
+          <div class="code">
+            <div class="code-head"><span class="path">cowrie</span><button class="copy">复制</button></div>
+<pre>tail -f ~/cowrie/var/log/cowrie/cowrie.json | jq -c 'select(.eventid=="cowrie.login.failed")'
+jq -r 'select(.eventid=="cowrie.session.connect") | .src_ip' \
+  ~/cowrie/var/log/cowrie/cowrie.json | sort | uniq -c | sort -rn
+~/cowrie/bin/playlog ~/cowrie/var/log/cowrie/cowrie.log</pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  树莓派网络与安全实验台 · 个人学习用配置手册<br>
+  所有攻击性操作仅限你自己拥有或获得明确授权的设备。日本境内适用不正アクセス禁止法。
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- 拓扑图读数 ---------- */
+  var readout = document.getElementById('readout');
+  var roName  = document.getElementById('ro-name');
+  var roText  = document.getElementById('ro-text');
+  var nodes   = document.querySelectorAll('[data-node]');
+
+  function show(node){
+    var name = node.getAttribute('data-title');
+    var text = node.getAttribute('data-text');
+    if (roName.textContent === name) return;
+    roName.textContent = name;
+    roText.textContent = text;
+    readout.classList.remove('swap');
+    void readout.offsetWidth;
+    readout.classList.add('swap');
+  }
+
+  nodes.forEach(function(n){
+    n.addEventListener('mouseenter', function(){ show(n); });
+    n.addEventListener('focus', function(){ show(n); });
+    n.addEventListener('click', function(){ show(n); });
+  });
+
+  /* ---------- 命令复制 ---------- */
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var pre = btn.closest('.code').querySelector('pre');
+      var text = pre.innerText;
+      function done(){
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function(){
+          btn.textContent = '复制';
+          btn.classList.remove('done');
+        }, 1400);
+      }
+      function fallback(){
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); done(); } catch(e){ btn.textContent = '请手动选择'; }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  /* ---------- 清单持久化 ---------- */
+  var STORE = 'pi-lab-checklist-v1';
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('.check-group input'));
+  var progress = document.getElementById('progress');
+  var state = {};
+
+  try { state = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch(e){ state = {}; }
+
+  function save(){
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e){}
+  }
+
+  function render(){
+    var total = boxes.length;
+    var done = boxes.filter(function(b){ return b.checked; }).length;
+    if (done === 0){
+      progress.innerHTML = '共 <b>' + total + '</b> 项，还没开始。';
+    } else if (done === total){
+      progress.innerHTML = '全部 <b>' + total + '</b> 项完成。实验台可以开张了。';
+    } else {
+      progress.innerHTML = '已完成 <b>' + done + '</b> / ' + total + ' 项。';
+    }
+  }
+
+  boxes.forEach(function(b){
+    var key = b.getAttribute('data-key');
+    if (state[key]) b.checked = true;
+    b.addEventListener('change', function(){
+      state[key] = b.checked;
+      save();
+      render();
+    });
+  });
+  render();
+
+  /* ---------- 目录高亮 ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var targets = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+
+  if ('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if (!entry.isIntersecting) return;
+        var id = '#' + entry.target.id;
+        links.forEach(function(a){
+          a.classList.toggle('on', a.getAttribute('href') === id);
+        });
+      });
+    }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+    targets.forEach(function(t){ if (t) io.observe(t); });
+  }
+})();
+</script>
+</body>
+</html>

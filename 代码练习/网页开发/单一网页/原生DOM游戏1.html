@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>点击气球游戏</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .game-info {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+            margin: 10px 0;
+        }
+
+        .timer {
+            font-size: 18px;
+            color: #fff;
+            margin: 10px 0;
+        }
+
+        .game-board {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .balloon {
+            position: absolute;
+            width: 60px;
+            height: 80px;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+            user-select: none;
+        }
+
+        .balloon:hover {
+            transform: scale(1.1);
+        }
+
+        .balloon::before {
+            content: '';
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: inherit;
+            border-radius: 50%;
+            top: -15px;
+            left: 15px;
+        }
+
+        .balloon::after {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 40px;
+            background: #333;
+            bottom: -40px;
+            left: 29px;
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        button {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 16px;
+            border-radius: 25px;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        .game-over h2 {
+            margin: 0 0 20px 0;
+            color: #ff6b6b;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎈 点击气球游戏 🎈</h1>
+        
+        <div class="game-info">
+            <div class="score">得分: <span id="score">0</span></div>
+            <div class="timer">时间: <span id="timer">30</span>秒</div>
+        </div>
+
+        <div class="game-board" id="gameBoard">
+            <div class="game-over" id="gameOver">
+                <h2>游戏结束!</h2>
+                <p>最终得分: <span id="finalScore">0</span></p>
+                <button onclick="startGame()">重新开始</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="startGame()">开始游戏</button>
+            <button onclick="pauseGame()">暂停</button>
+        </div>
+
+        <div class="instructions">
+            <p>🎮 点击气球得分，每个气球得10分！时间限制30秒</p>
+        </div>
+    </div>
+
+    <script>
+        class BalloonGame {
+            constructor() {
+                this.score = 0;
+                this.timeLeft = 30;
+                this.gameActive = false;
+                this.gameInterval = null;
+                this.balloonInterval = null;
+                this.balloons = [];
+                this.colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57', '#ff9ff3'];
+                this.gameBoard = document.getElementById('gameBoard');
+                this.scoreElement = document.getElementById('score');
+                this.timerElement = document.getElementById('timer');
+                this.gameOverElement = document.getElementById('gameOver');
+                this.finalScoreElement = document.getElementById('finalScore');
+            }
+
+            startGame() {
+                // 重置游戏状态
+                this.score = 0;
+                this.timeLeft = 30;
+                this.gameActive = true;
+                this.scoreElement.textContent = this.score;
+                this.timerElement.textContent = this.timeLeft;
+                this.gameOverElement.style.display = 'none';
+                
+                // 清除现有气球
+                this.clearBalloons();
+                
+                // 开始游戏循环
+                this.gameInterval = setInterval(() => {
+                    if (this.gameActive) {
+                        this.timeLeft--;
+                        this.timerElement.textContent = this.timeLeft;
+                        
+                        if (this.timeLeft <= 0) {
+                            this.endGame();
+                        }
+                    }
+                }, 1000);
+
+                // 开始生成气球
+                this.balloonInterval = setInterval(() => {
+                    if (this.gameActive) {
+                        this.createBalloon();
+                    }
+                }, 800);
+            }
+
+            pauseGame() {
+                this.gameActive = !this.gameActive;
+                if (this.gameActive) {
+                    this.gameInterval = setInterval(() => {
+                        if (this.gameActive) {
+                            this.timeLeft--;
+                            this.timerElement.textContent = this.timeLeft;
+                            
+                            if (this.timeLeft <= 0) {
+                                this.endGame();
+                            }
+                        }
+                    }, 1000);
+                }
+            }
+
+            createBalloon() {
+                if (!this.gameActive) return;
+
+                const balloon = document.createElement('div');
+                balloon.className = 'balloon';
+                
+                // 随机颜色
+                const color = this.colors[Math.floor(Math.random() * this.colors.length)];
+                balloon.style.background = color;
+                
+                // 随机位置
+                const left = Math.random() * (this.gameBoard.offsetWidth - 60);
+                balloon.style.left = left + 'px';
+                balloon.style.top = this.gameBoard.offsetHeight + 'px';
+                
+                // 添加点击事件
+                balloon.addEventListener('click', () => {
+                    if (this.gameActive) {
+                        this.popBalloon(balloon);
+                        this.score += 10;
+                        this.scoreElement.textContent = this.score;
+                    }
+                });
+                
+                this.gameBoard.appendChild(balloon);
+                this.balloons.push(balloon);
+                
+                // 动画效果
+                this.animateBalloon(balloon);
+            }
+
+            animateBalloon(balloon) {
+                let top = parseInt(balloon.style.top);
+                const speed = 1 + Math.random() * 2;
+                
+                const move = () => {
+                    if (!this.gameActive) return;
+                    
+                    top -= speed;
+                    balloon.style.top = top + 'px';
+                    
+                    // 如果气球移出屏幕，移除它
+                    if (top < -100) {
+                        this.removeBalloon(balloon);
+                    } else {
+                        requestAnimationFrame(move);
+                    }
+                };
+                
+                move();
+            }
+
+            popBalloon(balloon) {
+                // 添加爆炸效果
+                balloon.style.transform = 'scale(1.5)';
+                balloon.style.opacity = '0';
+                
+                setTimeout(() => {
+                    this.removeBalloon(balloon);
+                }, 200);
+            }
+
+            removeBalloon(balloon) {
+                if (balloon.parentNode) {
+                    balloon.parentNode.removeChild(balloon);
+                }
+                this.balloons = this.balloons.filter(b => b !== balloon);
+            }
+
+            clearBalloons() {
+                this.balloons.forEach(balloon => {
+                    if (balloon.parentNode) {
+                        balloon.parentNode.removeChild(balloon);
+                    }
+                });
+                this.balloons = [];
+            }
+
+            endGame() {
+                this.gameActive = false;
+                clearInterval(this.gameInterval);
+                clearInterval(this.balloonInterval);
+                this.clearBalloons();
+                
+                this.finalScoreElement.textContent = this.score;
+                this.gameOverElement.style.display = 'block';
+            }
+        }
+
+        // 创建游戏实例
+        const game = new BalloonGame();
+
+        // 开始游戏函数
+        function startGame() {
+            game.startGame();
+        }
+
+        // 暂停游戏函数
+        function pauseGame() {
+            game.pauseGame();
+        }
+
+        // 页面加载时自动开始
+        window.addEventListener('load', () => {
+            // 可以在这里添加一些初始化代码
+        });
+    </script>
+</body>
+</html>

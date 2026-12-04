@@ -1,0 +1,51 @@
+<!DOCTYPE html> <!-- 声明HTML5文档类型 -->
+<html lang="zh-CN"> <!-- 定义HTML文档语言为简体中文 -->
+<head> <!-- 包含文档的元数据和引用 -->
+  <meta charset="UTF-8"> <!-- 定义字符编码为UTF-8 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"> <!-- 响应式设计，确保移动设备上的良好显示 -->
+  <title>毛玻璃效果</title> <!-- 定义网页标题 -->
+  <style> <!-- 定义CSS样式 -->
+    * { /* 选择所有HTML元素 */
+      margin: 0; /* 移除元素默认边距 */
+      padding: 0; /* 移除元素默认内边距 */
+      box-sizing: border-box; /* 使用border-box盒模型计算，边框包含在元素尺寸内 */
+    }
+    body { /* 选择body元素 */
+      font-family: 'Segoe UI', system-ui, sans-serif; /* 设置字体系列，提供备选方案 */
+      min-height: 100vh; /* 设置最小高度为视口高度，确保内容区域不被截断 */
+      display: flex; /* 使用弹性布局 */
+      justify-content: center; /* 水平居中 */
+      align-items: center; /* 垂直居中 */
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); /* 设置渐变背景，从左上到右下方向 */
+    }
+    .glass-card { /* 定义毛玻璃卡片的样式类 */
+      width: 90%; /* 设置卡片宽度为视口宽度的90% */
+      max-width: 400px; /* 设置最大宽度为400px，防止在大屏幕上过大 */
+      padding: 2rem; /* 设置内边距为2rem */
+      border-radius: 20px; /* 设置圆角为20px */
+      backdrop-filter: blur(15px); /* 创建模糊效果，使背景模糊 */
+      -webkit-backdrop-filter: blur(15px); /* 兼容Webkit浏览器的模糊效果 */
+      background: rgba(255, 255, 255, 0.15); /* 设置背景为半透明白色 */
+      border: 1px solid rgba(255, 255, 255, 0.2); /* 添加带透明度的白色边框 */
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2); /* 添加阴影效果 */
+      color: white; /* 设置文字颜色为白色 */
+      text-align: center; /* 文本居中对齐 */
+    }
+    .glass-card h1 { /* 选择卡片内的h1元素 */
+      margin-bottom: 1rem; /* 底部外边距为1rem */
+      font-weight: 600; /* 字体粗细为600，介于普通和粗体之间 */
+      font-size: 2rem; /* 字体大小为2rem */
+    }
+    .glass-card p { /* 选择卡片内的p元素 */
+      line-height: 1.6; /* 行高为1.6，提高可读性 */
+      opacity: 0.9; /* 文字透明度为0.9 */
+    }
+  </style>
+</head>
+<body> <!-- HTML文档的主体部分 -->
+  <div class="glass-card"> <!-- 创建毛玻璃效果卡片 -->
+    <h1>毛玻璃效果</h1> <!-- 卡片标题 -->
+    <p>这是使用CSS backdrop-filter实现的玻璃态效果。背景模糊和半透明边框创造了类似磨砂玻璃的质感。</p> <!-- 卡片描述文本 -->
+  </div>
+</body>
+</html> <!-- 结束HTML文档 -->

@@ -1,0 +1,24 @@
+cmder传输：
+scp -rP 31004 D:\model\lmstudio-community\Qwen3.6-35B-A3B-GGUF root@gpu-as8itlhxdg.ssh.gpu.csdn.net:/root/workspace/
+
+文件移动：
+mv ~/workspace/Qwen3.6-35B-A3B-GGUF ~/workspace/ollama_model/models
+
+创建modelfile
+cat > Modelfile << 'EOF'
+FROM /root/workspace/Qwen3.6-35B-A3B-Q4_K_M.gguf
+EOF
+
+强制创建：
+cat >| Modelfile << 'EOF'
+FROM /root/workspace/ollama_model/models/Qwen3.6-35B-A3B-GGUF/Qwen3.6-35B-A3B-Q4_K_M.gguf
+EOF
+
+添加模型：
+ollama create Qwen3.6-35B-A3B-Q4_K_M -f Modelfile
+
+添加ollama环境
+cat << 'EOF' | tee /etc/systemd/system/ollama.service.d/override.conf
+[Service]
+Environment="OLLAMA_MODELS=/root/workspace/ollama_model/"
+EOF

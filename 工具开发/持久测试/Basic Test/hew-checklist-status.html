@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEW 2026 — checklist 残タスク整理</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2b3441;
+  --fg:#e6edf3; --dim:#8b949e; --green:#3fb950; --amber:#d29922;
+  --red:#f85149; --coral:#ff7b72; --cyan:#58a6ff; --purple:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:"Segoe UI","Yu Gothic UI",Meiryo,sans-serif;line-height:1.7;padding:24px}
+.wrap{max-width:1400px;margin:0 auto}
+h1{font-size:26px;letter-spacing:.5px;margin-bottom:6px}
+.sub{color:var(--dim);font-size:14px;margin-bottom:20px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+input[type=search]{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:9px 13px;border-radius:7px;font-size:14px;min-width:290px}
+select{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:9px 11px;border-radius:7px;font-size:14px}
+.chip{background:var(--panel);border:1px solid var(--line);color:var(--dim);padding:7px 13px;border-radius:20px;font-size:13px;cursor:pointer;user-select:none;transition:.15s}
+.chip:hover{border-color:var(--cyan);color:var(--fg)}
+.chip.on{background:var(--cyan);border-color:var(--cyan);color:#06101c;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:22px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.st .n{font-size:28px;font-weight:700;line-height:1.2}
+.st .l{color:var(--dim);font-size:12px;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--panel);border-radius:10px;overflow:hidden}
+th{background:var(--panel2);text-align:left;padding:11px 12px;font-size:12px;color:var(--dim);font-weight:600;letter-spacing:.4px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap}
+th:hover{color:var(--fg)}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#1a2029}
+.qid{font-family:Consolas,monospace;font-weight:700;color:var(--cyan);white-space:nowrap}
+.ttl{font-weight:600;color:var(--fg)}
+.cat{color:var(--dim);font-size:12px}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap}
+.t-done{background:rgba(63,185,80,.15);color:var(--green);border:1px solid rgba(63,185,80,.35)}
+.t-part{background:rgba(210,153,34,.15);color:var(--amber);border:1px solid rgba(210,153,34,.35)}
+.t-todo{background:rgba(248,81,73,.13);color:var(--red);border:1px solid rgba(248,81,73,.32)}
+.t-na{background:rgba(139,148,158,.12);color:var(--dim);border:1px solid var(--line)}
+.br{font-family:Consolas,monospace;font-size:12px;color:var(--purple)}
+.br-c{font-family:Consolas,monospace;font-size:12px;color:var(--coral)}
+.note{color:var(--dim);font-size:12.5px;margin-top:5px}
+.ans{font-size:12.5px}
+.ans-y{color:var(--green)}
+.ans-n{color:var(--red)}
+.ans-p{color:var(--amber)}
+details{border-left:2px solid var(--line);padding-left:10px;margin-top:5px}
+summary{cursor:pointer;color:var(--cyan);font-size:12.5px}
+.ev{background:var(--panel2);border-radius:7px;padding:11px 13px;margin-top:9px;font-size:12.5px}
+.ev b{color:var(--coral)}
+.ev code{background:#0d1117;padding:1px 5px;border-radius:3px;color:var(--cyan);font-size:11.5px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0 20px;font-size:12.5px;color:var(--dim);align-items:center}
+.hint{color:var(--dim);font-size:12.5px;margin:14px 0 0;padding:11px 14px;background:var(--panel);border-left:3px solid var(--amber);border-radius:0 7px 7px 0}
+.warn{color:var(--amber)}
+@media print{
+  body{background:#fff;color:#111;padding:10px}
+  .bar,.stats,.hint{display:none}
+  table{font-size:10px}
+  th{background:#eee;color:#111}
+  td{border-color:#ccc}
+  .ev{background:#f5f5f5}
+  .qid,.br,.br-c,.ttl,.note,.ans{color:#111}
+  .t-done,.t-part,.t-todo,.t-na{color:#111;border-color:#999}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>HEW 2026 — checklist.md 残タスク整理</h1>
+<div class="sub">
+  対象: <code>terrible0901/Hal-Hew-2026-teams</code> ／ checklist.md（2026-11-17 監査、全51問）<br>
+  判定基準: <b>master の実コード</b>と各ブランチの diff を突合（静的なコード読解のみ。DB 実接続・起動検証は未実施）
+</div>
+
+<div class="bar">
+  <input type="search" id="q" placeholder="Q番号・機能名・ファイル名で検索…">
+  <span class="chip on" data-f="all">すべて</span>
+  <span class="chip" data-f="done">実装済み</span>
+  <span class="chip" data-f="part">一部実装</span>
+  <span class="chip" data-f="todo">未実装</span>
+  <span class="chip" data-f="na">保留・対象外</span>
+  <select id="br">
+    <option value="all">ブランチ: すべて</option>
+    <option value="master">master（統合済）</option>
+    <option value="feature/complete-auction-flow">feature/complete-auction-flow</option>
+    <option value="frontend/drawing-and-artwork">frontend/drawing-and-artwork</option>
+    <option value="frontend/extend-original">frontend/extend-original</option>
+    <option value="frontend/initial-flask-ui">frontend/initial-flask-ui</option>
+    <option value="takimoto_tests">takimoto_tests</option>
+    <option value="yusuke_front">yusuke_front</option>
+    <option value="handwriting-template">handwriting-template</option>
+    <option value="hirumi_back">hirumi_back</option>
+  </select>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="leg">
+  <span><span class="tag t-done">実装済み</span> master に実コードが存在</span>
+  <span><span class="tag t-part">一部実装</span> 部分的に実装・差異あり</span>
+  <span><span class="tag t-todo">未実装</span> 実コードなし（コメントのみ／棚卸しのみ）</span>
+  <span><span class="tag t-na">保留・対象外</span> 仕様確定待ち・スコープ外</span>
+</div>
+
+<table id="tbl">
+<thead><tr>
+  <th data-s="q">Q</th>
+  <th data-s="t">機能</th>
+  <th data-s="s">実装状況</th>
+  <th data-s="b">担当ブランチ</th>
+  <th data-s="a">回答</th>
+  <th data-s="e">根拠</th>
+</tr></thead>
+<tbody id="tb"></tbody>
+</table>
+
+<div class="hint">
+  <b>凡例と注意:</b> 「回答」は checklist 原文の承認状態。「はい」= 承認済 / 「未回答 / 承認待ち」= 未承認（checklist 冒頭の規定により未回答は承認扱いにしない）。<br>
+  実装状況の判定は master のソース読解に基づく。接続障害の Blocker 判定は静的な整合性評価であり、実アプリ起動ログではない。
+</div>
+</div>
+
+<script>
+const DATA=[
+{q:"Q01",t:"起動 / Startup",s:"done",b:["master"],a:"はい",cat:"接続を妨げる不整合",
+ d:"app/__init__.py が <code>from .home import routes</code> で実ファイル home/routes.py を正しく import。認証(auth)/admin/comments/favorites/search/streams の Blueprint 登録も __init__.py に揃っている（Q01 の import 修正とルート登録は完了）。",
+ e:"master:kakusyon/app/__init__.py:10-18"},
+
+{q:"Q02",t:"Flask 参照元の整理",s:"done",b:["master"],a:"yes",cat:"接続を妨げる不整合",
+ d:"home/routes.py・favorites/routes.py は <code>from flask import render_template, request, session …</code> で直接参照し、common.py 経由の未定義参照は解消。common.py は app と connect_sql のみを公開する薄い共通層に整理されている。",
+ e:"master:kakusyon/app/home/routes.py:7-9 / favorites/routes.py:7-9 / common.py:7-20"},
+
+{q:"Q03",t:"template/static 配置の修正",s:"part",b:["master","feature/complete-auction-flow"],a:"template/static配置を修正…",cat:"接続を妨げる不整合",
+ d:"Flask の template/static 探索先は app/templates・app/static に修正され、描画・作品詳細・マイページ等の実テンプレートが揃った。ただし Q03 の回答どおり一部 HTML は空ファイルのままで、手書き系（account_view / personal 等）は designs のViews 側に分断されている。",
+ e:"master:kakusyon/app/templates/ に index/login/signup/complete 等 21 ファイル"},
+
+{q:"Q04",t:"JSON API 契約",s:"todo",b:["master"],a:"はい（実装前に提示・許可取得が条件）",cat:"接続を妨げる不整合",
+ d:"バックエンドはフォーム POST＋リダイレクト中心。一覧・本人情報・残高など JSON API は未実装。master 側にある /auction/&lt;id&gt;/state・/notifications/read は一部 JSON だが、項目一覧・残高 API は存在しない。",
+ e:"master:app/home/routes.py は render_template 中心 / auctions/routes.py:68-76"},
+
+{q:"Q05",t:"Python バージョン統一",s:"na",b:["master"],a:"3.14.10へ統一します",cat:"重要な未実装・不整合",
+ d:"要件の回答。コード側の実装対象ではなく、環境準備事項。requirements.txt は pin 済みで 3.14 系可以选择。実環境の 3.14.10 導入は本リポジトリ外。",
+ e:"requirements.txt（35 パッケージ pin 済み）"},
+
+{q:"Q06",t:"mysql-connector-python の依存明記",s:"done",b:["master"],a:"requirements.txtにmysqlconnectorを追記します",cat:"重要な未実装・不整合",
+ d:"requirements.txt には <code>mysql-connector-python==9.5.0</code> が追記済み。ファイル名も requirements.txt → requirements.txt へ正規化されている。",
+ e:"master:requirements.txt:12 'mysql-connector-python==9.5.0'"},
+
+{q:"Q07",t:"メール不使用への統一と復旧コード",s:"part",b:["feature/complete-auction-flow"],a:"mail不使用に統一 / 仕様決定事項を参照",cat:"接続を妨げる不整合",
+ d:"master の deploy.sql で email カラムはコメントアウト済み（mail 不使用）。users には recovery_hash が無い。復旧コード（recover / profile/recovery ルート、recovery_hash カラム、recovery.html テンプレート）は <b>feature/complete-auction-flow ブランチにのみ</b>存在し、master には未統合。",
+ e:"master:DB-deploy/deploy.sql:8（email コメント化）vs feature:deploy.sql に recovery_hash + app/templates/recovery.html"},
+
+{q:"Q08",t:"出品SQL の正しさ",s:"part",b:["feature/complete-auction-flow"],a:"はい",cat:"接続を妨げる不整合",
+ d:"master の post_art は <code>INSERT INTO artworks (title, artist_id, description, image_path, category, draw_time)</code> へ SQL 定義どおりの列名で INSERT し、artist_id は users.id から解決。ただし作品→競売の2段INSERT・auction の項目・終了時刻のサーバー側計算は feature ブランチのみ。",
+ e:"master:app/artworks/routes.py:61-63 vs feature:app/artworks/routes.py"},
+
+{q:"Q09",t:"競売INSERT の列と入力契約",s:"todo",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"接続を妨げる不整合",
+ d:"master は <code>INSERT INTO auctions (artwork_id,start_price,current_price,end_time)</code> 4列4値で列数不一致の指摘は解消済みだが、終了時刻は form/args 混在で素通し。サーバー側での終了時刻計算（開催時間の選択値から算出）は feature ブランチに実装。承認は未取得。",
+ e:"master:app/artworks/routes.py:63 / feature:app/artworks/routes.py"},
+
+{q:"Q10",t:"ホームSQL の bids 参照",s:"done",b:["master"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"master の home/routes.py は <code>WHERE bids.bidder_id = %s</code> かつ <code>params = (user_id,)</code> で、参照カラムも単一要素タプルの形も正しい。指摘事項（user_id 参照の不一致・タプル形状）はいずれも解消済み。承認は未取得だが実装は済んでいる。",
+ e:"master:app/home/routes.py:31-34"},
+
+{q:"Q11",t:"作品ID・競売ID・slug の対応定義",s:"todo",b:["master","feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"master の post_bid と favorite はどちらも form の <code>art_id</code> を <code>auction_id</code> として.auctions.id へ渡しており、作品ID と競売ID が未区別。bid_history / auction_state は auction_id 正規化、feature ブランチは artworks/:id/download のような作品ID系ルートを持つが、slug 変換の共通関数は未実装。",
+ e:"master:app/auctions/routes.py:49-53 / favorites/routes.py:17-18"},
+
+{q:"Q12",t:"bids の UNIQUE 制約解除",s:"done",b:["master"],a:"未回答 / 承認待ち → はい",cat:"接続を妨げる不整合",
+ d:"master の deploy.sql は <code>auction_id BIGINT UNSIGNED NOT NULL, -- not unique</code> となり UNIQUE 制約が既に削除済み。複数入札履歴の保存が可能。",
+ e:"master:DB-deploy/deploy.sql bids 定義（auction_id に UNIQUE なし）"},
+
+{q:"Q13",t:"auctions の UNIQUE 制約解除（再出品対応）",s:"done",b:["master"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"master の deploy.sql は <code>artwork_id BIGINT UNSIGNED NOT NULL, -- not unique</code>。同時開催1件という業務制約はアプリ層で担保する想定で、DB は再出品可能に。",
+ e:"master:DB-deploy/deploy.sql auctions 定義"},
+
+{q:"Q14",t:"お気に入り commit・解除・一覧 API",s:"part",b:["master"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"master に <code>/favorite</code>（登録）・<code>/favorite/remove</code>（解除）・bookmarks 重複排除（UNIQUE INDEX idx_bookmark_user_auction）・本人一覧（home の view=favorites）が揃い、conn.commit() も正しく呼ばれる。作品重い favorites と競売 favorites の分離は未実装（bookmarks と artwork_bookmarks の2表は存在）。",
+ e:"master:app/favorites/routes.py:12-53 / DB-deploy/deploy.sql bookmarks + artwork_bookmarks"},
+
+{q:"Q15",t:"画像HTTP契約（POST 統一）",s:"done",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"master の image_service は保存関数のみで /upload_image ルートは GET 定義のままだが、feature ブランチでは POST ルート群（/draw/save 等）と PUT 系の正式保存契約に統一され、実POST 送信の描画JS（drawing-canvas.js / drawing-complete.js の更新）とともに落实到。",
+ e:"feature:app/artworks/routes.py（POST ルート）/ app/services/image_service.py"},
+
+{q:"Q16",t:"画像保存先の設定化と公開/非公開分離",s:"done",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"feature ブランチの image_service は <code>UPLOAD_FOLDER</code> 環境変数で保存先を設定化し、<code>PUBLIC=preview</code> / <code>PRIVATE=original</code> で公開プレビューと原寸を分離。master は未実装（app/services/art 固定）。",
+ e:"feature:app/services/image_service.py:13-17（PUBLIC/PRIVATE 定義）"},
+
+{q:"Q17",t:"失敗時整合性（一時保存・確実な終了）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"feature ブランチは checked_png 検証 → PRIVATE 書き出し → DB 登録の順で、transaction() による commit/rollback と確実なクローズ大幅度に改善。master の post_art は try/except で rollback はあるが cursor/conn.close() が例外時にスキップされ孤立画像の余地が残る。",
+ e:"master:app/artworks/routes.py:52-71 vs feature:app/common.py transaction()"},
+
+{q:"Q18",t:"画像検証（実PNG）と取得権限",s:"done",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"feature の image_service は Pillow で実PNG・1024×1024・5MiB を検証。取得は /drawings/&lt;filename&gt; が draft なら作者のみ、/artworks/&lt;id&gt;/download/&lt;kind&gt; が作者または落札確定者のみ許可。master は申告MIME のみで未実装。",
+ e:"feature:app/services/image_service.py:20-33, 38-98"},
+
+{q:"Q19",t:"認証・設定の環境変数分離",s:"done",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"feature の common.py は dotenv で .env を読み、SECRET_KEY を環境変数から取得（例示キーなら instance/session.key を自動生成）、DATABASE_URL から接続。master は <code>SECRET_KEY='korehahimituki-dayo'</code> と DB 認証情報のハードコードのまま。",
+ e:"master:app/common.py:12-20（ハードコード）vs feature:app/common.py:15-40"},
+
+{q:"Q20",t:"操作権限（認証・所有権・CSRF）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"feature ブランチは <code>@app.before_request reject_cross_site_posts</code> で同一オリジンPOST以外を 403 とし、各 mutating ルートでログイン確認と所有者/管理者判定を入れる。master には CSRF 検証が一切なく、favorite・post_bid 等に未認証アクセスが可能。",
+ e:"feature:app/common.py:80-89（reject_cross_site_posts）/ master:favorites/routes.py:12"},
+
+{q:"Q21",t:"入力検証（長さ・範囲・自己入札）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"重要な未実装・不整合",
+ d:"feature ブランチは作品説明の文字数と出品/入札の金額上限を送信前に検証（コミット0861d9c）。master は title/description/bid_amount に検証が一切なく、auction_detail 側の確認画面も無い。",
+ e:"feature commit 0861d9c「作品説明の文字数と出品・入札の金額上限を送信前に検証」"},
+
+{q:"Q22",t:"入札処理（差額消費・返還・価格更新）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち → はい",cat:"接続を妨げる不整合",
+ d:"feature ブランチの auctions/routes.py は record_bid / change_balance / notify により、差額消費・前最高入札者への返還・現在価格と winner_id の更新・履歴記録を単一トランザクションで処理。master は <code>INSERT INTO bids</code> のみで価格・残高・返還を一切更新しない。",
+ e:"master:app/auctions/routes.py:46-61（INSERTのみ）vs feature:app/auctions/routes.py record_bid()"},
+
+{q:"Q23",t:"落札確定・定期処理（close-auctions CLI）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"feature ブランチに <code>@app.cli.command(\"close-auctions\")</code> と settle() があり、終了競売の落札者確定・出品者への全額加算・落札者ダウンロード許可を行う。master には無。app/commands.py は master でもコメントのみ（6行）。",
+ e:"feature:app/auctions/routes.py（close-auctions CLI・settle）vs master:app/commands.py:1-6（コメントのみ）"},
+
+{q:"Q24",t:"自動入札（上限・1pt刻み・残高不足停止）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"feature ブランチは match_auto_bids() を実装し、auto_bid_settings を上限降順・同額なら先設定優先で判定、1pt 刻み、残高不足で is_active=0 停止＋通知。master には該当コードなし（DB の auto_bid_settings テーブルは存在）。",
+ e:"feature:app/auctions/routes.py match_auto_bids() / master:該当なし"},
+
+{q:"Q25",t:"取消・再出品（管理者/本人・返還）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"feature ブランチに <code>/auction/&lt;auction&gt;/cancel</code> と <code>/auction/&lt;auction&gt;/relist</code> 路由がある。cancellation_service.py は master でも feature でもコメントのみ（6行）で、サービス層への分離は未実施。",
+ e:"feature:app/auctions/routes.py（cancel・relist）/ master:app/services/cancellation_service.py:1-6"},
+
+{q:"Q26",t:"描画セッション（サーバー管理・期限）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"feature ブランチは /draw/start・/draw/freeze でサーバー管理型セッションと 60 秒保存猶予を持ち、draw_time の ENUM に '10s','30s','60s','300s' を追加（upgrade-drawing.sql として既存DB用の ALTER も用意）。master は draw_time が short/mid/long のまま。",
+ e:"feature:DB-deploy/upgrade-drawing.sql / app/artworks/routes.py（start_drawing・freeze_drawing）"},
+
+{q:"Q27",t:"途中復元（IndexedDB・仕様统一的）",s:"part",b:["frontend/drawing-and-artwork","frontend/extend-original"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"フロント3系統は drawing-engine.js / drawing-cache.js / drawing-canvas.js を持ち、drawing-cache.js は IndexedDB 復元を実装。frontend/extend-original が drawing-engine.js を 152 行動的、drawing-and-artwork / takimoto_tests が同系統。1024×1024 / PNG / 10レイヤー / 50操作 への統一は未確認。",
+ e:"frontend/extend-original:app/static/zip-ui/javascript/features/drawing-engine.js（152行差分）"},
+
+{q:"Q28",t:"正式保存（PNG＋レイヤーZIP両方）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"feature の image_service.write_drawing() が PNG と全レイヤーZIP（manifest.json 付き）を書き分け、公開プレビューは600px 縮小。DB は drawing_files テーブルで保存状態を管理。容量上限は MAX_CONTENT_LENGTH=57MiB。master は未実装。",
+ e:"feature:app/services/image_service.py write_drawing() / DB-deploy/deploy.sql drawing_files"},
+
+{q:"Q29",t:"下書き・モデル層（8モデル・各種サービス）",s:"todo",b:["master"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"master の app/models/*.py（8ファイル）、app/config.py、app/extensions.py、app/services/*（auction/cancellation/comment/stream/tag の5件）はいずれも<b>コメント1〜7行のみ</b>で実装なし。app/commands.py も同じ。SQL 直書き + mysql.connector のままであるため、SQLAlchemy 層は不在。",
+ e:"master:app/models/user.py:1-5 / config.py:1-5 / extensions.py:1-4 / services/auction_service.py:1-7"},
+
+{q:"Q30",t:"DBアクセス設計（SQL直書き vs ORM）",s:"na",b:["master"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"現コードは mysql.connector による SQL 直書き。requirements.txt には SQLAlchemy/Flask-Migrate/Flask-SQLAlchemy が pin 済みだがコードは未使用。どちらで進めるかの設計判断が未確定。",
+ e:"master:app/common.py:8（mysql.connector）/ requirements.txt:15-16,31"},
+
+{q:"Q31",t:"既存DB・移行（差分マイグレーション）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"master の deploy.sql は新規 CREATE のみ。feature ブランチは <code>DB-deploy/upgrade-drawing.sql</code>（ALTER TABLE ... ADD COLUMN IF NOT EXISTS / CONVERT TO CHARACTER SET）を追加し、既存hew を触らず差分適用できる。専用開発DBでの実接続検証は未実施。",
+ e:"feature:DB-deploy/upgrade-drawing.sql"},
+
+{q:"Q32",t:"DB実行条件（InnoDB・utf8mb4・UTC）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"master の deploy.sql は CREATE DATABASE に charset 指定なし。feature ブランチは <code>CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci</code> を付与し、接続は <code>time_zone=\"+09:00\"</code> 指定。実DBサーバー設定の検証は未実施。",
+ e:"feature:DB-deploy/deploy.sql:1 / app/common.py connect_sql()"},
+
+{q:"Q33",t:"DB関係・金額（artist_id・上限・符号）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"wallet_transactions.artist_id は artworks.artist_id を参照する構造。feature の change_balance() は users.point_balance を CAST(... AS SIGNED)+delta>=0 で差額減算し、UNSIGNED 範囲外を弾く。1億上限のpt換算など金額上限の確定は未回答。",
+ e:"master:DB-deploy/deploy.sql wallet_transactions / feature:app/auctions/routes.py change_balance()"},
+
+{q:"Q34",t:"通知（一覧/既読・種別網羅）",s:"part",b:["master","feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"master は notifications テーブルの参照と <code>/notifications/read</code>（既読化）を実装。feature は notify() で入札通知・残高不足停止通知を生成。旧 notification_deliveries / payment_intents テーブルは残置のまま未不使用化。",
+ e:"master:app/home/routes.py:147-165 / feature:app/auctions/routes.py notify()"},
+
+{q:"Q35",t:"ポイント・仮値（残高・取引履歴・ボーナス）",s:"part",b:["master","feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"master は wallet_transactions による取引履歴表示と point_balance 取得（home の view=wallet）。feature は入札・返還で wallet_transactions へ残高遷移を記録。1000/300/100pt のボーナス値と回数は仕様上も仮値のまま。",
+ e:"master:app/home/routes.py:127-146 / feature:app/auctions/routes.py change_balance()"},
+
+{q:"Q36",t:"認証UI（ユーザー名＋復旧コード）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"master の auth/routes.py は signup/log_in/login_page/logout/profile を持つ。feature は <code>/recover</code> と <code>/profile/recovery</code>（復旧コード再発行）と recovery.html を追加。Google/メール操作の無効化と入力欄の差し替えは前端作業が残る。",
+ e:"feature:app/auth/routes.py（recover・reissue）/ app/templates/recovery.html"},
+
+{q:"Q37",t:"表記の pt 統一・即決機能",s:"todo",b:["master"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"pt 表記への統一も即決（buy-now）機能の扱いはコードに未反映。master の SQL は start_price/current_price のみで即決価格カラムなし。auction-policy.js はフロント側にのみ存在。",
+ e:"master:DB-deploy/deploy.sql auctions（reserve_price  commented out）"},
+
+{q:"Q38",t:"開催・出品時間（イベント設定）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"feature の common.py は <code>EVENT_START / EVENT_END / APP_STOP</code> を環境変数で読み、event_open() で開催判定、operational_times() で停止時刻を配膳。出品時間も 5/10/15/20 分（初期値10分）へ対応。master は app/config.py がコメントのみで設定なし。",
+ e:"feature:app/common.py event_time()/event_open() / master:app/config.py:1-5"},
+
+{q:"Q39",t:"検索・公開状態（タグAND検索・履歴）",s:"part",b:["master"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"master の home/routes.py は visible_cards() でタグAND検索（tags.issubset）と category 絞り込み、status='active' の.public 判定、本人のお気に入り状態を行う。search/routes.py と tag_service.py はコメントのみ。",
+ e:"master:app/home/routes.py:84-110（visible_cards）/ app/search/routes.py:1-5"},
+
+{q:"Q40",t:"制作配信（ストリーム）",s:"todo",b:["master"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"app/streams/routes.py と app/services/stream_service.py は master でも feature でもコメントのみ（6行）。app/models/live_stream.py も5行。requirements.txt には aiortc/av/websockets が pin 済みだが未使用。映像方式・共有範囲・切断検知は仕様未決。",
+ e:"master:app/streams/routes.py:1-6 / app/services/stream_service.py:1-6 / app/models/live_stream.py:1-5"},
+
+{q:"Q41",t:"コメント・監査（200字/3秒・本人削除）",s:"todo",b:["master"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"app/comments/routes.py と app/services/comment_service.py は master でも feature でもコメントのみ（6行）。app/models/stream_comment.py も5行。DB 定義も stream_comment 相当のテーブルは master の deploy.sql に無い。",
+ e:"master:app/comments/routes.py:1-6 / app/services/comment_service.py:1-6 / app/models/stream_comment.py:1-5"},
+
+{q:"Q42",t:"QR・画像共有（公開プレビュー）",s:"part",b:["feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"feature ブランチは <code>app/artworks/qr.py</code> を新規追加し、<code>/api/qr-images</code> で JPEG 共有画像の検証（最大480px・100KiB）・token ハッシュ化・qr_previews 保存を行う。原寸PNG/ZIP の取得は作者/落札者に限定（Q18 と共通）。master には qr.py も qr_previews テーブルも無い。",
+ e:"feature:app/artworks/qr.py / DB-deploy/deploy.sql qr_previews"},
+
+{q:"Q43",t:"既存作品・データ移行",s:"na",b:["master"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"既存フロントの作品ID/作者/保存形式はブラウザーlocalStorage 前提で、MariaDB 数値ID へ自動移行する処理は無い。移行対象・作者アカウント対応の指定待ち。",
+ e:"master:app/home/routes.py の artworks JOIN users（ID体系はDB内完結）"},
+
+{q:"Q44",t:"未定の補助機能（プロフ画像・通知設定・閲覧履歴）",s:"part",b:["frontend/drawing-and-artwork","frontend/extend-original"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"前端の account-identity.js にプロフ画像/自己紹介/通知設定/閲覧履歴のUIは残るが、サーバー管理項目（API/DB定義）は無い。フロント分岐で对这些実装は進んでいるが、サーバー側の付け替えは未確定。",
+ e:"master:app/static/zip-ui/javascript/features/account-identity.js"},
+
+{q:"Q45",t:"表示・更新（ポーリング・再接続）",s:"part",b:["master","feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"master に <code>/auction/&lt;id&gt;/state</code>（価格・status・winner_id・残り秒）参照専用 API があり、auction-countdown.js が用它。feature ブランチも同じ API を拡張。3秒以内の更新目標・負荷検証は未実施。",
+ e:"master:app/auctions/routes.py:68-76 / static/js/auction-countdown.js"},
+
+{q:"Q46",t:"テスト・検証（自動テスト・実DB接続）",s:"todo",b:["master","takimoto_tests"],a:"未回答 / 承認待ち",cat:"重要な未実装・不整合",
+ d:"master に pytest / unittest 構成・テストファイルは皆無（app/artworks/test.js は断片的な手書きJSで自動テストではない）。takimoto_tests ブランチは frontend 系の差分のみで、バックエンドテスト追加は確認できず。実DB接続・起動・ブラウザ検証はいずれも未実施。",
+ e:"master:テストファイル検索で *.py テスト0件 / app/artworks/test.js:1-8"},
+
+{q:"Q47",t:"原本保護（コピー運用・Git設定）",s:"na",b:["master"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"運用方針の項目。master には元フロントの Jekyll 構成（WEB/ 配下）が残置され、hirumi_back コミットは「元のバックエンドを復元」している。dubious ownership 回避のコマンド限定読取方針は運用側の取り決めに依存し、リポジトリ内にコード体现はない。",
+ e:"master commit e4eb1a9「マージ前のバックエンドを復元し、確認済みのフロント追記版を統合」"},
+
+{q:"Q48",t:"レイアウトと新機能の入口（復旧コード・ZIP取得等）",s:"part",b:["master","feature/complete-auction-flow"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"feature ブランチは recovery.html（復旧コード画面）を新規追加し、auction_detail.html に自動入札・ZIPダウンロード等の操作枠を追加。front 系3分岐は setup.html / personal.html / related_artworks.html の入口を整備。専用入口のない操作は一部残存。",
+ e:"feature:app/templates/recovery.html / auction_detail.html（+44行）"},
+
+{q:"Q49",t:"文書・仕様の整合（docs 配置）",s:"todo",b:["master"],a:"未回答 / 承認待ち",cat:"資料・監査環境の確認",
+ d:"master の docs/ は ER図・db設計・仕様決定事項・関数定義・要件定義書 等11ファイルだが、ソース内コメントは「設計・要件/関数定義.md」という<b>実在しないパス</b>を参照（全 .py 冒頭のコメント）。README のリンクも docs/ と不一致。仕様決定事項が優先である旨の明記も未整備。",
+ e:"master:app/__init__.py:6 等 全サービス冒頭のコメント vs docs/実体パス"},
+
+{q:"Q50",t:"動作確認環境・公開（DB接続先・ポート）",s:"na",b:["master"],a:"未回答 / 承認待ち",cat:"仕様・運用の確認",
+ d:"feature ブランチは DATABASE_URL 環境変数で接続先・ポートを指定可能にし、SECRET_KEY も環境変数化。実環境の接続先・ポート指定と起動許可は未取得。本ローカル環境では 3306/5000 の待受は未確認（未実施）。",
+ e:"feature:app/common.py connect_sql()（DATABASE_URL 解析）"},
+
+{q:"Q51",t:"監査時の環境（Git 所有者の不一致）",s:"na",b:["master"],a:"未回答 / 承認待ち",cat:"資料・監査環境の確認",
+ d:"運用方針の項目。フロント元リポジトリで git status が dubious ownership を返した件への対処として、グローバル設定を変更せず対象パス限定の読取コマンドへ切り替える案。Git 側の所有者変更は行わない運用。リポジトリ内に実装を要するコードはなく、本 Clone 済み作業ツリーでは所有者に不一致が発生しないため追加の回避策は不要だった。",
+ e:"運用方針（コード差分なし）"}
+];
+
+const SL={done:"実装済み",part:"一部実装",todo:"未実装",na:"保留・対象外"};
+const SC={done:"t-done",part:"t-part",todo:"t-todo",na:"t-na"};
+let filter="all",sortKey="q",sortDir=1,branchF="all";
+
+function ansClass(a){
+  if(a.includes("未回答")) return "ans-n";
+  if(a.includes("はい")||a.includes("yes")) return "ans-y";
+  return "ans-p";
+}
+function render(){
+  const kw=document.getElementById("q").value.trim().toLowerCase();
+  let rows=DATA.filter(r=>{
+    if(filter!=="all"&&r.s!==filter) return false;
+    if(branchF!=="all"&&!r.b.includes(branchF)) return false;
+    if(kw){
+      const blob=(r.q+" "+r.t+" "+r.d+" "+r.e+" "+r.b.join(" ")).toLowerCase();
+      if(!blob.includes(kw)) return false;
+    }
+    return true;
+  });
+  rows.sort((a,b)=>{
+    let va,vb;
+    if(sortKey==="q"){va=+a.q.slice(1);vb=+b.q.slice(1);}
+    else if(sortKey==="s"){const o={todo:0,part:1,done:2,na:3};va=o[a.s];vb=o[b.s];}
+    else if(sortKey==="b"){va=a.b.join();vb=b.b.join();}
+    else if(sortKey==="a"){va=a.a;vb=b.a;}
+    else {va=a.t;vb=b.t;}
+    return va<vb?-sortDir:va>vb?sortDir:0;
+  });
+  document.getElementById("tb").innerHTML=rows.map(r=>`
+   <tr>
+    <td class="qid">${r.q}</td>
+    <td><div class="ttl">${r.t}</div><div class="cat">${r.cat}</div></td>
+    <td><span class="tag ${SC[r.s]}">${SL[r.s]}</span></td>
+    <td>${r.b.map(b=>`<span class="${b==="master"?"br":"br-c"}">${b}</span>`).join("<br>")}</td>
+    <td class="ans ${ansClass(r.a)}">${r.a}</td>
+    <td><details><summary>根拠を開く</summary><div class="ev">${r.d}<br><br><b>確認箇所:</b> <code>${r.e}</code></div></details></td>
+   </tr>`).join("");
+  const c={done:0,part:0,todo:0,na:0};DATA.forEach(r=>c[r.s]++);
+  document.getElementById("stats").innerHTML=
+    `<div class="st"><div class="n" style="color:var(--cyan)">${DATA.length}</div><div class="l">全Q項目</div></div>
+     <div class="st"><div class="n" style="color:var(--green)">${c.done}</div><div class="l">実装済み</div></div>
+     <div class="st"><div class="n" style="color:var(--amber)">${c.part}</div><div class="l">一部実装</div></div>
+     <div class="st"><div class="n" style="color:var(--red)">${c.todo}</div><div class="l">未実装</div></div>
+     <div class="st"><div class="n" style="color:var(--dim)">${c.na}</div><div class="l">保留・対象外</div></div>
+     <div class="st"><div class="n" style="color:var(--coral)">${DATA.filter(r=>r.a.includes("未回答")).length}</div><div class="l">承認未取得</div></div>`;
+}
+document.getElementById("q").addEventListener("input",render);
+document.getElementById("br").addEventListener("change",e=>{branchF=e.target.value;render()});
+document.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{
+  document.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
+  c.classList.add("on");filter=c.dataset.f;render();
+}));
+document.querySelectorAll("th[data-s]").forEach(th=>th.addEventListener("click",()=>{
+  const k=th.dataset.s;
+  sortDir=(sortKey===k)?-sortDir:1;sortKey=k;render();
+}));
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#f8f5ed">
+<meta name="color-scheme" content="light">
+<meta name="description" content="从批量改名到端口探活：用 8 个 30 行以内的 Python 脚本，学会把重复劳动变成可复用的自动化工具。">
+<title>自动化工具学习手册 · 从 20 行脚本开始</title>
+<script>document.documentElement.classList.add("js");</script>
+<style>
+  :root {
+    --paper: #f8f5ed;
+    --paper-2: #f0ebdf;
+    --card: #fffdf7;
+    --ink: #151b1e;
+    --ink-2: #3b474b;
+    --muted: #707a7d;
+    --line: #ddd6c6;
+    --line-2: #c6bda8;
+    --orange: #d4552f;
+    --orange-soft: #f7e4da;
+    --green: #2f6a52;
+    --green-soft: #e3efe7;
+    --blue: #2b5f85;
+    --code: #151b1e;
+    --code-2: #1d262a;
+    --code-ink: #e9e5d9;
+    --radius: 16px;
+    --shadow: 0 28px 60px -34px rgba(21, 27, 30, .45);
+    --sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+    --mono: "Cascadia Code", "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; }
+  button { color: inherit; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  a { color: var(--blue); }
+  [hidden] { display: none !important; }
+  ::selection { background: rgba(212, 85, 47, .22); }
+
+  .skip-link {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    z-index: 100;
+    padding: 10px 16px;
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 6px;
+    transform: translateY(-180%);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  .skip-link:focus { transform: translateY(0); }
+
+  .wrap { width: min(1180px, calc(100% - 44px)); margin: 0 auto; }
+  .mono { font-family: var(--mono); }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(248, 245, 237, .88);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-in { display: flex; align-items: center; gap: 26px; min-height: 64px; }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: var(--ink);
+    text-decoration: none;
+    font: 700 11.5px var(--mono);
+    letter-spacing: .16em;
+    white-space: nowrap;
+  }
+  .brand-mark {
+    position: relative;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--ink);
+    flex: 0 0 auto;
+  }
+  .brand-mark::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    background: var(--orange);
+  }
+  .nav { display: flex; gap: 2px; margin-left: auto; }
+  .nav a {
+    padding: 7px 12px;
+    border-radius: 999px;
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 13px;
+    transition: background .2s, color .2s;
+  }
+  .nav a:hover { background: var(--paper-2); color: var(--ink); }
+  .nav a.is-active { background: var(--orange-soft); color: var(--orange); }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+    font: 600 12px var(--mono);
+    color: var(--ink-2);
+  }
+  .progress svg { display: block; }
+  .ring-bg { fill: none; stroke: var(--line); stroke-width: 3; }
+  .ring-fg {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+    transition: stroke-dashoffset .5s var(--ease);
+  }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative;
+    padding: 76px 0 84px;
+    border-bottom: 1px solid var(--line);
+    background-image: radial-gradient(rgba(21, 27, 30, .055) 1px, transparent 1px);
+    background-size: 22px 22px;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    right: -180px;
+    top: -260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(212, 85, 47, .15), transparent 64%);
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr);
+    gap: 60px;
+    align-items: center;
+  }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 22px;
+    color: var(--orange);
+    font: 700 11px var(--mono);
+    letter-spacing: .18em;
+    text-transform: uppercase;
+  }
+  .eyebrow::before { content: ""; width: 26px; height: 2px; background: currentColor; }
+  .hero h1 {
+    margin: 0 0 26px;
+    font-size: clamp(38px, 5.6vw, 70px);
+    line-height: 1.07;
+    letter-spacing: -.028em;
+    font-weight: 800;
+  }
+  .mark { background: linear-gradient(transparent 64%, rgba(212, 85, 47, .26) 64%); }
+  .lede { max-width: 35em; margin: 0 0 32px; color: var(--ink-2); font-size: 16.5px; }
+  .lede strong { color: var(--ink); border-bottom: 2px solid var(--orange); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 38px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background .2s, border-color .2s, transform .2s var(--ease);
+  }
+  .btn:hover { background: var(--orange); border-color: var(--orange); transform: translateY(-1px); }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover { background: var(--paper-2); border-color: var(--ink); color: var(--ink); }
+  .stats { display: flex; gap: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+  .stat b { display: block; font: 700 27px/1.2 var(--mono); letter-spacing: -.03em; }
+  .stat b small { font-size: 12px; letter-spacing: 0; }
+  .stat span { font-size: 12px; color: var(--muted); }
+
+  .terminal {
+    background: var(--code);
+    border: 1px solid #2a3438;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    transform: rotate(1.4deg);
+    overflow: hidden;
+  }
+  .term-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, .08);
+    color: #8e9a9d;
+    font: 500 11px var(--mono);
+  }
+  .term-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+  .term-body {
+    padding: 18px 20px 22px;
+    color: var(--code-ink);
+    font: 13px/1.9 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .prompt { color: #ff9e7a; }
+  .dim { color: #78868a; }
+  .ok { color: #a8d08d; }
+  .term-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+    color: #78868a;
+    font: 11px var(--mono);
+  }
+  .caption { margin: 14px 0 0; text-align: center; color: var(--muted); font-size: 12px; }
+
+  /* ---------- sections ---------- */
+  .section { padding: 84px 0; border-bottom: 1px solid var(--line); }
+  .section.alt { background: var(--paper-2); }
+  .section-head {
+    display: grid;
+    grid-template-columns: 86px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    margin-bottom: 40px;
+  }
+  .sec-no { color: var(--orange); font: 800 15px var(--mono); letter-spacing: .1em; padding-top: 10px; }
+  .sec-no::after { content: ""; display: block; width: 30px; height: 2px; margin-top: 10px; background: var(--orange); }
+  .section h2 {
+    margin: 0 0 12px;
+    font-size: clamp(26px, 3.4vw, 40px);
+    line-height: 1.2;
+    letter-spacing: -.02em;
+  }
+  .sec-sub { max-width: 52em; margin: 0; color: var(--ink-2); font-size: 15px; }
+
+  p code, li code, td code, .checkline code {
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--paper-2);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: .88em;
+  }
+  .section.alt p code, .section.alt li code { background: var(--card); }
+
+  /* ---------- decider ---------- */
+  .decider { display: grid; grid-template-columns: 1.04fr .96fr; gap: 18px; align-items: start; }
+  .panel {
+    padding: 26px 28px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  .panel-title {
+    margin: 0 0 14px;
+    color: var(--muted);
+    font: 700 11px var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .q {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 4px;
+    border: 0;
+    border-bottom: 1px dashed var(--line);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+  }
+  .q:last-of-type { border-bottom: 0; }
+  .q:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 6px; }
+  .q-index { color: var(--muted); font: 700 11px var(--mono); letter-spacing: .08em; }
+  .q-text { color: var(--ink-2); font-size: 13.5px; line-height: 1.5; }
+  .q-text b { display: block; margin-bottom: 2px; color: var(--ink); font-size: 14px; transition: color .2s; }
+  .switch {
+    position: relative;
+    justify-self: end;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--line);
+    transition: background .2s;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+    transition: transform .2s var(--ease);
+  }
+  .q[aria-checked="true"] .switch { background: var(--orange); }
+  .q[aria-checked="true"] .switch::after { transform: translateX(18px); }
+  .q[aria-checked="true"] .q-text b { color: var(--orange); }
+
+  .verdict { display: flex; flex-direction: column; }
+  .verdict-meter { display: flex; gap: 6px; margin: 0 0 22px; }
+  .verdict-meter i { flex: 1; height: 5px; border-radius: 3px; background: var(--line); transition: background .25s; }
+  .verdict-meter i.on { background: var(--orange); }
+  .verdict h3 { margin: 0 0 10px; font-size: 24px; letter-spacing: -.01em; }
+  .verdict p { margin: 0 0 18px; color: var(--ink-2); font-size: 14.5px; }
+  .verdict-example {
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .verdict-example b {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font: 700 9.5px var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .verdict-next {
+    margin-top: auto !important;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: var(--muted) !important;
+    font-size: 13px !important;
+  }
+  .verdict[data-level="high"] h3 { color: var(--green); }
+  .verdict[data-level="high"] .verdict-meter i.on { background: var(--green); }
+  .verdict[data-level="mid"] h3,
+  .verdict[data-level="low"] h3 { color: var(--orange); }
+  .verdict[data-level="idle"] h3 { color: var(--muted); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+  .list-card {
+    padding: 22px 26px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+  }
+  .list-card h3 { margin: 0 0 8px; font-size: 15px; }
+  .list-card ul { margin: 0; padding: 0; list-style: none; }
+  .list-card li {
+    position: relative;
+    padding: 7px 0 7px 24px;
+    border-bottom: 1px dashed var(--line);
+    color: var(--ink-2);
+    font-size: 13.5px;
+  }
+  .list-card li:last-child { border-bottom: 0; }
+  .list-card li::before {
+    position: absolute;
+    left: 0;
+    top: 6px;
+    font: 700 13px var(--mono);
+  }
+  .list-card.yes li::before { content: "+"; color: var(--green); }
+  .list-card.no li::before { content: "−"; color: var(--muted); }
+
+  .callout {
+    display: flex;
+    gap: 14px;
+    margin-top: 18px;
+    padding: 20px 24px;
+    border-left: 3px solid var(--orange);
+    border-radius: 0 10px 10px 0;
+    background: var(--orange-soft);
+    color: var(--ink-2);
+    font-size: 14.5px;
+  }
+  .callout b { color: var(--ink); }
+
+  /* ---------- five parts ---------- */
+  .parts {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 32px;
+    padding: 0;
+    list-style: none;
+  }
+  .part {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .part::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 14px;
+    right: 14px;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: var(--line-2);
+  }
+  .part.core { border-color: var(--orange); background: #fff8f3; }
+  .part.core::before { background: var(--orange); }
+  .part-badge {
+    position: absolute;
+    top: -10px;
+    right: 12px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--orange);
+    color: #fff;
+    font: 700 9px var(--mono);
+    letter-spacing: .08em;
+  }
+  .part-no { color: var(--muted); font: 800 12px var(--mono); letter-spacing: .1em; }
+  .part.core .part-no { color: var(--orange); }
+  .part-en { margin: 10px 0 3px; color: var(--orange); font: 700 10px var(--mono); letter-spacing: .16em; }
+  .part h3 { margin: 0 0 8px; font-size: 17px; }
+  .part p { margin: 0 0 14px; color: var(--ink-2); font-size: 12.8px; line-height: 1.65; }
+  .part-q {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    color: var(--muted);
+    font: 11px var(--mono);
+  }
+  .notes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 30px; }
+  .note {
+    padding: 14px 16px;
+    border-left: 2px solid var(--orange);
+    background: var(--card);
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .note b { display: block; margin-bottom: 3px; color: var(--ink); }
+
+  .code-card {
+    min-width: 0;
+    border: 1px solid #263135;
+    border-radius: 12px;
+    background: var(--code);
+    overflow: hidden;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, .07);
+    background: var(--code-2);
+  }
+  .code-head .file { color: #c7d0d2; font: 600 11px var(--mono); }
+  .code-head .lang { margin-left: auto; color: #78868a; font: 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+  .copy {
+    margin-left: 4px;
+    padding: 4px 9px;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 6px;
+    background: transparent;
+    color: #c7d0d2;
+    font: 11px var(--mono);
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .copy:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+  .copy.ok { border-color: #7fae7a; color: #a8d08d; }
+  pre {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    color: var(--code-ink);
+    font: 12.5px/1.75 var(--mono);
+    tab-size: 4;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; color: inherit; }
+  .tok-c { color: #7f8b8f; }
+  .tok-s { color: #b8d98a; }
+  .tok-k { color: #ff9e7a; }
+  .tok-n { color: #f2c94c; }
+  .tok-f { color: #8ecae6; }
+
+  /* ---------- route ---------- */
+  .route-top { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+  .progress-box { flex: 1; min-width: 260px; }
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font: 600 12px var(--mono);
+  }
+  .bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .bar span {
+    display: block;
+    width: 0;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--orange), #e8a15c);
+    transition: width .5s var(--ease);
+  }
+  .reset {
+    padding: 6px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 12px var(--mono);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .reset:hover { color: var(--orange); }
+
+  .setup {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    margin: 0 0 20px;
+    padding: 16px 20px;
+    border: 1px dashed var(--line-2);
+    border-radius: 12px;
+    background: var(--card);
+  }
+  .setup-label {
+    flex: 0 0 auto;
+    padding-top: 2px;
+    color: var(--orange);
+    font: 700 10px var(--mono);
+    letter-spacing: .12em;
+    white-space: nowrap;
+  }
+  .setup ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-2);
+    font-size: 12.5px;
+  }
+  .setup li::before { content: "·"; margin-right: 6px; color: var(--line-2); }
+
+  .day-index { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 26px; }
+  .day-index a {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--card);
+    color: var(--ink-2);
+    text-decoration: none;
+    font-size: 12.5px;
+    transition: border-color .2s, transform .2s var(--ease);
+  }
+  .day-index a b { color: var(--orange); font: 700 10px var(--mono); }
+  .day-index a:hover { border-color: var(--ink); transform: translateY(-1px); }
+
+  .day {
+    margin-bottom: 18px;
+    padding: 26px 28px 24px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    scroll-margin-top: 84px;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .day.is-done { border-color: #a9c6b6; box-shadow: inset 3px 0 0 var(--green); }
+  .day-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+  .day-no { color: var(--line-2); font: 800 30px/1 var(--mono); letter-spacing: -.03em; }
+  .day.is-done .day-no { color: var(--green); }
+  .day-title { flex: 1; min-width: 190px; }
+  .day-title h3 { margin: 0 0 3px; font-size: 21px; letter-spacing: -.01em; }
+  .day-title p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .done-btn {
+    padding: 8px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s, color .2s, border-color .2s;
+  }
+  .done-btn:hover { border-color: var(--green); color: var(--green); }
+  .done-btn[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+  .day-body { display: grid; grid-template-columns: minmax(0, .84fr) minmax(0, 1.16fr); gap: 26px; align-items: start; }
+  .pain { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+  .pain b {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font: 700 10px var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+  .why { margin: 0 0 14px; padding-left: 18px; color: var(--ink-2); font-size: 13.5px; }
+  .why li { margin-bottom: 6px; }
+  .why li::marker { color: var(--orange); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
+  .chips li {
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font: 11px var(--mono);
+  }
+  .checkline {
+    margin: 0 0 10px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    background: var(--paper-2);
+    color: var(--ink-2);
+    font-size: 13px;
+  }
+  .checkline b { color: var(--ink); }
+  .try { margin: 0; color: var(--muted); font-size: 13px; }
+  .try b { color: var(--ink-2); }
+  .alldone {
+    margin-top: 6px;
+    padding: 18px 22px;
+    border: 1px solid #b6d3c2;
+    border-radius: 12px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 14px;
+  }
+
+  /* ---------- guards ---------- */
+  .guards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 24px; }
+  .guard {
+    display: flex;
+    gap: 14px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+  }
+  .guard:nth-child(5) { grid-column: span 2; }
+  .guard-no { padding-top: 2px; color: var(--orange); font: 800 13px var(--mono); }
+  .guard h3 { margin: 0 0 6px; font-size: 16px; }
+  .guard p { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+  .redline {
+    margin-top: 22px;
+    padding: 22px 26px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: #e9e5d9;
+    font-size: 14.5px;
+  }
+  .redline b {
+    display: block;
+    margin-bottom: 8px;
+    color: #ff9e7a;
+    font: 700 10px var(--mono);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- table ---------- */
+  .table-wrap {
+    margin: 18px 0 30px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    overflow-x: auto;
+  }
+  table { width: 100%; min-width: 580px; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper-2);
+    color: var(--muted);
+    text-align: left;
+    font: 700 10.5px var(--mono);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  td { padding: 13px 16px; border-bottom: 1px solid var(--line); color: var(--ink-2); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--ink); font-weight: 600; }
+
+  /* ---------- project ---------- */
+  .project {
+    display: grid;
+    grid-template-columns: 1.06fr .94fr;
+    margin-top: 30px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    overflow: hidden;
+  }
+  .project-main { padding: 32px 34px; }
+  .project-main h3 { margin: 0 0 8px; font-size: 21px; letter-spacing: -.01em; }
+  .project-main > p { margin: 0 0 22px; color: var(--ink-2); font-size: 14px; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .steps li {
+    position: relative;
+    padding: 0 0 16px 40px;
+    color: var(--ink-2);
+    font-size: 13.5px;
+  }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps li::before {
+    position: absolute;
+    top: 1px;
+    left: 0;
+    padding: 2px 6px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    color: var(--orange);
+    font: 700 10px var(--mono);
+    content: counter(s, decimal-leading-zero);
+    counter-increment: s;
+  }
+  .project-side { padding: 32px 34px; background: var(--ink); color: #e9e5d9; }
+  .project-side .panel-title { color: #8e9a9d; }
+  .project-side h3 { margin: 0; font-size: 17px; }
+  .side-list { margin: 14px 0 0; padding: 0; list-style: none; font-size: 13.5px; }
+  .side-list li { position: relative; padding: 9px 0 9px 24px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+  .side-list li:last-child { border-bottom: 0; }
+  .side-list li::before { content: "✓"; position: absolute; left: 0; color: #a8d08d; font-weight: 700; }
+
+  /* ---------- cheat ---------- */
+  .cheat { margin-top: 26px; padding: 0 22px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  .cheat summary { padding: 18px 0; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
+  .cheat summary::-webkit-details-marker { display: none; }
+  .cheat summary::after { content: "+"; float: right; color: var(--orange); font: 400 18px var(--mono); }
+  .cheat[open] summary::after { content: "−"; }
+  .cheat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; padding: 0 0 20px; }
+  .cheat-grid div { display: flex; gap: 12px; padding: 8px 0; border-top: 1px dashed var(--line); font-size: 13px; }
+  .cheat-grid code { flex: 0 0 86px; color: var(--orange); font: 600 12px var(--mono); }
+  .cheat-grid span { color: var(--ink-2); }
+
+  /* ---------- footer ---------- */
+  .footer { padding: 44px 0 64px; color: var(--muted); font-size: 12.5px; }
+  .footer-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+  .footer .mono { letter-spacing: .1em; color: var(--ink-2); }
+  .footer p { margin: 0 0 6px; }
+
+  .to-top {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 40;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--ink);
+    font: 16px var(--mono);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    box-shadow: 0 12px 26px -14px rgba(0, 0, 0, .4);
+    transition: opacity .25s, transform .25s var(--ease);
+  }
+  .to-top.show { opacity: 1; pointer-events: auto; transform: none; }
+
+  .js .reveal {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity .6s var(--ease), transform .6s var(--ease);
+  }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+    .btn, .day-index a, .copy, .switch::after { transition: none; }
+  }
+
+  @media (max-width: 1020px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 44px; }
+    .terminal { transform: none; max-width: 640px; }
+    .decider { grid-template-columns: 1fr; }
+    .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .day-body { grid-template-columns: 1fr; }
+    .split { grid-template-columns: 1fr; }
+    .project { grid-template-columns: 1fr; }
+    .day-index { grid-template-columns: repeat(2, 1fr); }
+    .guards { grid-template-columns: 1fr; }
+    .guard:nth-child(5) { grid-column: auto; }
+    .notes { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 900px) {
+    .nav { display: none; }
+    .progress { margin-left: auto; }
+  }
+  @media (max-width: 640px) {
+    .wrap { width: min(1180px, calc(100% - 32px)); }
+    .hero { padding: 52px 0 60px; }
+    .section { padding: 58px 0; }
+    .section-head { grid-template-columns: 1fr; gap: 8px; }
+    .sec-no::after { display: none; }
+    .stats { gap: 22px; }
+    .stat b { font-size: 22px; }
+    .parts { grid-template-columns: 1fr; }
+    .day { padding: 20px 18px; }
+    .day-no { font-size: 24px; }
+    .setup { flex-direction: column; gap: 8px; }
+    .cheat-grid { grid-template-columns: 1fr; }
+    .project-main, .project-side { padding: 24px 22px; }
+    .guard:nth-child(5) { grid-column: auto; }
+  }
+
+  @media print {
+    .topbar, .to-top, .actions, .copy, .done-btn, .reset, .term-head { display: none !important; }
+    body { background: #fff; }
+    .hero { background: none; padding-top: 20px; }
+    .terminal { transform: none; box-shadow: none; }
+    .day, .panel, .list-card, .guard, .project { break-inside: avoid; }
+    .section { padding: 28px 0; }
+    .js .reveal { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#top">跳到正文</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Automation Lab</span>
+    </a>
+    <nav class="nav" aria-label="章节导航">
+      <a href="#start">判断</a>
+      <a href="#anatomy">结构</a>
+      <a href="#path">路线</a>
+      <a href="#guards">护栏</a>
+      <a href="#next">进阶</a>
+    </nav>
+    <div class="progress" title="学习进度：8 天中已完成的数量">
+      <svg viewBox="0 0 36 36" width="26" height="26" aria-hidden="true">
+        <circle class="ring-bg" cx="18" cy="18" r="15.5"></circle>
+        <circle class="ring-fg" cx="18" cy="18" r="15.5" pathLength="100"></circle>
+      </svg>
+      <span id="progressText">0/8</span>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Automation Lab · 自动化工具学习手册</p>
+        <h1>从 20 行脚本<br>到 <span class="mark">自动化工具</span></h1>
+        <p class="lede">参考《Python 的实际运用场景》的结论：Python 不是万能工具，是<strong>万能胶水</strong>。这份手册不教语法，只带你把手动流程拆成「输入 → 处理 → 输出」，再用标准库粘成一个能反复运行的小工具。</p>
+        <div class="actions">
+          <a class="btn" href="#day1">从 Day 01 开始 <span aria-hidden="true">→</span></a>
+          <a class="btn ghost" href="#start">先测值不值得自动化</a>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>08</b><span>个实战脚本</span></div>
+          <div class="stat"><b>30<small>min</small></b><span>每个大约耗时</span></div>
+          <div class="stat"><b>stdlib</b><span>优先只用标准库</span></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="terminal" aria-label="脚本运行示意">
+          <div class="term-head">
+            <span class="term-dot" style="background:#e06c5c"></span>
+            <span class="term-dot" style="background:#e0b25c"></span>
+            <span class="term-dot" style="background:#7fae7a"></span>
+            <span style="margin-left:6px">rename.py — ~/Downloads/notes</span>
+          </div>
+          <div class="term-body"><span class="prompt">$</span> python rename.py
+IMG_2041.txt  →  001.txt
+IMG_2042.txt  →  002.txt
+IMG_2043.txt  →  003.txt
+<span class="dim">...</span>
+<span class="dim">跳过 IMG_2050.txt：010.txt 已存在</span>
+<span class="ok">✓ 完成：重命名 12 个，跳过 1 个</span></div>
+          <div class="term-foot"><span>第一次 40 分钟</span><span>之后每次 2 秒</span></div>
+        </div>
+        <p class="caption">第二次开始，这件事的成本是 0。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="start">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="sec-no">01</span>
+        <div>
+          <h2>先判断：这件事值得写成工具吗</h2>
+          <p class="sec-sub">清单里的口诀是「不问 Python 能做什么，改问我下周要解决哪个麻烦」。把它拆成四个问题，答完再决定要不要动手。</p>
+        </div>
+      </div>
+
+      <div class="decider reveal">
+        <div class="panel">
+          <p class="panel-title">四个问题 · 点一下切换是 / 否</p>
+          <button class="q" type="button" role="switch" aria-checked="false">
+            <span class="q-index">Q1</span>
+            <span class="q-text"><b>频率</b>每周至少 3 次，或每月至少 10 次</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="q" type="button" role="switch" aria-checked="false">
+            <span class="q-index">Q2</span>
+            <span class="q-text"><b>规则</b>每一步都能写成「如果…就…」，不需要临场判断</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="q" type="button" role="switch" aria-checked="false">
+            <span class="q-index">Q3</span>
+            <span class="q-text"><b>可逆</b>出错能马上发现，并且有备份或撤销办法</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+          <button class="q" type="button" role="switch" aria-checked="false">
+            <span class="q-index">Q4</span>
+            <span class="q-text"><b>边界</b>能说清输入是什么、输出放到哪里</span>
+            <span class="switch" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="panel verdict" data-level="idle" aria-live="polite">
+          <p class="panel-title">结论</p>
+          <div class="verdict-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <h3 id="verdictTitle">还没有回答</h3>
+          <p id="verdictBody">把左边四个开关依次打开，这里会给出结论和下一步。</p>
+          <div class="verdict-example"><b>对照例子</b>每周手动合并 5 个 CSV，规则固定、输出到新文件——4 / 4，直接写。</div>
+          <p class="verdict-next" id="verdictNext">提示：四个问题全部为「是」，才值得做全自动。</p>
+        </div>
+      </div>
+
+      <div class="split reveal">
+        <div class="list-card yes">
+          <h3>值得自动化</h3>
+          <ul>
+            <li>高频且规则固定：每周多次，步骤每次一样</li>
+            <li>输入输出明确：哪个目录、哪些文件、什么格式</li>
+            <li>容易手滑：编号、日期、复制粘贴这类精细重复</li>
+            <li>等待型任务：轮询状态、定时备份、批量检查</li>
+          </ul>
+        </div>
+        <div class="list-card no">
+          <h3>不值得自动化</h3>
+          <ul>
+            <li>只做一次，或每次规则都不一样</li>
+            <li>需要审美、判断、沟通才能完成</li>
+            <li>不可逆且没有备份：删除、发送、付款</li>
+            <li>写脚本的时间超过手动做完的时间</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout reveal">
+        <span aria-hidden="true">※</span>
+        <p><b>先手动做一遍，把步骤记成 5 条以内的清单。</b>手动做的时候，你才会发现隐藏的分支和例外——这些正是后面「护栏」的来源。第二步开始，才值得交给脚本。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="anatomy">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="sec-no">02</span>
+        <div>
+          <h2>一个自动化工具的五个零件</h2>
+          <p class="sec-sub">新手只写「处理」，所以脚本只能跑一次。工具需要把另外四个零件补齐，才能反复用、敢给别人用。</p>
+        </div>
+      </div>
+
+      <ol class="parts reveal">
+        <li class="part">
+          <span class="part-no">01</span>
+          <span class="part-en">Input</span>
+          <h3>输入</h3>
+          <p>从哪拿数据：目录、CSV、日志、接口、剪贴板。先回答「哪些文件、要不要排除」。</p>
+          <span class="part-q">问：只处理谁？</span>
+        </li>
+        <li class="part core">
+          <span class="part-badge">新手只写这里</span>
+          <span class="part-no">02</span>
+          <span class="part-en">Transform</span>
+          <h3>处理</h3>
+          <p>唯一的核心逻辑：改名、统计、合并、筛选。一个函数只做一件事，不碰读写。</p>
+          <span class="part-q">问：规则是什么？</span>
+        </li>
+        <li class="part">
+          <span class="part-no">03</span>
+          <span class="part-en">Output</span>
+          <h3>输出</h3>
+          <p>写到哪：优先新目录或新文件，别原地修改。先写临时文件，确认后再替换。</p>
+          <span class="part-q">问：写到哪里？</span>
+        </li>
+        <li class="part">
+          <span class="part-no">04</span>
+          <span class="part-en">Guard</span>
+          <h3>护栏</h3>
+          <p>试运行、备份、白名单、跳过规则。让错误表现为「跳过 1 个」，而不是「全没了」。</p>
+          <span class="part-q">问：搞砸了怎么办？</span>
+        </li>
+        <li class="part">
+          <span class="part-no">05</span>
+          <span class="part-en">Trigger</span>
+          <h3>触发</h3>
+          <p>手动运行 → 双击 .bat → 定时任务 → 监听目录。顺序别反，先手动跑顺。</p>
+          <span class="part-q">问：什么时候跑？</span>
+        </li>
+      </ol>
+
+      <div class="code-card reveal">
+        <div class="code-head">
+          <span class="file">skeleton.py</span>
+          <span class="lang">python</span>
+          <button class="copy" type="button">复制</button>
+        </div>
+<pre><code>from pathlib import Path
+
+SRC = Path("inbox")          # ① 输入：从哪拿
+DST = Path("done")           # ③ 输出：写到哪
+DRY_RUN = True               # ④ 护栏：先只打印，不真动
+
+def new_name(path: Path) -&gt; str:
+    return path.stem.upper() + path.suffix   # ② 处理：只改这一行
+
+DST.mkdir(exist_ok=True)
+for f in sorted(SRC.glob("*.txt")):
+    target = DST / new_name(f)
+    if target.exists():
+        print(f"跳过 {f.name}：{target.name} 已存在")
+        continue
+    print(f"{'[试跑] ' if DRY_RUN else ''}{f.name} -&gt; {target.name}")
+    if not DRY_RUN:
+        f.rename(target)</code></pre>
+      </div>
+
+      <div class="notes reveal">
+        <div class="note"><b>先跑试运行</b>逐行确认打印出来的名字和数量，再把 <code>DRY_RUN</code> 改成 <code>False</code>。</div>
+        <div class="note"><b>处理不碰 I/O</b>处理函数只负责算名字，读写集中在循环里，出错时只有一处要查。</div>
+        <div class="note"><b>触发最后加</b>手动跑顺 3 次，再挂定时任务；否则你会在半夜收到一堆报错。</div>
+      </div>
+
+      <p class="panel-title reveal" style="margin-bottom:0">配方速查 · 八种麻烦，八种拆法</p>
+      <div class="table-wrap reveal">
+        <table>
+          <thead>
+            <tr><th>你手上的麻烦</th><th>输入</th><th>处理</th><th>输出</th><th>对应</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>文件命名混乱</td><td>一个目录</td><td>按顺序改名</td><td>同目录或新目录</td><td>Day 01</td></tr>
+            <tr><td>答案格式每天重敲</td><td>键盘输入</td><td>套模板</td><td>一个 .md 文件</td><td>Day 02</td></tr>
+            <tr><td>文档要报字数</td><td>.md 文件</td><td>正则统计</td><td>控制台</td><td>Day 03</td></tr>
+            <tr><td>表格分散在多处</td><td>多个 .csv</td><td>合并去重</td><td>汇总.csv</td><td>Day 04</td></tr>
+            <tr><td>日志太大不好查</td><td>一个 .log</td><td>按日期分组</td><td>每天一个文件</td><td>Day 05</td></tr>
+            <tr><td>想知道谁在扫我</td><td>.pcap</td><td>调 tshark 统计</td><td>来源 IP 排行</td><td>Day 06</td></tr>
+            <tr><td>磁盘莫名其妙满了</td><td>目录树</td><td>大小 + 哈希</td><td>大文件 / 重复清单</td><td>Day 07</td></tr>
+            <tr><td>服务到底活着没</td><td>IP + 端口</td><td>socket 连接</td><td>OPEN / closed</td><td>Day 08</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="path">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="sec-no">03</span>
+        <div>
+          <h2>8 天，8 个能用的工具</h2>
+          <p class="sec-sub">每个控制在 30 行以内，优先只依赖标准库（Day 06 需要 tshark）。对应清单里优先级最高的 ① 自动化脚本，以及 ② 安全工具、⑥ 运维巡检里的常用动作。不必按顺序做，但建议从 Day 01 开始：先体验一次「原来这就是自动化」。</p>
+        </div>
+      </div>
+
+      <div class="setup reveal">
+        <span class="setup-label">开始前 5 分钟</span>
+        <ul>
+          <li>装 Python 3.10+，终端执行 <code>python --version</code></li>
+          <li>建一个练习目录，每天一个子目录</li>
+          <li>每个脚本先拿 10 个测试文件跑一遍</li>
+          <li>代码放进 Git，改坏了能退回去</li>
+        </ul>
+      </div>
+
+      <div class="route-top reveal">
+        <div class="progress-box">
+          <div class="progress-labels"><span>学习进度</span><span id="routeCount">0 / 8 已完成</span></div>
+          <div class="bar"><span id="routeBar"></span></div>
+        </div>
+        <button class="reset" id="resetProgress" type="button">重置进度</button>
+      </div>
+
+      <nav class="day-index reveal" aria-label="8 天目录">
+        <a href="#day1"><b>01</b>批量重命名</a>
+        <a href="#day2"><b>02</b>答案骨架生成</a>
+        <a href="#day3"><b>03</b>Markdown 字数</a>
+        <a href="#day4"><b>04</b>CSV 汇总</a>
+        <a href="#day5"><b>05</b>日志切分</a>
+        <a href="#day6"><b>06</b>pcap 来源统计</a>
+        <a href="#day7"><b>07</b>目录体检</a>
+        <a href="#day8"><b>08</b>端口探活</a>
+      </nav>
+
+      <article class="day reveal" id="day1" data-day="1">
+        <div class="day-head">
+          <span class="day-no">01</span>
+          <div class="day-title">
+            <h3>批量重命名</h3>
+            <p>把 IMG_2041.txt 变成 001.txt：顺序稳定、绝不覆盖</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>下载目录里几十个 <code>IMG_2041.jpg</code>，要归档或交给别人，名字必须整齐。</p>
+            <ul class="why">
+              <li><code>sorted()</code>：<code>glob()</code> 不保证顺序，不排序每次编号都不一样。</li>
+              <li><code>with_name()</code>：只换文件名，不动所在目录，比拼字符串安全。</li>
+              <li><code>target.exists()</code>：第一条护栏。批量操作里，覆盖比报错更可怕。</li>
+            </ul>
+            <ul class="chips"><li>pathlib</li><li>enumerate</li><li>f-string</li></ul>
+            <p class="checkline"><b>验收：</b>在测试目录跑两遍，第二遍不覆盖、不报错、不产生 <code>001 (1).txt</code>。</p>
+            <p class="try"><b>试着改：</b>按修改时间排序；给脚本加一个 <code>--dry-run</code> 参数。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day01_rename.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>from pathlib import Path
+
+folder = Path(".")                    # 改成要整理的目录
+files = sorted(folder.glob("*.txt"))
+
+for i, f in enumerate(files, start=1):
+    target = f.with_name(f"{i:03d}{f.suffix}")
+    if target.exists():               # 护栏：绝不覆盖
+        print(f"跳过 {f.name}：{target.name} 已存在")
+        continue
+    f.rename(target)
+    print(f"{f.name} -&gt; {target.name}")
+
+print(f"共处理 {len(files)} 个文件")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day2" data-day="2">
+        <div class="day-head">
+          <span class="day-no">02</span>
+          <div class="day-title">
+            <h3>答案骨架生成器</h3>
+            <p>Bandit / CpawCTF 的解题笔记，不用每次手敲格式</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>每天写题解，标题、日期、平台、命令块都要重新敲一遍，敲错格式比解题还烦。</p>
+            <ul class="why">
+              <li>模板和输入分开：格式只维护一处，改一次全部生效。</li>
+              <li><code>encoding="utf-8"</code>：Windows 默认 GBK，不写就会在中文上翻车。</li>
+              <li><code>zfill(2)</code>：让 <code>5</code> 变成 <code>05</code>，文件在目录里才会按顺序排。</li>
+            </ul>
+            <ul class="chips"><li>字符串模板</li><li>Path.write_text</li><li>input</li></ul>
+            <p class="checkline"><b>验收：</b>生成的 .md 直接粘进笔记库，标题、日期、平台都对。</p>
+            <p class="try"><b>试着改：</b>一次生成 1–20 关的空骨架；加「上一题 / 下一题」链接。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day02_note.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>from datetime import date
+from pathlib import Path
+
+TEMPLATE = """# {title}
+
+- 日期：{today}
+- 平台：{platform} Level {level}
+
+## 目标
+（一句话：这一关要拿到什么）
+
+## 过程
+```text
+$ 
+```
+
+## 学到什么
+- 
+"""
+
+platform = input("平台（Bandit / Cpaw）：") or "Bandit"
+level = input("关卡编号（如 05）：").strip()
+title = input("标题：").strip()
+
+out = Path(f"{platform.lower()}-{level.zfill(2)}.md")
+out.write_text(
+    TEMPLATE.format(title=title, today=date.today(),
+                    platform=platform, level=level),
+    encoding="utf-8",
+)
+print(f"已生成 {out}（{out.stat().st_size} 字节）")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day3" data-day="3">
+        <div class="day-head">
+          <span class="day-no">03</span>
+          <div class="day-title">
+            <h3>Markdown 字数统计</h3>
+            <p>中文按字、英文按词，先剔除代码块再报数</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>交付文档要报字数，Word 的数字不算代码块和符号，统计口径每次都和人吵。</p>
+            <ul class="why">
+              <li>先删代码块再统计：否则代码里的英文会把字数灌高。</li>
+              <li>中文按「字」、英文按「词」分开报，两个口径都保留。</li>
+              <li>用 <code>re.sub</code> 清符号，规则集中在一行，改起来一眼能看懂。</li>
+            </ul>
+            <ul class="chips"><li>re</li><li>字符类</li><li>glob</li></ul>
+            <p class="checkline"><b>验收：</b>拿一篇已知字数的文档对照，差异能解释（例如是否含代码块）。</p>
+            <p class="try"><b>试着改：</b>跳过 front matter；按章节统计；加一个「预计朗读时长」。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day03_wordcount.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>import re
+from pathlib import Path
+
+def count(path: Path) -&gt; dict:
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r"```.*?```", "", text, flags=re.S)    # 去掉代码块
+    text = re.sub(r"[#&gt;*`\-\[\]()]", " ", text)       # 去掉符号
+    cjk = len(re.findall(r"[\u4e00-\u9fff]", text))
+    words = len(re.findall(r"[A-Za-z]+", text))
+    return {"中文字": cjk, "英文词": words}
+
+total = {"中文字": 0, "英文词": 0}
+for f in Path(".").glob("*.md"):
+    r = count(f)
+    print(f"{f.name:&lt;28} 中文 {r['中文字']:&gt;5}  英文 {r['英文词']:&gt;5}")
+    for k in total:
+        total[k] += r[k]
+
+print("-" * 46)
+print(f"{'合计':&lt;28} 中文 {total['中文字']:&gt;5}  英文 {total['英文词']:&gt;5}")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day4" data-day="4">
+        <div class="day-head">
+          <span class="day-no">04</span>
+          <div class="day-title">
+            <h3>CSV 汇总器</h3>
+            <p>多个实验表格合成一张总表，去重并标出来源</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>每周的实验数据分散在多个 CSV，要做报告时得手动复制粘贴，还容易漏行。</p>
+            <ul class="why">
+              <li><code>newline=""</code>：不加的话，Windows 下每行会多出一个空行。</li>
+              <li><code>utf-8-sig</code>：带 BOM 写出，Excel 双击打开中文不乱码。</li>
+              <li>加「来源」列再去重：合并表最怕的是不知道某行从哪来。</li>
+            </ul>
+            <ul class="chips"><li>csv</li><li>集合去重</li><li>编码</li></ul>
+            <p class="checkline"><b>验收：</b>输出行数 = 各文件数据行之和 − 重复行数。</p>
+            <p class="try"><b>试着改：</b>只保留需要的列；统一表头；按日期排序后输出。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day04_merge.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>import csv
+from pathlib import Path
+
+header, rows, seen = None, [], set()
+
+for f in sorted(Path(".").glob("*.csv")):
+    with f.open(newline="", encoding="utf-8-sig") as fp:
+        reader = csv.reader(fp)
+        head = next(reader, [])
+        if header is None:
+            header = head
+        for row in reader:
+            key = tuple(row)
+            if key not in seen:            # 护栏：去重
+                seen.add(key)
+                rows.append(row + [f.name])
+
+out = Path("汇总.csv")
+with out.open("w", newline="", encoding="utf-8-sig") as fp:
+    writer = csv.writer(fp)
+    writer.writerow((header or []) + ["来源"])
+    writer.writerows(rows)
+
+print(f"合并 {len(rows)} 行 -&gt; {out}")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day5" data-day="5">
+        <div class="day-head">
+          <span class="day-no">05</span>
+          <div class="day-title">
+            <h3>日志按日期切分</h3>
+            <p>几百 MB 的日志，拆成一天一个，查问题时不用滚到底</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>树莓派和服务写出来的日志几百 MB，只想看某天出问题的那几十分钟。</p>
+            <ul class="why">
+              <li><code>^</code> 锚定行首：正文里出现的日期不会被误判成新的一天。</li>
+              <li>先 <code>copy2</code> 备份再动手；原文件保留还是清空，要显式决定。</li>
+              <li>未匹配的行单独存 <code>unknown.log</code>，别默默丢掉。</li>
+            </ul>
+            <ul class="chips"><li>re 锚点</li><li>shutil</li><li>路径操作</li></ul>
+            <p class="checkline"><b>验收：</b>切分后所有文件行数之和 = 原日志行数。</p>
+            <p class="try"><b>试着改：</b>按小时切；7 天前的自动 gzip；加参数决定是否保留原文件。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day05_splitlog.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>import re
+import shutil
+from pathlib import Path
+
+LOG = Path("app.log")
+DATE = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+buckets, unknown = {}, []
+for line in LOG.open(encoding="utf-8", errors="replace"):
+    m = DATE.match(line)
+    if m:
+        buckets.setdefault(m.group(1), []).append(line)
+    else:
+        unknown.append(line)
+
+out_dir = Path("logs_by_day")
+out_dir.mkdir(exist_ok=True)
+
+for day, lines in sorted(buckets.items()):
+    (out_dir / f"{day}.log").write_text("".join(lines), encoding="utf-8")
+    print(f"{day}: {len(lines)} 行")
+
+if unknown:
+    (out_dir / "unknown.log").write_text("".join(unknown), encoding="utf-8")
+    print(f"未匹配日期: {len(unknown)} 行")
+
+shutil.copy2(LOG, LOG.with_suffix(".log.bak"))
+print("已备份原日志 -&gt; app.log.bak")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day6" data-day="6">
+        <div class="day-head">
+          <span class="day-no">06</span>
+          <div class="day-title">
+            <h3>pcap 来源 IP 统计</h3>
+            <p>树莓派抓完包，用 tshark 统计谁在扫你</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>树莓派上 <code>tcpdump</code> 抓了一堆 pcap，想知道哪个 IP 包最多、谁在扫端口。</p>
+            <ul class="why">
+              <li>不自己解析 pcap：交给 tshark，Python 只做统计，这就是「胶水」。</li>
+              <li><code>shutil.which()</code>：先确认工具存在，报错信息比 traceback 友好。</li>
+              <li><code>Counter.most_common()</code>：排行一行搞定，不用手写字典计数。</li>
+            </ul>
+            <ul class="chips"><li>subprocess</li><li>Counter</li><li>tshark</li></ul>
+            <p class="checkline"><b>验收：</b>统计出的包数和 Wireshark 里显示的一致。</p>
+            <p class="try"><b>试着改：</b>统计目的端口；按分钟聚合找扫描峰值；输出 Markdown 表格。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day06_pcap.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>import shutil
+import subprocess
+from collections import Counter
+
+PCAP = "capture.pcap"
+
+if not shutil.which("tshark"):
+    raise SystemExit("没找到 tshark，先安装 Wireshark 命令行工具")
+
+out = subprocess.run(
+    ["tshark", "-r", PCAP, "-T", "fields", "-e", "ip.src"],
+    capture_output=True, text=True, check=True,
+)
+
+ips = [ip for ip in out.stdout.splitlines() if ip]
+for ip, n in Counter(ips).most_common(10):
+    print(f"{ip:&gt;15}  {n:&gt;6} 包")
+
+print(f"共 {len(ips)} 个包，{len(set(ips))} 个来源 IP")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day7" data-day="7">
+        <div class="day-head">
+          <span class="day-no">07</span>
+          <div class="day-title">
+            <h3>目录体检</h3>
+            <p>磁盘满了？找出最大的文件和内容重复的文件</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>磁盘莫名其妙满了，不知道大文件在哪，也不知道哪些文件其实是同一份。</p>
+            <ul class="why">
+              <li>先按大小筛，再算哈希：全盘哈希很慢，大文件才值得算。</li>
+              <li>跳过 <code>.git</code>、<code>node_modules</code>：否则又慢又吵。</li>
+              <li>哈希相同才算重复，文件名相同不算。</li>
+            </ul>
+            <ul class="chips"><li>hashlib</li><li>rglob</li><li>生成器</li></ul>
+            <p class="checkline"><b>验收：</b>放两个内容相同的文件在不同目录，脚本能标出来。</p>
+            <p class="try"><b>试着改：</b>输出「可删除清单」而不是直接删；加 <code>--min-size</code>；结果导出 CSV。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day07_scan.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>import hashlib
+from pathlib import Path
+
+ROOT = Path(".")
+BIG = 10 * 1024 * 1024          # 超过 10 MB 算大文件
+SKIP = {".git", "node_modules", "__pycache__", ".venv"}
+
+def digest(path: Path) -&gt; str:
+    h = hashlib.sha256()
+    with path.open("rb") as fp:
+        for chunk in iter(lambda: fp.read(1 &lt;&lt; 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+big, by_hash = [], {}
+for f in ROOT.rglob("*"):
+    if not f.is_file() or SKIP.intersection(f.parts):
+        continue
+    size = f.stat().st_size
+    if size &gt;= BIG:
+        big.append((size, f))
+    by_hash.setdefault(digest(f), []).append(f)
+
+print("== 大文件 ==")
+for size, f in sorted(big, reverse=True)[:10]:
+    print(f"{size / 1e6:&gt;7.1f} MB  {f}")
+
+print("\n== 重复文件 ==")
+for group in by_hash.values():
+    if len(group) &gt; 1:
+        print(" | ".join(str(x) for x in group))</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <article class="day reveal" id="day8" data-day="8">
+        <div class="day-head">
+          <span class="day-no">08</span>
+          <div class="day-title">
+            <h3>端口探活</h3>
+            <p>重启树莓派后，哪些服务真的起来了</p>
+          </div>
+          <button class="done-btn" type="button" aria-pressed="false">标记完成</button>
+        </div>
+        <div class="day-body">
+          <div class="day-notes">
+            <p class="pain"><b>真实麻烦</b>树莓派上跑了好几个服务，重启后不知道哪个没起来，只能一个个用浏览器试。</p>
+            <ul class="why">
+              <li><code>connect_ex()</code> 返回错误码而不抛异常，适合批量探测。</li>
+              <li>必须设超时：一个不响应的端口能卡住几十秒。</li>
+              <li>线程池：100 个端口从「100 个超时」变成「1 个超时」的时间。</li>
+            </ul>
+            <ul class="chips"><li>socket</li><li>ThreadPoolExecutor</li><li>超时</li></ul>
+            <p class="checkline"><b>验收：</b>关掉一个服务再跑，结果能准确反映状态变化。</p>
+            <p class="try"><b>试着改：</b>从文件读目标列表；常见端口显示服务名；有端口不通时返回非零退出码。</p>
+          </div>
+          <div class="code-card">
+            <div class="code-head">
+              <span class="file">day08_probe.py</span>
+              <span class="lang">python</span>
+              <button class="copy" type="button">复制</button>
+            </div>
+<pre><code>import socket
+from concurrent.futures import ThreadPoolExecutor
+
+HOST = "192.168.1.10"
+PORTS = [22, 80, 443, 3000, 5000, 8080]
+TIMEOUT = 0.5
+
+def probe(port: int) -&gt; tuple[int, bool]:
+    with socket.socket() as s:
+        s.settimeout(TIMEOUT)
+        ok = s.connect_ex((HOST, port)) == 0
+    return port, ok
+
+with ThreadPoolExecutor(max_workers=16) as pool:
+    for port, ok in pool.map(probe, PORTS):
+        print(f"{'OPEN ' if ok else 'closed'}  {HOST}:{port}")</code></pre>
+          </div>
+        </div>
+      </article>
+
+      <div class="alldone" id="allDone" hidden><b>8 天全部完成。</b>下一步不是学更多库，而是把它变成你每天真的会跑的那个脚本。</div>
+    </div>
+  </section>
+
+  <section class="section alt" id="guards">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="sec-no">04</span>
+        <div>
+          <h2>让工具不闯祸的五条护栏</h2>
+          <p class="sec-sub">自动化最贵的不是写代码，是被自己的脚本误伤。前两条没有，就不要在真实数据上运行。</p>
+        </div>
+      </div>
+
+      <div class="guards reveal">
+        <div class="guard">
+          <span class="guard-no">01</span>
+          <div>
+            <h3>先试运行</h3>
+            <p><code>DRY_RUN = True</code>，只打印「将要做什么」。逐行确认名字、数量、顺序都对，再改成 <code>False</code>。</p>
+          </div>
+        </div>
+        <div class="guard">
+          <span class="guard-no">02</span>
+          <div>
+            <h3>先备份，或写到新目录</h3>
+            <p>原目录当只读，输出到 <code>done/</code>。必须原地改时，先 <code>copy2</code> 留一份带时间戳的副本。</p>
+          </div>
+        </div>
+        <div class="guard">
+          <span class="guard-no">03</span>
+          <div>
+            <h3>用白名单，不用黑名单</h3>
+            <p>明确列出要处理的文件、目录、端口。不要写「除了 xxx 都处理」——你总会漏掉一个。</p>
+          </div>
+        </div>
+        <div class="guard">
+          <span class="guard-no">04</span>
+          <div>
+            <h3>跳过，而不是覆盖</h3>
+            <p>目标存在就记录并继续。一个坏文件不该中断整批，更不该把同名文件冲掉。</p>
+          </div>
+        </div>
+        <div class="guard">
+          <span class="guard-no">05</span>
+          <div>
+            <h3>留下可读的记录</h3>
+            <p>每一行改了什么，带时间戳写进日志。三个月后排查问题时，你只会相信日志，不会相信记忆。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-card reveal">
+        <div class="code-head">
+          <span class="file">guard.py</span>
+          <span class="lang">python</span>
+          <button class="copy" type="button">复制</button>
+        </div>
+<pre><code>from datetime import datetime
+from pathlib import Path
+
+DRY_RUN = True
+LOG = Path("automation.log")
+
+def log(msg: str) -&gt; None:
+    line = f"{datetime.now():%Y-%m-%d %H:%M:%S}  {msg}"
+    print(line)
+    with LOG.open("a", encoding="utf-8") as fp:
+        fp.write(line + "\n")
+
+for src in sorted(Path("inbox").glob("*.txt")):
+    dst = Path("done") / src.name
+    if dst.exists():
+        log(f"跳过 {src.name}：目标已存在")
+        continue
+    if DRY_RUN:
+        log(f"[试跑] {src.name} -&gt; {dst}")
+        continue
+    dst.parent.mkdir(exist_ok=True)
+    src.rename(dst)
+    log(f"移动 {src.name} -&gt; {dst}")</code></pre>
+      </div>
+
+      <div class="redline reveal">
+        <b>Red line · 不要自动化</b>
+        <p>删除、发送（邮件 / 消息）、付款、修改生产配置——这四类动作不要交给无人值守的脚本。除非有人工确认和可回滚方案，否则一律手动。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="next">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <span class="sec-no">05</span>
+        <div>
+          <h2>从「能跑」到「好用」</h2>
+          <p class="sec-sub">脚本自己用就够了；工具要给别人用、要无人值守，才需要下面这些。别一次全加，按需要升级。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap reveal">
+        <table>
+          <thead>
+            <tr><th>阶段</th><th>加什么</th><th>什么时候加</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>脚本 → 命令行工具</td><td><code>argparse</code>、参数校验、<code>--dry-run</code>、<code>--help</code></td><td>需要给别人用，或参数经常变</td></tr>
+            <tr><td>命令行 → 定时任务</td><td>Windows 任务计划程序 / cron / systemd timer</td><td>需要无人值守，每天固定时间跑</td></tr>
+            <tr><td>定时 → 可观测</td><td>日志文件、非零退出码、失败通知</td><td>出现过一次「静默失败」</td></tr>
+            <tr><td>分发给同事</td><td>PyInstaller 打包成 exe，或附一个 .bat</td><td>对方机器没装 Python</td></tr>
+            <tr><td>被系统调用</td><td>FastAPI 包一层 HTTP 接口</td><td>其他程序要触发它</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="project reveal">
+        <div class="project-main">
+          <h3>结业项目：做一件你下周一定会重复的事</h3>
+          <p>不选「练手项目」，只选真的会让你烦的那件事。做完它，比再刷十篇教程有用。</p>
+          <ol class="steps">
+            <li>找一件下周一定会重复做的事：改名、汇总、巡检、统计都行。</li>
+            <li>手动做一遍，把步骤压到 5 条以内，写下来。</li>
+            <li>用五段结构写成脚本，先开着试运行跑三次。</li>
+            <li>连续用三天，记录每次的异常，再决定要不要加定时。</li>
+          </ol>
+        </div>
+        <div class="project-side">
+          <p class="panel-title">验收清单</p>
+          <h3>做到这些，才算「工具」</h3>
+          <ul class="side-list">
+            <li>能一句话说清输入和输出</li>
+            <li>第二次运行不会重复或覆盖</li>
+            <li>出错时留下可读的记录</li>
+            <li>换一台装了 Python 的机器也能跑</li>
+            <li>有一个「试运行」开关</li>
+            <li>三个月后还看得懂处理逻辑</li>
+          </ul>
+        </div>
+      </div>
+
+      <details class="cheat reveal">
+        <summary>附录 · 八个库，一句话</summary>
+        <div class="cheat-grid">
+          <div><code>pathlib</code><span>路径拼接、遍历、改名，替代大半 os.path</span></div>
+          <div><code>re</code><span>文本规则：匹配、替换、提取</span></div>
+          <div><code>csv</code><span>读写表格，自动处理引号和换行</span></div>
+          <div><code>datetime</code><span>日期解析、格式化、时间差</span></div>
+          <div><code>shutil</code><span>复制、移动、备份，保留时间戳</span></div>
+          <div><code>subprocess</code><span>调用外部命令并拿到输出</span></div>
+          <div><code>socket</code><span>端口探测与网络连接</span></div>
+          <div><code>hashlib</code><span>文件指纹，判断内容是否真的相同</span></div>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <span class="mono">AUTOMATION LAB / 2026</span>
+      <span>单文件 HTML · 离线可用 · 无外部依赖</span>
+    </div>
+    <p>参考：Deepseek《Python 的实际运用场景（场景清单·表格版）》，2026-11-06。核心结论沿用「Python 是万能胶水，不是万能工具」，脚本示例按学习路径重写并补齐护栏。</p>
+    <p>学习进度保存在本机浏览器（localStorage），换浏览器或清理站点数据后会重置。</p>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部">↑</button>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 代码高亮 ---------- */
+  var KEYWORDS = "def|class|return|if|elif|else|for|while|in|not|and|or|import|from|as|with|try|except|finally|raise|pass|continue|break|lambda|None|True|False|global|yield|assert|del|is";
+  var TOKEN = new RegExp(
+    "(#[^\\n]*)" +
+    "|(\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?'''|\"(?:[^\"\\\\\\n]|\\\\.)*\"|'(?:[^'\\\\\\n]|\\\\.)*')" +
+    "|\\b(\\d+(?:\\.\\d+)?)\\b" +
+    "|\\b(" + KEYWORDS + ")\\b" +
+    "|([A-Za-z_]\\w*)(?=\\s*\\()",
+    "g"
+  );
+
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function highlight(code) {
+    var out = "", last = 0, m;
+    TOKEN.lastIndex = 0;
+    while ((m = TOKEN.exec(code))) {
+      out += esc(code.slice(last, m.index));
+      var cls = m[1] ? "tok-c" : m[2] ? "tok-s" : m[3] ? "tok-n" : m[4] ? "tok-k" : "tok-f";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = TOKEN.lastIndex;
+      if (m[0] === "") TOKEN.lastIndex++;
+    }
+    return out + esc(code.slice(last));
+  }
+
+  document.querySelectorAll(".code-card pre code").forEach(function (el) {
+    var raw = el.textContent;
+    if (raw.trim()) el.innerHTML = highlight(raw);
+  });
+
+  /* ---------- 复制代码 ---------- */
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var code = btn.closest(".code-card").querySelector("code");
+      var text = code ? code.textContent : "";
+      var old = btn.textContent;
+
+      function feedback(ok) {
+        btn.textContent = ok ? "已复制" : "复制失败";
+        btn.classList.toggle("ok", ok);
+        setTimeout(function () {
+          btn.textContent = old;
+          btn.classList.remove("ok");
+        }, 1600);
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { feedback(true); }, function () {
+          fallback();
+        });
+      } else {
+        fallback();
+      }
+
+      function fallback() {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        feedback(ok);
+      }
+    });
+  });
+
+  /* ---------- 学习进度 ---------- */
+  var STORAGE_KEY = "automation-lab-progress-v1";
+  var days = Array.prototype.slice.call(document.querySelectorAll(".day"));
+  var done = new Set();
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (Array.isArray(saved)) {
+      saved.forEach(function (d) { done.add(String(d)); });
+    }
+  } catch (e) { /* 忽略隐私模式下的读写失败 */ }
+
+  var progressText = document.getElementById("progressText");
+  var ring = document.querySelector(".ring-fg");
+  var routeCount = document.getElementById("routeCount");
+  var routeBar = document.getElementById("routeBar");
+  var allDone = document.getElementById("allDone");
+
+  function saveDone() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(done))); } catch (e) {}
+  }
+
+  function renderProgress() {
+    var total = days.length;
+    var n = days.filter(function (card) { return done.has(card.dataset.day); }).length;
+    var pct = total ? (n / total) * 100 : 0;
+
+    days.forEach(function (card) {
+      var isDone = done.has(card.dataset.day);
+      card.classList.toggle("is-done", isDone);
+      var btn = card.querySelector(".done-btn");
+      if (btn) {
+        btn.setAttribute("aria-pressed", isDone ? "true" : "false");
+        btn.textContent = isDone ? "✓ 已完成" : "标记完成";
+      }
+    });
+
+    progressText.textContent = n + "/" + total;
+    ring.style.strokeDashoffset = String(100 - pct);
+    routeCount.textContent = n + " / " + total + " 已完成";
+    routeBar.style.width = pct + "%";
+    allDone.hidden = n !== total;
+  }
+
+  document.querySelectorAll(".done-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var day = btn.closest(".day").dataset.day;
+      if (done.has(day)) { done.delete(day); } else { done.add(day); }
+      saveDone();
+      renderProgress();
+    });
+  });
+
+  var resetBtn = document.getElementById("resetProgress");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      if (!window.confirm("清空 8 天的完成记录？")) return;
+      done.clear();
+      saveDone();
+      renderProgress();
+    });
+  }
+
+  /* ---------- 值不值得自动化 ---------- */
+  var questions = Array.prototype.slice.call(document.querySelectorAll(".q"));
+  var verdictPanel = document.querySelector(".verdict");
+  var verdictTitle = document.getElementById("verdictTitle");
+  var verdictBody = document.getElementById("verdictBody");
+  var verdictNext = document.getElementById("verdictNext");
+  var meterBars = Array.prototype.slice.call(document.querySelectorAll(".verdict-meter i"));
+  var touched = false;
+
+  var VERDICTS = {
+    high: {
+      title: "马上写，收益最高",
+      body: "四个条件全中。先做最小版本：只处理一个目录，保留试运行开关，今天跑通一次再说。",
+      next: "建议起点：Day 01 批量重命名，或 Day 04 表格汇总。"
+    },
+    mid: {
+      title: "值得写，先补护栏",
+      body: "缺的那一项通常是「可逆」。先把输出写到新目录、加跳过规则，再关掉试运行。",
+      next: "先读 04 节的五条护栏，再开始写。"
+    },
+    low: {
+      title: "先做半自动",
+      body: "只自动化最机械的一步，例如改名或统计；需要判断的部分留给人。",
+      next: "建议从 Day 01 或 Day 03 这种单步脚本开始。"
+    },
+    none: {
+      title: "先别写",
+      body: "用现成工具、模板或手动流程解决。把写脚本的时间留给真正高频的麻烦。",
+      next: "等这些条件里至少有两项成立，再回来。"
+    },
+    idle: {
+      title: "还没有回答",
+      body: "把左边四个开关依次打开，这里会给出结论和下一步。",
+      next: "提示：四个问题全部为「是」，才值得做全自动。"
+    }
+  };
+
+  function updateVerdict() {
+    var yes = questions.filter(function (q) {
+      return q.getAttribute("aria-checked") === "true";
+    }).length;
+    var level = !touched ? "idle" : yes === 4 ? "high" : yes === 3 ? "mid" : yes === 2 ? "low" : "none";
+    var v = VERDICTS[level];
+
+    verdictPanel.setAttribute("data-level", level);
+    verdictTitle.textContent = v.title;
+    verdictBody.textContent = v.body;
+    verdictNext.textContent = v.next;
+    meterBars.forEach(function (bar, i) {
+      bar.classList.toggle("on", i < yes);
+    });
+  }
+
+  questions.forEach(function (q) {
+    q.addEventListener("click", function () {
+      var on = q.getAttribute("aria-checked") === "true";
+      q.setAttribute("aria-checked", on ? "false" : "true");
+      touched = true;
+      updateVerdict();
+    });
+  });
+
+  /* ---------- 滚动高亮导航 ---------- */
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll(".nav a"));
+  var sections = navLinks.map(function (a) {
+    return document.querySelector(a.getAttribute("href"));
+  }).filter(Boolean);
+
+  if ("IntersectionObserver" in window && sections.length) {
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach(function (a) {
+          a.classList.toggle("is-active", a.getAttribute("href") === "#" + entry.target.id);
+        });
+      });
+    }, { rootMargin: "-40% 0px -55% 0px", threshold: 0 });
+    sections.forEach(function (s) { spy.observe(s); });
+  }
+
+  /* ---------- 入场动画 ---------- */
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries, obs) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+    revealEls.forEach(function (el) { io.observe(el); });
+    // 兜底：后台标签页或特殊环境里观察器可能不触发，超时后直接显示
+    setTimeout(function () {
+      revealEls.forEach(function (el) { el.classList.add("in"); });
+    }, 2200);
+  } else {
+    revealEls.forEach(function (el) { el.classList.add("in"); });
+  }
+
+  /* ---------- 回到顶部 ---------- */
+  var toTop = document.getElementById("toTop");
+  window.addEventListener("scroll", function () {
+    toTop.classList.toggle("show", window.scrollY > 700);
+  }, { passive: true });
+  toTop.addEventListener("click", function () {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  renderProgress();
+  updateVerdict();
+})();
+</script>
+</body>
+</html>

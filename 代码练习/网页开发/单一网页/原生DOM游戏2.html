@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Burst Balloons Game</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #f0f0f0;
+            margin: 0;
+            overflow: hidden;
+        }
+        .balloon {
+            position: absolute;
+            width: 50px;
+            height: 100px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            background-color: red;
+            transform-origin: bottom center;
+            animation: bounce 2s infinite ease-in-out;
+        }
+        .balloon:nth-child(odd) {
+            animation-duration: 3s;
+        }
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateY(-50px);
+            }
+            50% {
+                transform: translateY(0);
+            }
+        }
+        #score {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 2em;
+            color: black;
+        }
+    </style>
+</head>
+<body>
+    <div id="score">Score: 0</div>
+
+    <script>
+        let score = 0;
+
+        function createBalloon() {
+            const balloon = document.createElement('div');
+            balloon.classList.add('balloon');
+
+            // Random position
+            balloon.style.left = `${Math.random() * (window.innerWidth - 50)}px`;
+            balloon.style.animationDelay = `-${Math.random()}s`;
+
+            // Add click event listener
+            balloon.addEventListener('click', () => {
+                score++;
+                document.getElementById('score').textContent = `Score: ${score}`;
+                balloon.remove();
+            });
+
+            document.body.appendChild(balloon);
+        }
+
+        // Create balloons every 1 secon d
+        setInterval(createBalloon, 1000);
+
+        // Remove balloons after they move out of view
+        function removeBalloons() {
+            const balloons = document.querySelectorAll('.balloon');
+            balloons.forEach(balloon => {
+                if (balloon.offsetTop > window.innerHeight) {
+                    balloon.remove();
+                }
+            });
+        }
+
+        setInterval(removeBalloons, 100);
+    </script>
+</body>
+</html>

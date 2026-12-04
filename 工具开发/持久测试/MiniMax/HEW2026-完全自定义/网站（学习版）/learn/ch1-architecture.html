@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第1章 整体架构：12 个页面是怎么串起来的 — HEW 网页学习版</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">第1章 整体架构</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+<div class="study-layout">
+  <aside class="study-side">
+    <div class="study-side__head">章节目录</div>
+    <ol>
+      <li><a href="ch1-architecture.html" class="is-on">整体架构</a></li>
+      <li><a href="ch2-canvas.html">画布与图层</a></li>
+      <li><a href="ch3-timer-storage.html">计时与暂存</a></li>
+      <li><a href="ch4-auction.html">竞拍与积分</a></li>
+      <li><a href="ch5-auth.html">认证与账户</a></li>
+      <li><a href="ch6-styles.html">样式系统</a></li>
+      <li><a href="quiz.html">自测题</a></li>
+    </ol>
+    <div class="study-side__foot"><a href="../index.html">← 返回学习导览</a></div>
+  </aside>
+  <article class="study-body">
+    <div class="chapter-head">
+      <span class="chapter-head__num">CHAPTER 01</span>
+      <h1>整体架构：12 个页面是怎么串起来的</h1>
+      <p>这一章解决一个疑问：一个没有后端、不能注册真账号的静态原型，凭什么能把「画画 → 出品 → 竞拍 → 落札下载」整条链路跑通？答案藏在目录结构、两个 JS 文件的分工，以及浏览器自己的存储里。</p>
+    </div>
+
+    <div class="objectives">
+      <h3>学习目标</h3>
+      <ul>
+        <li>看懂 <code>网站学习版/</code> 的目录结构，说出每个子目录负责什么</li>
+        <li>列出 12 个页面各自的职责，以及它们读写的是同一批数据</li>
+        <li>背下 <code>localStorage</code> 里 <code>hew.</code> 开头的 14 个键分别存什么、由谁读写</li>
+        <li>分清 <code>common.js</code>（横向公共能力）与 <code>canvas.js</code>（绘图域纵向能力）的边界</li>
+        <li>明白页面之间如何用 URL 参数把状态传给下一个页面</li>
+        <li>解释「没有后端也能跑通全流程」背后的四条设计取舍</li>
+      </ul>
+    </div>
+
+    <h2>1. 目录结构：四个文件夹，四种职责</h2>
+
+    <p>整个原型只有 4 个目录，但职责切得很干净：<code>app/</code> 是页面，<code>css/</code> 是外观，<code>js/</code> 是行为，<code>learn/</code> 是这套教程。</p>
+
+    <pre class="tree"><span class="d">网站学习版/</span>
+├── <span class="f">app/</span>                      <span class="c">← 12 个应用页面（纯 HTML，每个自带一小段页面脚本）</span>
+│   ├── <span class="f">home.html</span>            <span class="c">← 首页：開催中 / 終了待ちの出品一覧 + ライブ予告</span>
+│   ├── <span class="f">auction.html</span>         <span class="c">← 商品詳細：入札フォーム・残り時間・取り消し／再出品</span>
+│   ├── <span class="f">draw.html</span>            <span class="c">← 絵を描く：制限時間・图层・撤销重做・PNG＋ZIP 保存</span>
+│   ├── <span class="f">listing.html</span>         <span class="c">← 出品設定：下書き選択 → 起拍价 → 发布</span>
+│   ├── <span class="f">login.html</span>           <span class="c">← ログイン／新規登録</span>
+│   ├── <span class="f">account.html</span>         <span class="c">← アカウント：残高・取引履歴・下書き・收藏</span>
+│   ├── <span class="f">notifications.html</span>   <span class="c">← 通知一覧（既読／すべて既読）</span>
+│   ├── <span class="f">bonus.html</span>           <span class="c">← ボーナスポイント：付与条件と獲得履歴</span>
+│   ├── <span class="f">charge.html</span>          <span class="c">← アプリ内チャージ（Ver0.5 未提供）</span>
+│   ├── <span class="f">payment.html</span>         <span class="c">← 支払い画面（Ver0.5 未提供）</span>
+│   ├── <span class="f">stream.html</span>          <span class="c">← 制作ライブ配信：viewer／broadcaster／history</span>
+│   └── <span class="f">admin.html</span>           <span class="c">← 管理者モード：公開状態・コメント監査</span>
+├── <span class="f">css/</span>
+│   ├── <span class="f">style.css</span>            <span class="c">← 应用设计系统（变量、组件、栅格）</span>
+│   └── <span class="f">study.css</span>            <span class="c">← 教程页专用样式（本章用到的 .tree / .code / .cmp 等）</span>
+├── <span class="f">js/</span>
+│   ├── <span class="f">common.js</span>            <span class="c">← 横向公共能力：存储 / 导航 / 积分 / 入札 / ZIP</span>
+│   └── <span class="f">canvas.js</span>            <span class="c">← 绘图域纵向能力：图层 / 笔画 / 撤销 / 计时 / 导出</span>
+└── <span class="f">learn/</span>                   <span class="c">← 本教程（你现在读的地方）</span></pre>
+
+    <div class="box box--note">
+      <h4>注意</h4>
+      <p>每个 <code>app/</code> 下的页面都只在结尾引用 <code>../js/common.js?v=1</code>；只有 <code>draw.html</code> 额外引用 <code>../js/canvas.js?v=1</code>。这直接决定了第 2、3 章要讲的「公共层 vs 领域层」边界。</p>
+    </div>
+
+    <h2>2. 页面清单与各自职责</h2>
+
+    <p>12 个页面按角色分成四组。下表最后一列写的是这个页面<strong>写</strong>哪些数据键——这张表就是整个系统的「数据契约」。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>文件</th><th>角色</th><th>职责</th><th>写入的数据键</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>app/home.html</td><td>入口</td><td>用 <code>artworkCardHTML()</code> 渲染「開催中／終了待ち」两块作品列表，另附直播预告和积分规则说明</td><td>（只读）</td></tr>
+        <tr><td>app/auction.html</td><td>竞拍</td><td>单件作品的详情页：当前价、入札历史、剩余时间条、入札表单；作者可取消或再出品</td><td><code>hew.auctions</code>、<code>hew.wallet</code>、<code>hew.notifications</code></td></tr>
+        <tr><td>app/draw.html</td><td>创作</td><td>选限制时间 → 作画 → 图层管理 → 撤销重做 → 正式保存 PNG＋ZIP</td><td><code>hew.drafts</code>（＋IndexedDB 暂存）</td></tr>
+        <tr><td>app/listing.html</td><td>发布</td><td>从已保存的下稿里选一张，填标题 / 标签 / 起拍价 / 拍卖时长，发布后跳回拍卖页</td><td><code>hew.customArtworks</code>、<code>hew.auctions</code>、<code>hew.wallet</code></td></tr>
+        <tr><td>app/login.html</td><td>认证</td><td>登录 / 新规登录 / 密码找回，用 <code>hew.users</code> 做简易用户表</td><td><code>hew.users</code>、<code>hew.session</code></td></tr>
+        <tr><td>app/account.html</td><td>账户</td><td>资料、余额、交易履历、下稿列表、作品/拍卖收藏、出品与落札履历</td><td><code>hew.users</code>、<code>hew.session</code></td></tr>
+        <tr><td>app/notifications.html</td><td>通知</td><td>列出 <code>hew.notifications</code>，支持单条已读与全部已读</td><td><code>hew.notifications</code></td></tr>
+        <tr><td>app/bonus.html</td><td>规则</td><td>说明三种积分的获得条件，并列出历史获得记录</td><td>（只读 <code>hew.wallet</code>）</td></tr>
+        <tr><td>app/charge.html</td><td>占位</td><td>只显示当前余额，充值本身在 Ver0.5 属未提供范围</td><td>（只读）</td></tr>
+        <tr><td>app/payment.html</td><td>占位</td><td>支付流程占位页，明确标注未提供</td><td>（只读）</td></tr>
+        <tr><td>app/stream.html</td><td>直播</td><td>观众 / 主播 / 履历三个标签页；评论列表、删除与按月保留期清除</td><td><code>hew.stream</code>、<code>hew.stream.comments</code></td></tr>
+        <tr><td>app/admin.html</td><td>管理</td><td>管理拍卖、公开/非公开切换（带理由）、删除与隐藏评论的审计</td><td><code>hew.hiddenArtworks</code>、<code>hew.auctions</code>、<code>hew.wallet</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. 数据流：浏览器自己的存储就是「数据库」</h2>
+
+    <p>没有服务器数据库，所有跨页面共享的状态都落在 <code>localStorage</code> 里。写入和读取统一走 <code>common.js</code> 的 <code>store</code> 包装层——它做两件事：自动 <code>JSON.parse</code> / <code>JSON.stringify</code>，以及把异常吞掉（配额超限、隐私模式禁用存储时，页面不至于崩）。</p>
+
+    <div class="code-head">js/common.js → <span class="f">store</span></div>
+    <div class="code"><span class="k">const</span> store = {
+  <span class="f">get</span>(key, fallback) {
+    <span class="k">try</span> {
+      <span class="k">const</span> raw = localStorage.<span class="f">getItem</span>(key);
+      <span class="k">return</span> raw ? <span class="f">JSON.parse</span>(raw) : fallback;
+    } <span class="k">catch</span> (e) { <span class="k">return</span> fallback; }
+  },
+  <span class="f">set</span>(key, value) {
+    <span class="k">try</span> { localStorage.<span class="f">setItem</span>(key, <span class="f">JSON.stringify</span>(value)); } <span class="k">catch</span> (e) { <span class="c">/* 容量超過は無視 */</span> }
+  },
+  <span class="f">del</span>(key) { <span class="k">try</span> { localStorage.<span class="f">removeItem</span>(key); } <span class="k">catch</span> (e) {} }
+};</div>
+
+    <p>下面是全部 14 个 <code>hew.</code> 键。「形状」一栏写的是 <code>JSON.parse</code> 之后真正拿到的数据结构。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>键</th><th>形状</th><th>谁写</th><th>谁读</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>hew.session</td><td>{ username, disp, admin, loggedIn }</td><td>common.js → <code>setSession()</code>；login.html</td><td>common.js → <code>session()</code>（几乎每个页面都读）</td></tr>
+        <tr><td>hew.wallet</td><td>{ balance: 数字, txs: [交易记录] }</td><td>common.js → <code>wallet.add()</code></td><td>common.js → <code>wallet.balance()</code> / <code>wallet.txs()</code>；header、account、bonus、auction</td></tr>
+        <tr><td>hew.auctions</td><td>{ [作品ID]: { currentPrice, startPrice, bids[], autoBids{}, status, winnerId, finalPrice, cancelled } }</td><td>common.js → <code>saveAuctionState()</code></td><td>common.js → <code>auctionState()</code>；home、auction、listing、admin</td></tr>
+        <tr><td>hew.fav.artwork</td><td>["101","104"]（作品 ID 字符串数组）</td><td>common.js → <code>toggleFav('artwork', id)</code></td><td>common.js → <code>favs('artwork')</code>；account</td></tr>
+        <tr><td>hew.fav.auction</td><td>["103"]（竞拍 ID 字符串数组）</td><td>common.js → <code>toggleFav('auction', id)</code></td><td>common.js → <code>favs('auction')</code>；account</td></tr>
+        <tr><td>hew.notifications</td><td>[{ id, type, title, body, at, read, auctionId }]</td><td>common.js → <code>pushNotification()</code></td><td>common.js → <code>allNotifications()</code>；notifications、header 红点</td></tr>
+        <tr><td>hew.drafts</td><td>[{ id, title, saved, createdAt, pngSize, zipSize, layerCount, preview }]</td><td>js/canvas.js → <code>saveFormal()</code></td><td>listing.html（选下稿）、account.html（下稿列表）</td></tr>
+        <tr><td>hew.customArtworks</td><td>[作品对象]（本站新发布的）</td><td>common.js → <code>addArtwork()</code>（listing.html 调用）</td><td>common.js 启动时读入 <code>ARTWORKS</code> 列表</td></tr>
+        <tr><td>hew.stream</td><td>{ status, artworkTitle, startedAt, disconnectedAt, endedAt, deadline, draftCreated }</td><td>stream.html</td><td>stream.html；home.html 的直播预告</td></tr>
+        <tr><td>hew.stream.comments</td><td>[{ id, user, text, at, hidden }]</td><td>stream.html（发言 / 删除）</td><td>stream.html；admin.html 的评论审计</td></tr>
+        <tr><td>hew.hiddenArtworks</td><td>["103"]（非公开作品 ID）</td><td>admin.html</td><td>admin.html；home.html 列表过滤</td></tr>
+        <tr><td>hew.end.&lt;id&gt;</td><td>时间戳（数字）——该作品的绝对截止时刻</td><td>common.js → <code>resolveEndAt()</code></td><td>common.js → <code>resolveEndAt()</code>；倒计时 <code>data-end</code></td></tr>
+        <tr><td>hew.seedTime</td><td>时间戳（数字）——本次种子数据的时间基准</td><td>common.js 启动时写入</td><td>common.js 启动时读取，决定种子通知/交易的相对时间</td></tr>
+        <tr><td>hew.users</td><td>[{ username, disp, admin, pass, recovery, recoveryValid }]</td><td>login.html、account.html</td><td>login.html、account.html</td></tr>
+      </tbody>
+    </table>
+
+    <p>除了 <code>localStorage</code>，绘图会话的暂存走 <strong>IndexedDB</strong>。原因是笔画数据量比普通表单大得多，而且 IndexedDB 是异步 API，不阻塞绘制时的主线程。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>IndexedDB 位置</th><th>值</th><th>说明</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>库名 hew_draw</td><td>版本 1</td><td>js/canvas.js → <code>openDB()</code> 里 <code>indexedDB.open('hew_draw', 1)</code></td></tr>
+        <tr><td>对象仓库 sessions</td><td>key = <code>hew.draw.session</code></td><td>对应 <code>state.tempId</code>，一次只存一份「当前这次作画」</td></tr>
+        <tr><td>记录内容</td><td>{ deadline, duration, savedAt, activeIndex, layers[], history[] }</td><td>只存<strong>矢量笔画</strong>，不存位图——详见第 3 章</td></tr>
+      </tbody>
+    </table>
+
+    <h2>4. <code>common.js</code> 与 <code>canvas.js</code> 的职责边界</h2>
+
+    <p>两条线泾渭分明：<code>common.js</code> 是<strong>横向</strong>的——凡是「每个页面都可能用到」的能力都放这里；<code>canvas.js</code> 是<strong>纵向</strong>的——只服务绘图这一个领域。它俩唯一的耦合点，是 canvas.js 需要 ZIP 能力时反过来调用 <code>window.HEW.makeZip()</code>。</p>
+
+    <div class="code-head">js/common.js → <span class="f">window.HEW</span>（对外暴露的全部公共能力）</div>
+    <div class="code">window.HEW = {
+  qs, qsa, yen, pad2, fmtCountdown, fmtDate, fmtDateTime, store,    TAGS, ARTWORKS, NOTIFICATIONS, DRAFTS,
+  artOf, session, setSession, wallet,
+  auctionState, saveAuctionState,
+  favs, isFav, toggleFav,
+  toast, placeBid,
+  allNotifications, pushNotification, markRead, markAllRead,
+  artworkCardHTML, goToAuction,
+  addArtwork,
+  bindFavButtons, startTickers,
+  renderChrome,
+  makeZip, crc32, saveBlob, downloadPng, downloadZip
+};</div>
+
+    <div class="code-head">js/canvas.js → <span class="f">window.HEWDraw</span>（绘图域只暴露这四个）</div>
+    <div class="code">window.HEWDraw = { state, startDrawing, undo, redo };</div>
+
+    <p>对照一下就很清楚：积分、入札、收藏、通知、倒计时、ZIP 打包这些<strong>和画笔毫无关系</strong>的能力，全在 <code>common.js</code>；而图层、笔画、撤销栈、计时器、导出流程这些<strong>只有画画才需要</strong>的东西，全在 <code>canvas.js</code>。页面脚本通过 <code>window.HEW</code> 拿公共能力，只有 <code>draw.html</code> 额外加载 canvas.js。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th></th><th>common.js（横向）</th><th>canvas.js（纵向）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>加载页面</td><td>全部 12 个页面</td><td>只有 app/draw.html</td></tr>
+        <tr><td>负责领域</td><td>账户 / 竞拍 / 通知 / 导航 / 文件下载</td><td>画布 / 图层 / 笔画 / 计时 / 导出</td></tr>
+        <tr><td>持久化介质</td><td>localStorage（同步）</td><td>IndexedDB（异步）</td></tr>
+        <tr><td>对外出口</td><td><code>window.HEW</code>（30 个成员）</td><td><code>window.HEWDraw</code>（4 个成员）</td></tr>
+        <tr><td>是否依赖 DOM</td><td>是（<code>renderChrome()</code> 注入页头页脚）</td><td>是（<code>init()</code> 绑定画布与工具栏）</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box--note">
+      <h4>页头页脚是「公共能力」的典型例子</h4>
+      <p>12 个页面都没有手写 <code>&lt;header&gt;</code>，而是靠 <code>common.js</code> 的 <code>renderChrome()</code> 在 <code>DOMContentLoaded</code> 时统一插入。它读 <code>document.body.dataset.page</code> 判断当前页，从而给导航项加 <code>aria-current="page"</code>；同时读 <code>hew.session</code> 决定显示「ポイント」还是「ログアウト」，读 <code>hew.notifications</code> 决定铃铛上要不要挂红点。所以<strong>改一处，全站生效</strong>。</p>
+    </div>
+
+    <h2>5. 页面之间用 URL 参数传状态</h2>
+
+    <p>页面跳转靠普通链接，状态靠查询参数带过去。整个原型只用了 4 个参数，全部通过标准 API <code>URLSearchParams</code> 读取：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>URL</th><th>参数</th><th>含义</th><th>读取位置</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>auction.html?id=101</td><td>id</td><td>要展示哪一件作品</td><td>app/auction.html</td></tr>
+        <tr><td>listing.html?relist=103</td><td>relist</td><td>进入「再出品」模式，预填标题 / 起拍价 / 标签</td><td>app/listing.html</td></tr>
+        <tr><td>stream.html?mode=broadcaster</td><td>mode</td><td>直接打开主播标签页而不是观众页</td><td>app/stream.html</td></tr>
+        <tr><td>login.html?next=account.html</td><td>next</td><td>登录成功后跳回哪里</td><td>app/login.html</td></tr>
+      </tbody>
+    </table>
+
+    <div class="code-head">app/auction.html → <span class="f">URL 参数读取</span></div>
+    <div class="code"><span class="k">const</span> params = <span class="k">new</span> <span class="f">URLSearchParams</span>(location.search);
+<span class="k">const</span> id = params.<span class="f">get</span>(<span class="s">'id'</span>) || H.ARTWORKS[<span class="n">0</span>].id;
+<span class="k">const</span> art = H.ARTWORKS.<span class="f">find</span>((a) =&gt; <span class="f">String</span>(a.id) === <span class="f">String</span>(id)) || H.ARTWORKS[<span class="n">0</span>];</div>
+
+    <p>这里有两个值得学的细节：第一，<code>id</code> 缺省时回落到第一件作品，所以直接打开 <code>auction.html</code> 也不会白屏；第二，用 <code>String(a.id) === String(id)</code> 比较而不是 <code>===</code>，因为用户新发布的作品 ID 形如 <code>c1699999999999</code>（字符串）而种子作品 ID 是数字，URL 参数则一律是字符串。</p>
+
+    <p>写入侧同样是普通链接。例如作品卡片里的标题就是一个带参数的 <code>&lt;a&gt;</code>：</p>
+
+    <div class="code-head">js/common.js → <span class="f">artworkCardHTML()</span>（节选）</div>
+    <div class="code">&lt;h3 class="art-card__title"&gt;&lt;a href="auction.html?id=${art.id}"&gt;${art.title}&lt;/a&gt;&lt;/h3&gt;</div>
+
+    <h2>6. 为什么没有后端也能跑通全流程</h2>
+
+    <p>这不是「省略了后端」，而是「后端在这个阶段本来就不是重点」。原型用四件事把服务端能力在浏览器里模拟了出来：</p>
+
+    <ol class="steps">
+      <li><strong>种子数据代替数据库表</strong><br>
+        <code>common.js</code> 里的 <code>SEED_ARTWORKS</code>、<code>NOTIFICATIONS</code>、<code>TRANSACTIONS</code>、<code>DRAFTS</code> 就是预置的表数据。首次访问时它们成为初始状态，之后的写入全部落到 <code>localStorage</code>。</li>
+      <li><strong>确定性算法代替图片存储</strong><br>
+        <code>artDataUri(seedStr)</code> 用 <code>hash()</code> 把作品 ID 变成种子，再用 <code>mulberry32()</code> 伪随机数生成 SVG。同一 ID 永远得到同一张图，所以 12 件演示作品<strong>一个字节的图片都不用存</strong>，刷新后长得一模一样。</li>
+      <li><strong>localStorage 代替会话与账户</strong><br>
+        <code>hew.session</code> 存当前登录者，<code>hew.users</code> 存简易用户表，<code>hew.wallet</code> 存积分与流水。翻到任意一个页面，读到的都是同一份状态。</li>
+      <li><strong>页面内状态机代替服务端事务</strong><br>
+        入札校验、积分扣除、通知推送全在 <code>placeBid()</code> 里一次完成；拍卖倒计时用绝对时间戳存进 <code>hew.end.&lt;id&gt;</code>，所以刷新页面时间也不会「重置」。</li>
+    </ol>
+
+    <div class="box box--note">
+      <h4>哪些是真的「未提供」</h4>
+      <p>充值（Stripe）、真实推流、管理后台这三块在设计文档里就属未実装范围。页面上它们保留着迁移目标和入口，但明确标注「未提供 / NOT AVAILABLE IN Ver0.5」。这不是缺陷，不要当成待补的 bug 去改。</p>
+    </div>
+
+    <h2>7. 实现时踩过的坑</h2>
+
+    <div class="box box--pitfall">
+      <h4>坑一：模拟时间基准写死，结果所有拍卖同时到期</h4>
+      <p>最初的写法是给所有作品用<strong>同一个</strong>基准时间算截止时刻，结果页面一打开，所有拍卖的剩余时间都是同一份值，首页「開催中」和「終了待ち」两块的划分毫无意义，整个原型看上去像坏掉了。</p>
+      <p>修法是改成<strong>每件作品独立计时</strong>，并且到期后自动续期——这样演示永远不会「用完」：</p>
+      <div class="code-head">js/common.js → <span class="f">resolveEndAt()</span></div>
+      <div class="code"><span class="k">function</span> <span class="f">resolveEndAt</span>(art) {
+  <span class="k">const</span> key = <span class="s">'hew.end.'</span> + art.id;
+  <span class="k">const</span> stored = store.<span class="f">get</span>(key, <span class="k">null</span>);
+  <span class="k">if</span> (art.ended) {
+    <span class="k">const</span> fixed = stored !== <span class="k">null</span> ? stored : Date.<span class="f">now</span>() - <span class="n">5</span> * <span class="n">60000</span>;
+    store.<span class="f">set</span>(key, fixed);
+    <span class="k">return</span> fixed;
+  }
+  <span class="k">const</span> dur = art.mins * <span class="n">60000</span>;
+  <span class="k">if</span> (!stored || stored &lt;= Date.<span class="f">now</span>()) {
+    <span class="k">const</span> next = Date.<span class="f">now</span>() + dur;
+    store.<span class="f">set</span>(key, next);
+    <span class="k">return</span> next;
+  }
+  <span class="k">return</span> stored;
+}</div>
+      <p>注意「恒久終了」的作品（<code>ended:true</code>）走另一条分支：它的截止时刻被固定在过去，不会被自动续期。</p>
+    </div>
+
+    <div class="box box--pitfall">
+      <h4>坑二：把「别人被顶掉的入札」退款记到了自己余额上</h4>
+      <p>入札逻辑里有一条规则：被别人更高价顶掉时，<strong>前一名入札者</strong>的钱要退还。但原型只管理「我的钱包」，一开始的写法是无条件给自己加钱，结果别人把我的出价顶掉，我的余额反而多了一笔——凭空刷分。</p>
+      <p>修法是加一道归属判断：只有当被顶掉的那条入札<strong>本来就是我的</strong>时才退款，否则只标记 <code>refunded = true</code>。</p>
+      <div class="code-head">js/common.js → <span class="f">placeBid()</span>（节选）</div>
+      <div class="code"><span class="c">// 前最高入札者への返還（このプロトタイプでは自分の残高だけを管理する）</span>
+<span class="k">let</span> refunded = <span class="n">0</span>;
+<span class="k">if</span> (top &amp;&amp; !isTop) {
+  <span class="k">if</span> (top.bidder === s.username) {
+    wallet.<span class="f">add</span>(top.amount, <span class="s">`返還（${art.title}）`</span>, { auctionId: art.id });
+    refunded = top.amount;
+  }
+  top.refunded = <span class="k">true</span>;
+}</div>
+      <p>这个例子说明了一件事：在纯前端原型里，「谁的余额」这件事必须显式判断归属，否则任何一处写入都可能变成刷分漏洞。第 4 章会专门讲竞拍与积分的完整校验链。</p>
+    </div>
+
+    <div class="box box--pitfall">
+      <h4>坑三：改了 CSS / JS，浏览器还在用旧文件</h4>
+      <p>这是纯静态项目最常见的「我明明改了怎么没变」。原因很简单：<code>style.css</code> 和 <code>common.js</code> 是长期不变的 URL，浏览器会按缓存策略继续用旧副本。于是 HTML 里所有资源引用都带了版本号：</p>
+      <div class="code-head">app/home.html → <span class="f">&lt;link&gt;</span> / <span class="f">&lt;script&gt;</span> 标签</div>
+      <div class="code">&lt;link rel="stylesheet" href="../css/style.css?v=<span class="n">1</span>"&gt;
+&lt;script src="../js/common.js?v=<span class="n">1</span>"&gt;&lt;/script&gt;</div>
+      <p><strong>规则</strong>：改过 CSS 或 JS 之后，必须把 <code>?v=N</code> 的 N 加一，否则浏览器继续用缓存里的旧文件。调试时也可以直接用 DevTools 的 Network 面板勾上 Disable cache。</p>
+    </div>
+
+    <div class="box box--try">
+      <h4>动手实验：用 DevTools 亲手摸一下这个「数据库」</h4>
+      <ol>
+        <li>打开 <a href="../app/home.html" target="_blank">应用首页</a>，按 F12 打开开发者工具，切到 <b>Application</b> 面板。</li>
+        <li>在 <b>Local Storage</b> 里展开站点域名，能看到 <code>hew.session</code>、<code>hew.wallet</code>、<code>hew.seedTime</code>、<code>hew.end.101</code> 等键。点开 <code>hew.wallet</code>，确认它的形状是 <code>{balance, txs}</code>，而 <code>txs</code> 是交易记录数组。</li>
+        <li>把 <code>hew.session</code> 的值改成 <code>{"username":"komura_s","disp":"小村世羅","admin":false,"loggedIn":false}</code> 并保存，然后<strong>刷新</strong>首页——你会看到页头从「ポイント」变成了「ログイン」，因为 <code>renderChrome()</code> 重新读了这个键。</li>
+        <li>再切到 <b>IndexedDB</b> 面板，打开 <code>hew_draw</code> → <code>sessions</code>，能看到一条 key 为 <code>hew.draw.session</code> 的记录。它的 <code>layers</code> 里存的是笔画数组而不是图片——第 3 章会解释为什么。</li>
+        <li>最后手动删掉 <code>hew.wallet</code> 再刷新，余额会回到种子值：<code>wallet.all()</code> 发现键不存在时，会用 <code>TRANSACTIONS</code> 求和重建一份。</li>
+      </ol>
+    </div>
+
+    <nav class="prevnext">
+      <a href="../index.html"><span>← 返回学习导览</span><b>学习导览</b></a>
+      <a class="is-next" href="ch2-canvas.html"><span>下一章 →</span><b>画布与图层：把「画画」变成数据</b></a>
+    </nav>
+
+    <p class="fs-12 text-muted">读完这一章，去 <a href="quiz.html">自测题</a> 检验一下，然后再进入下一章。</p>
+  </article>
+</div>
+</body>
+</html>

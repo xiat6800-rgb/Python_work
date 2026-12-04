@@ -1,0 +1,2 @@
+0000000000000000000000000000000000000000 c26b1e4f9102a2dfdf72bb28c52e430c8dcfd268 xiat6800-rgb <xiat6800@gmail.com> 1793326693 +0900	commit (initial): chore: CI ワークフローと自動テストを追加し、アカウント画面の url_for 誤りを修正
+c26b1e4f9102a2dfdf72bb28c52e430c8dcfd268 c26b1e4f9102a2dfdf72bb28c52e430c8dcfd268 xiat6800-rgb <xiat6800@gmail.com> 1793326698 +0900	Branch: renamed refs/heads/master to refs/heads/main

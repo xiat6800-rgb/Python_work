@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>毛玻璃效果</title>
+
+  <style>
+    /* 1. 通用重置 */
+    * {
+      margin: 0;                    /* 清除默认外边距 */
+      padding: 0;                   /* 清除默认内边距 */
+      box-sizing: border-box;       /* 让宽高包含边框和内边距 */
+    }
+    /* 2. 页面整体布局与背景 */
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;  /* 字体 */
+      min-height: 100vh;                              /* 视口高度 */
+      display: flex;                                   /* 采用 Flex 布局 */
+      justify-content: center;                         /* 水平居中 */
+      align-items: center;                             /* 垂直居中 */
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); /* 渐变背景 */
+      /* 若想使用图片，可打开下一行并注释掉上面渐变 */
+      /* background: url('background.jpg') center/cover no-repeat; */
+    }
+    /* 3. 毛玻璃卡片核心样式 */
+    .glass-card {
+      width: 90%;                        /* 宽度占据 90% */
+      max-width: 400px;					 /* 最大宽度 400px */
+      padding: 2rem;                     /* 内边距 2rem */
+      border-radius: 20px;               /* 圆角 20px */
+      backdrop-filter: blur(15px);        /* 模糊 15px */
+      -webkit-backdrop-filter: blur(15px);/* Safari 兼容 */
+      background: rgba(255,255,255,0.15);/* 半透明白色背景 */
+      border: 1px solid rgba(255,255,255,0.2); /* 轻微白色边框 */
+      box-shadow: 0 15px 35px rgba(0,0,0,0.2);   /* 阴影 */
+      color: white;                      /* 字体颜色白色 */
+      text-align: center;                /* 文本居中 */
+      transition: all 0.3s ease;         /* 过渡动画 */
+    }
+    .glass-card h1 {
+      margin-bottom: 1rem;                /* 底部外边距 1rem */
+      font-weight: 600;                   /* 粗体 600 */
+      font-size: 2rem;                    /* 文字尺寸 2rem */
+    }
+    .glass-card p {
+      line-height: 1.6;                   /* 行高 1.6 */
+      opacity: 0.9;                       /* 文字透明度 0.9 */
+    }
+    /* 4. 容器（背景图） */
+    .container {
+      position: relative;                 /* 相对定位供绝对定位子元素使用 */
+      width: 100%;                        /* 100% 宽 */
+      min-height: 100vh;                  /* 最小高度 100vh */
+      background: url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4')
+                  center/cover no-repeat;   /* 背景图片，居中填充 */
+      overflow: hidden;                   /* 防止子元素溢出 */
+    }
+    /* 5. 玻璃层通用样式 */
+    .glass-layer {
+      position: absolute;                 /* 完全定位 */
+      border-radius: 24px;                /* 圆角 24px */
+      backdrop-filter: blur(20px);        /* 模糊 20px */
+      -webkit-backdrop-filter: blur(20px);/* Safari 兼容 */
+      border: 1px solid rgba(255,255,255,0.2); /* 轻微白色边框 */
+      box-shadow:
+        0 8px 32px rgba(0,0,0,0.2),       /* 外阴影 */
+        inset 0 0 0 1px rgba(255,255,255,0.1); /* 内阴影 */
+      z-index: 1;                         /* 默认层级为 1 */
+    }
+    /* 6. 第1层 */
+    .layer-1 {
+      top: 20%;                           /* 顶部 20% */
+      left: 10%;                          /* 左侧 10% */
+      width: 300px;                       /* 宽度 300px */
+      height: 200px;                      /* 高度 200px */
+      background: rgba(255,255,255,0.1);  /* 半透明白色背景 */
+      transform: rotate(-3deg);           /* 旋转 -3 度 */
+      z-index: 2;                         /* 层级比默认高 */
+    }
+    /* 7. 第2层 */
+    .layer-2 {
+      top: 30%;                           /* 顶部 30% */
+      right: 10%;                         /* 右侧 10% */
+      width: 250px;                       /* 宽度 250px */
+      height: 300px;                      /* 高度 300px */
+      background: rgba(120,119,198,0.15); /* 半透明紫蓝色背景 */
+      transform: rotate(2deg);            /* 旋转 2 度 */
+      z-index: 3;                         /* 层级比层1高 */
+    }
+    /* 8. 第3层（最上层） */
+    .layer-3 {
+      bottom: 20%;                        /* 底部 20% */
+      left: 50%;                          /* 左侧 50% */
+      transform: translateX(-50%);        /* 水平居中偏移 */
+      width: 80%;                         /* 宽度 80% */
+      max-width: 500px;                   /* 最大宽度 500px */
+      height: 150px;                      /* 高度 150px */
+      background: rgba(255,255,255,0.08); /* 非常轻微透明白色背景 */
+      z-index: 4;                         /* 层级最高 */
+    }
+  </style>
+</head>
+<body>
+  <!-- 需要把 <div class="glass-card"> 放到 .container 或直接在 body 中使用 -->
+  <div class="container">
+    <div class="glass-card">
+      <h1>毛玻璃效果</h1>
+      <p>这是使用 CSS backdrop-filter 实现的玻璃态效果。背景模糊和半透明边框创造了类似磨砂玻璃的质感。</p>
+    </div>
+  </div>
+</body>
+</html>

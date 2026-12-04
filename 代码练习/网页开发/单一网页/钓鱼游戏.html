@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>钓鱼小游戏</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #e0f7fa;
+    }
+    canvas {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// 设置画布大小
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// 鱼的种类
+const fishTypes = [
+  { name: "小鱼", value: 10, color: "green" },
+  { name: "大鱼", value: 50, color: "blue" },
+  { name: "金鱼", value: 100, color: "red" }
+];
+
+// 游戏变量
+let score = 0;
+let fishList = [];
+let rodX = canvas.width / 2;
+let isFishing = false;
+let fishingStartTime = 0;
+
+// 生成鱼
+function spawnFish() {
+  if (Math.random() < 0.02) {
+    const fish = {
+      x: Math.random() * canvas.width,
+      y: Math.random() * (canvas.height / 2),
+      type: fishTypes[Math.floor(Math.random() * fishTypes.length)],
+      speed: 1 + Math.random() * 2
+    };
+    fishList.push(fish);
+  }
+}
+
+// 绘制钓鱼竿
+function drawRod(x) {
+  ctx.strokeStyle = "blue";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x, canvas.height - 50);
+  ctx.lineTo(x, canvas.height - 100);
+  ctx.stroke();
+  ctx.fillStyle = "blue";
+  ctx.beginPath();
+  ctx.arc(x, canvas.height - 100, 10, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// 绘制鱼
+function drawFish(fish) {
+  ctx.fillStyle = fish.type.color;
+  ctx.beginPath();
+  ctx.arc(fish.x, fish.y, 15, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// 主循环
+function gameLoop() {
+  // 清空画布
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // 生成鱼
+  spawnFish();
+
+  // 更新鱼的位置
+  for (let i = fishList.length - 1; i >= 0; i--) {
+    const fish = fishList[i];
+    fish.y += fish.speed;
+
+    if (fish.y > canvas.height) {
+      fishList.splice(i, 1);
+    }
+  }
+
+  // 绘制鱼
+  for (const fish of fishList) {
+    drawFish(fish);
+  }
+
+  // 钓鱼逻辑
+  if (isFishing) {
+    const now = Date.now();
+    if (now - fishingStartTime > 2000) {
+      // 检查是否钓到鱼
+      for (let i = fishList.length - 1; i >= 0; i--) {
+        const fish = fishList[i];
+        if (Math.abs(fish.x - rodX) < 30 && fish.y > canvas.height - 150) {
+          score += fish.type.value;
+          fishList.splice(i, 1);
+          break;
+        }
+      }
+      isFishing = false;
+    }
+  }
+
+  // 绘制钓鱼竿
+  drawRod(rodX);
+
+  // 显示得分
+  ctx.fillStyle = "black";
+  ctx.font = "24px Arial";
+  ctx.fillText("得分: " + score, 10, 30);
+
+  requestAnimationFrame(gameLoop);
+}
+
+// 事件监听
+canvas.addEventListener('click', (e) => {
+  rodX = e.clientX;
+  isFishing = true;
+  fishingStartTime = Date.now();
+});
+
+// 启动游戏
+gameLoop();
+</script>
+</body>
+</html>

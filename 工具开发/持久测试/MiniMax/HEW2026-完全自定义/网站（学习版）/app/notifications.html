@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 通知</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="notifications">
+<!-- ==================== 本页学习要点 ====================
+     应用内通知的生成与已读状态
+     观察点：通知没有邮件通道，未读数直接驱动页头的红点。
+     对应教程：第1章 整体架构
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>应用内通知的生成与已读状态</b> —— 见 <a href="../learn/ch1-architecture.html">第1章 整体架构</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ 通知</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">IN-APP NOTIFICATIONS</p>
+    <h1>通知</h1>
+    <p>入札・落札などの取引通知をアプリ内だけで管理します。メールアドレスやメール配信は使用しません。</p>
+  </div>
+
+  <div class="row row--between mb-2">
+    <div class="row">
+      <button class="btn btn--sm btn--ghost" id="markAllBtn">すべて既読にする</button>
+      <span class="fs-12 text-muted" id="unreadLabel">—</span>
+    </div>
+    <a class="btn btn--sm btn--ghost" href="account.html">アカウント画面へ</a>
+  </div>
+
+  <div class="panel">
+    <div class="panel__head">通知一覧 <small>LIST</small></div>
+    <div class="panel__body" style="padding:0">
+      <ul class="timeline" id="notifList" style="padding:18px 22px"></ul>
+    </div>
+  </div>
+
+  <div class="note mt-2">
+    通知は次の場面で発生します：入札受付（出品者）、高値更新（前最高入札者）、落札確定（落札者・出品者）、
+    未落札終了（出品者）、出品取消（出品者・入札者）、残高不足による自動入札停止（本人）。
+    確定前の成功通知や再実行による重複通知は発生しません。
+  </div>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+
+  const TYPE_LABEL = {
+    bid_received: ['入札受付', 'badge--navy'],
+    auction_ending: ['締め切り', 'badge--gold'],
+    auction_won: ['落札', 'badge--jade'],
+    auction_lost: ['高値更新', 'badge--muted'],
+    auto_bid_stopped: ['自動入札停止', 'badge--muted']
+  };
+
+  function render() {
+    const list = H.allNotifications();
+    const box = H.qs('#notifList');
+    if (!list.length) {
+      box.innerHTML = '<li style="border-left:none"><div class="empty"><div class="empty__mark">通知はありません</div></div></li>';
+    } else {
+      box.innerHTML = list.map((n) => {
+        const meta = TYPE_LABEL[n.type] || ['お知らせ', 'badge--muted'];
+        return `
+        <li class="${n.read ? '' : 'is-unread'}">
+          <div class="row row--between">
+            <div class="timeline__title">
+              <span class="badge ${meta[1]}" style="margin-right:8px">${meta[0]}</span>${n.title}
+            </div>
+            <span class="timeline__time">${H.fmtDateTime(n.at)}</span>
+          </div>
+          <div class="timeline__body">${n.body}</div>
+          <div class="row mt-1">
+            ${n.auctionId ? `<a class="btn btn--sm btn--ghost" href="auction.html?id=${n.auctionId}">関連作品を開く</a>` : ''}
+            ${n.read ? '' : `<button class="btn btn--sm btn--ghost" data-read="${n.id}">既読にする</button>`}
+          </div>
+        </li>`;
+      }).join('');
+    }
+    const unread = list.filter((n) => !n.read).length;
+    H.qs('#unreadLabel').textContent = unread ? `未読 ${unread} 件` : 'すべて既読です';
+  }
+
+  H.qs('#notifList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-read]');
+    if (!btn) return;
+    H.markRead(btn.dataset.read);
+    render();
+  });
+  H.qs('#markAllBtn').addEventListener('click', () => {
+    H.markAllRead();
+    render();
+    H.toast('すべて既読にしました', 'ok');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

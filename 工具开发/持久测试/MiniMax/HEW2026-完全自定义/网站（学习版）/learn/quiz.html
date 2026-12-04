@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自测题 — HEW 网页学习版</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">自测题</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html" class="is-on">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <p class="page-head__eyebrow">QUIZ</p>
+    <h1>自测题</h1>
+    <p>12 道题，覆盖六章的核心结论。选完一项立即判分并给出解析；答错时解析会指回对应章节。</p>
+  </div>
+
+  <div class="quiz-bar">
+    <div>
+      <div class="quiz-score"><span id="scoreNum">0</span><small> / 12</small></div>
+      <div class="fs-12 text-muted" id="scoreText">已答 0 题</div>
+    </div>
+    <div class="row">
+      <button class="btn btn--sm btn--ghost" id="resetBtn">重新作答</button>
+      <a class="btn btn--sm" href="index.html">回到章节目录</a>
+    </div>
+  </div>
+
+  <div id="quizList"></div>
+
+  <div class="box box--pitfall mt-3">
+    <h4>做题提示</h4>
+    <ul>
+      <li>题目考的是「为什么这样设计」，不是「代码怎么写」；答案都能在源码里找到出处。</li>
+      <li>答错不要急着记解析，去对应章节重读一遍那一段，比背答案有用。</li>
+      <li>全部答对之后，试试去 <code class="code-inline">app/</code> 里改一条规则，看它是否按你预期生效——这是最快的学习闭环。</li>
+    </ul>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <div class="site-footer__note">HEW 网页学习版 — 依据 <code class="code-inline">設計・要件/</code> 生成的静态原型教学副本。</div>
+    <nav>
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const QUESTIONS = [
+    {
+      q: '这个原型没有任何后端和框架，「画 → 存 → 挂拍 → 出价 → 结算 → 下载」的完整链路靠什么跑通？',
+      opts: [
+        '靠 localStorage 与 IndexedDB 模拟服务端的状态与文件存储',
+        '靠浏览器的 Service Worker 拦截请求',
+        '靠 WebAssembly 运行的服务端逻辑',
+        '靠 <code>fetch</code> 调用了远程的测试接口'
+      ],
+      answer: 0,
+      exp: '正确。本原型是纯前端静态页：所有状态放在 localStorage / IndexedDB 里，页面之间用 URL 参数传递上下文。这是「没有后端也能演示完整业务流」的标准做法。',
+      ch: 'ch1-architecture.html'
+    },
+    {
+      q: '首页的作品图片是怎么来的？为什么刷新页面后同一件作品不会「换脸」？',
+      opts: [
+        '来自 CDN 上的占位图服务，随机返回',
+        '用作品 ID 作为随机种子，在浏览器里现场画出一张 SVG',
+        '由用户上传后存在 IndexedDB',
+        '在页面里用 base64 写死了 12 段数据'
+      ],
+      answer: 1,
+      exp: '正确。<code>artDataUri()</code> 用 <code>mulberry32(hash(id))</code> 生成确定性随机数，ID 相同则画面相同。既不依赖外部图片，又让每件作品有手绘感。',
+      ch: 'ch1-architecture.html'
+    },
+    {
+      q: '画布上的笔画为什么用「点序列 + 笔画参数」保存，而不是直接保存 ImageData 位图？',
+      opts: [
+        '点序列画出来的线更平滑',
+        '位图保存会超出 localStorage 容量',
+        '点序列才能实现撤销/重做，也便于序列化与缩放',
+        'ImageData 在部分浏览器不支持'
+      ],
+      answer: 2,
+      exp: '正确。笔画数据是「命令」而不是「结果」：撤销只需丢弃最后一条命令，重做只需再执行一次，还能在保存时序列化成 JSON。位图方案每次撤销都要拷贝 4MB 像素，几乎不可行。',
+      ch: 'ch2-canvas.html'
+    },
+    {
+      q: '画布固定为 1024×1024，但屏幕上的显示尺寸会被压缩。用户鼠标坐标是怎么换算回画布坐标的？',
+      opts: [
+        '直接用 clientX / clientY',
+        '按画布显示矩形的宽高做等比缩放换算',
+        '用 devicePixelRatio 放大',
+        '用 getBoundingClientRect 的宽度除以 1024 即可，无需考虑高度'
+      ],
+      answer: 1,
+      exp: '正确。<code>pointFromEvent()</code> 先取 <code>getBoundingClientRect()</code>，再用 <code>(clientX - rect.left) / rect.width * 1024</code> 同时换算 x 与 y，两轴必须用同一个比例。',
+      ch: 'ch2-canvas.html'
+    },
+    {
+      q: '撤销栈最多保留多少操作？为什么刷新页面后撤销历史不会丢？',
+      opts: [
+        '50 步；因为撤销栈与图层数据一起被暂存到了 IndexedDB',
+        '20 步；因为撤销栈存在内存里，刷新自然清空',
+        '无限；因为每一步都写入了 localStorage',
+        '50 步；但刷新后历史一定会丢，暂存只存图层数据'
+      ],
+      answer: 0,
+      exp: '正确。设计文档规定「元に戻す・やり直しは直近50操作」，代码里 <code>MAX_HISTORY = 50</code>；而 <code>saveTemp()</code> 会把图层与编辑履历一起写进 IndexedDB，因此同一浏览器刷新后可恢复。',
+      ch: 'ch3-timer-storage.html'
+    },
+    {
+      q: '设计文档要求「合成 PNG 与全图层 ZIP 都保存成功，才算正式保存成功」。代码里是怎么体现的？',
+      opts: [
+        '先保存 PNG，成功后再保存 ZIP，两步都成功才提示保存完成并清理临时数据',
+        '只要 PNG 成功即可，ZIP 是可选的',
+        '把 PNG 与 ZIP 打包成一个文件上传',
+        '保存失败时静默忽略，页面照样提示成功'
+      ],
+      answer: 0,
+      exp: '正确。<code>saveFormal()</code> 先导出合成 PNG，再逐层导出 PNG 并打包成 ZIP（内含 <code>manifest.json</code>），两者都完成后才写入下書き、删除 IndexedDB 临时数据并锁定画布；任一步失败都会提示 60 秒内重试。',
+      ch: 'ch3-timer-storage.html'
+    },
+    {
+      q: '用户已经是最高入札者，再加价 50pt 时，余额实际扣多少？',
+      opts: [
+        '扣 50pt',
+        '扣 50pt，并额外扣一次手续费',
+        '只扣差额，也就是 0pt（若当前价已含这 50pt）',
+        '不扣，因为最高入札者不需要再付钱'
+      ],
+      answer: 2,
+      exp: '正确。规格写明「最高入札者自身の増額は差額だけ消費」。代码里 <code>cost = isTop ? value - currentPrice : value</code>，自己加价只补差价，被别人超越时才需要把全额压出来。',
+      ch: 'ch4-auction.html'
+    },
+    {
+      q: '入札时余额不足，页面应该怎么表现？',
+      opts: [
+        '只弹一条 toast 提示余额不足',
+        '静默丢弃这次入札',
+        '明确说明缺多少，并给出「チャージ画面へ」的跳转入口',
+        '允许透支，先记成负数'
+      ],
+      answer: 2,
+      exp: '正确。设计文档要求「ポイント不足時のみ、商品詳細画面からアプリ内チャージ画面へ遷移できる」。代码在错误提示里写明所需点数与当前余额，并渲染出充值入口，而不是只报错。',
+      ch: 'ch4-auction.html'
+    },
+    {
+      q: '关于「高值更新时的返还」，下列哪条是正确的？',
+      opts: [
+        '任何人被超越都把对应金额退到当前登录用户头上',
+        '只有当前最高入札者本人被超越时，才把未返还额退回自己的余额',
+        '被超越者的钱直接归平台，不返还',
+        '返还只发生在竞拍结束时'
+      ],
+      answer: 1,
+      exp: '正确。竞拍价只属于最高入札者，别人被超越时的钱要退给他本人，而不是操作入账的人。这正是原型实现时踩过的坑之一：曾经把「别人的入札」退款记到了当前用户余额上。',
+      ch: 'ch4-auction.html'
+    },
+    {
+      q: '注册时生成的「復旧コード」用过一次之后会怎样？为什么这样设计？',
+      opts: [
+        '永久有效，方便用户多次改密码',
+        '使用后即作废，且服务器只保存哈希；这是为了防止恢复码被反复盗用',
+        '自动延长有效期 30 天',
+        '用过一次后可以再生成一个同码的'
+      ],
+      answer: 1,
+      exp: '正确。设计文档要求「使用したコードは無効化する」「ハッシュだけを保存する」。代价是密码与恢复码同时丢失就无法恢复，这一点在注册页明确告知用户。',
+      ch: 'ch5-auth.html'
+    },
+    {
+      q: '首页那张带撕口、微微倾斜的「値札」是怎么画出来的？',
+      opts: [
+        '用 PNG 图片贴上去的',
+        '用 clip-path 的 polygon 手写顶点',
+        '用 mask-image 叠两个 radial-gradient 圆洞，配合 mask-composite 交集',
+        '用 border-radius + 伪元素模拟'
+      ],
+      answer: 2,
+      exp: '正确。<code>.price-tag</code> 用两组 <code>radial-gradient</code> 在对角造出两个圆洞，再用 <code>mask-composite: intersect</code> 只保留交集，剩下的就成了撕纸缺口。注意需要同时写 <code>-webkit-</code> 前缀。',
+      ch: 'ch6-styles.html'
+    },
+    {
+      q: '你改了 css/style.css，刷新后页面却毫无变化。最可能的原因是？',
+      opts: [
+        'CSS 写错了位置',
+        '浏览器缓存了旧文件——资源引用上的 ?v=N 就是为此准备的',
+        'style.css 被 style.css?v=1 覆盖了',
+        '必须把 CSS 写在 HTML 内联才生效'
+      ],
+      answer: 1,
+      exp: '正确。本项目所有页面都通过 <code>?v=N</code> 引用 CSS/JS。改完文件后把 N 加一即可强制浏览器取新文件。这是第 6 章和第 3 章都会提到的真实踩坑。',
+      ch: 'ch6-styles.html'
+    }
+  ];
+
+  const list = document.getElementById('quizList');
+  const scoreNum = document.getElementById('scoreNum');
+  const scoreText = document.getElementById('scoreText');
+
+  list.innerHTML = QUESTIONS.map((q, i) => `
+    <div class="quiz-item" data-i="${i}">
+      <div class="quiz-item__q"><b>Q${i + 1}</b>${q.q}</div>
+      <div class="quiz-opts">
+        ${q.opts.map((o, k) => `
+          <label class="quiz-opt" data-k="${k}">
+            <input type="radio" name="q${i}" value="${k}">
+            <span>${String.fromCharCode(65 + k)}. ${o}</span>
+          </label>`).join('')}
+      </div>
+      <div class="quiz-exp" hidden></div>
+    </div>`).join('');
+
+  function update() {
+    let right = 0, answered = 0;
+    QUESTIONS.forEach((q, i) => {
+      const item = list.querySelector('.quiz-item[data-i="' + i + '"]');
+      const checked = item.querySelector('input:checked');
+      if (!checked) return;
+      answered++;
+      const k = Number(checked.value);
+      if (k === q.answer) right++;
+      item.querySelectorAll('.quiz-opt').forEach((lab, idx) => {
+        lab.classList.remove('is-right', 'is-wrong');
+        if (idx === q.answer) lab.classList.add('is-right');
+        else if (idx === k) lab.classList.add('is-wrong');
+      });
+      const exp = item.querySelector('.quiz-exp');
+      exp.hidden = false;
+      exp.innerHTML = q.exp + ' <a href="' + q.ch + '">去看对应章节 →</a>';
+    });
+    scoreNum.textContent = right;
+    scoreText.textContent = answered === QUESTIONS.length
+      ? (right === QUESTIONS.length ? '全对，六章要点都掌握了' : '已答完 ' + answered + ' 题')
+      : '已答 ' + answered + ' / ' + QUESTIONS.length + ' 题';
+  }
+
+  list.addEventListener('change', update);
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    list.querySelectorAll('input').forEach((r) => { r.checked = false; });
+    list.querySelectorAll('.quiz-opt').forEach((l) => l.classList.remove('is-right', 'is-wrong'));
+    list.querySelectorAll('.quiz-exp').forEach((e) => { e.hidden = true; e.innerHTML = ''; });
+    scoreNum.textContent = '0';
+    scoreText.textContent = '已答 0 题';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,22 @@
+cat << 'EOF' | tee /etc/systemd/system/ollama.service.d/override.conf
+[Service]
+Environment="OLLAMA_MODELS=/root/workspace/ollama_model/"
+EOF
+scp D:\ollama-linux-amd64.tar.zst root@183.93.148.9:/root/workspace/
+ssh -p 31004 root@gpu-as8itlhxdg.ssh.gpu.csdn.net
+scp -P 31004  -r D:\model\lmstudio-community\Qwen3.5-9B-GGUF root@gpu-as8itlhxdg.ssh.gpu.csdn.net:/root/workspace/
+scp -P 31004 -r -C -o ServerAliveInterval=60 "D:\model\lmstudio-community\Qwen3.5-9B-GGUF" root@gpu-as8itlhxdg.ssh.gpu.csdn.net:/root/workspace/
+cat > Modelfile << 'EOF'
+FROM /root/workspace/ollama_model/models/Qwen3.5-9B.gguf
+EOF
+ollama create Qwen3.5-9B -f Modelfile
+tar -xvf /root/workspace/ollama-linux-amd64.tar.zst -C /usr
+cp /root/workspace/bin/ollama /usr/local/bin/ollama
+chmod +x /usr/local/bin/ollama
+cp -r /root/workspace/lib/ollama /usr/local/lib/ollama
+# 看看 Ollama 到底是怎么启动的
+ps aux | grep ollama | grep -v grep
+cat > Modelfile << 'EOF'
+FROM /root/workspace/ollama_model/models/Qwen3.5-9B-GGUF/Qwen3.5-9B-Q4_K_M.gguf
+EOF
+ollama create qwen3.5:9b -f Modelfile

@@ -1,0 +1,589 @@
+<!DOCTYPE html> <!-- 由deepseek V4 Flash生成 -->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🎬 电影介绍 - 星穹影院</title>
+    <!-- 字体库，可替换 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+    <style>
+        /* ===== 全局重置 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #0b0e1a;
+            color: #e8e6e3;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ===== 《你的名字》电影封面背景 ===== */
+        .sky-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: 
+                url('https://image.tmdb.org/t/p/original/q719jXXEzOoYaps6babgKnONONX.jpg')
+                center / cover no-repeat;
+        }
+        /* 半透明遮罩层，保证文字可读性 */
+        .sky-bg::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                135deg,
+                rgba(11, 14, 26, 0.75) 0%,
+                rgba(20, 27, 45, 0.55) 50%,
+                rgba(11, 14, 26, 0.7) 100%
+            );
+        }
+
+        /* ===== 主容器 ===== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* ===== 头部：电影标题区 ===== */
+        .hero {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2.5rem;
+            margin-bottom: 3rem;
+            align-items: flex-start;
+        }
+
+        /* ----- 海报 ----- */
+        .poster-wrapper {
+            flex: 0 0 320px;
+            max-width: 100%;
+        }
+        .poster {
+            width: 100%;
+            border-radius: 1.2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,0,0.15);
+            transition: transform 0.35s ease, box-shadow 0.35s ease;
+            display: block;
+            background: #1e2335;
+            aspect-ratio: 2/3;
+            object-fit: cover;
+        }
+        .poster:hover {
+            transform: translateY(-6px) scale(1.01);
+            box-shadow: 0 28px 56px rgba(0,0,0,0.7), 0 0 0 2px rgba(255,215,0,0.3);
+        }
+
+        /* ----- 信息区 ----- */
+        .info {
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .movie-title {
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #f7e05e, #f0b34b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.2;
+            margin-bottom: 0.3rem;
+        }
+        .movie-title-en {
+            font-size: 1.1rem;
+            font-weight: 300;
+            color: #9a9fb5;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+            border-left: 3px solid #f0b34b;
+            padding-left: 1rem;
+        }
+
+        .meta-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem 1rem;
+            margin: 0.8rem 0 1.2rem;
+            font-size: 0.95rem;
+            color: #b0b6ce;
+        }
+        .meta-tags span {
+            background: rgba(255,255,255,0.06);
+            padding: 0.2rem 0.9rem;
+            border-radius: 2rem;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        .meta-tags .year {
+            color: #f0b34b;
+            font-weight: 600;
+        }
+
+        /* ----- 评分 ----- */
+        .rating-area {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem 2rem;
+            flex-wrap: wrap;
+            margin: 1.2rem 0 1.5rem;
+            padding: 1rem 1.5rem;
+            background: rgba(255,255,255,0.04);
+            border-radius: 1rem;
+            border: 1px solid rgba(255,215,0,0.12);
+        }
+        .rating-big {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .rating-big .score {
+            font-size: 2.6rem;
+            font-weight: 900;
+            color: #f7c948;
+            line-height: 1;
+        }
+        .rating-big .stars {
+            color: #f7c948;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+        }
+        .rating-big .max {
+            color: #7a7f99;
+            font-size: 1rem;
+            align-self: flex-end;
+            margin-bottom: 0.3rem;
+        }
+        .rating-sub {
+            font-size: 0.9rem;
+            color: #9a9fb5;
+        }
+        .rating-sub strong {
+            color: #d4d9f0;
+        }
+
+        /* ----- 短简介 ----- */
+        .tagline {
+            font-style: italic;
+            font-size: 1.1rem;
+            color: #c8cbe0;
+            border-left: 3px solid #f0b34b;
+            padding-left: 1rem;
+            margin: 1rem 0;
+            opacity: 0.9;
+        }
+
+        .desc-short {
+            color: #c4c9dd;
+            margin-bottom: 1.2rem;
+            font-size: 0.98rem;
+        }
+
+        /* ----- 按钮组 ----- */
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+            margin-top: 1.5rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.7rem 2rem;
+            border-radius: 2.4rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border: none;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f7c948, #e8a637);
+            color: #0b0e1a;
+            box-shadow: 0 4px 16px rgba(247,201,72,0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(247,201,72,0.45);
+        }
+        .btn-secondary {
+            background: rgba(255,255,255,0.07);
+            color: #e8e6e3;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.14);
+            border-color: rgba(255,255,255,0.3);
+        }
+
+        /* ===== 详细内容区 ===== */
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 2.5rem;
+            margin-top: 1.5rem;
+        }
+        @media (max-width: 860px) {
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ----- 主内容 ----- */
+        .main-content h2,
+        .sidebar h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        .main-content h2::before,
+        .sidebar h2::before {
+            content: '✦';
+            color: #f0b34b;
+            font-size: 1.2em;
+        }
+
+        .main-content p {
+            color: #c4c9dd;
+            margin-bottom: 1rem;
+            font-size: 0.98rem;
+        }
+
+        /* 演员表 */
+        .cast-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 1rem;
+            margin: 1.2rem 0;
+        }
+        .cast-item {
+            text-align: center;
+        }
+        .cast-item img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #1e2335;
+            border: 2px solid rgba(255,215,0,0.2);
+            transition: border-color 0.3s;
+        }
+        .cast-item:hover img {
+            border-color: #f0b34b;
+        }
+        .cast-item .name {
+            font-size: 0.8rem;
+            margin-top: 0.3rem;
+            color: #d4d9f0;
+        }
+        .cast-item .role {
+            font-size: 0.7rem;
+            color: #8a8fa8;
+        }
+
+        /* ----- 侧边栏 ----- */
+        .sidebar-section {
+            background: rgba(255,255,255,0.03);
+            border-radius: 1.2rem;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.06);
+            margin-bottom: 1.5rem;
+        }
+        .sidebar-section ul {
+            list-style: none;
+        }
+        .sidebar-section li {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.92rem;
+        }
+        .sidebar-section li:last-child {
+            border-bottom: none;
+        }
+        .sidebar-section .label {
+            color: #9a9fb5;
+        }
+        .sidebar-section .value {
+            color: #e8e6e3;
+            font-weight: 500;
+        }
+
+        /* 相关影片 */
+        .related-item {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            padding: 0.7rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            text-decoration: none;
+            color: inherit;
+            transition: opacity 0.3s;
+        }
+        .related-item:last-child {
+            border-bottom: none;
+        }
+        .related-item:hover {
+            opacity: 0.8;
+        }
+        .related-item img {
+            width: 50px;
+            height: 70px;
+            border-radius: 0.5rem;
+            object-fit: cover;
+            background: #1e2335;
+            flex-shrink: 0;
+        }
+        .related-item .rel-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .related-item .rel-meta {
+            font-size: 0.78rem;
+            color: #8a8fa8;
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 640px) {
+            .hero {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            .poster-wrapper {
+                flex: 0 0 240px;
+                width: 240px;
+            }
+            .movie-title {
+                font-size: 2rem;
+            }
+            .movie-title-en {
+                border-left: none;
+                padding-left: 0;
+                text-align: center;
+            }
+            .rating-area {
+                justify-content: center;
+            }
+            .tagline {
+                border-left: none;
+                padding-left: 0;
+                text-align: center;
+            }
+            .btn-group {
+                justify-content: center;
+            }
+            .main-content h2::before,
+            .sidebar h2::before {
+                display: none;
+            }
+        }
+
+        /* ===== 页脚 ===== */
+        .footer {
+            text-align: center;
+            padding: 2.5rem 0 1rem;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            margin-top: 3rem;
+            color: #5e637d;
+            font-size: 0.85rem;
+            letter-spacing: 1px;
+        }
+        .footer span {
+            color: #f0b34b;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 🎬 《你的名字》电影封面背景 -->
+    <div class="sky-bg"></div>
+
+    <div class="container">
+
+        <!-- ===== 电影主体 ===== -->
+        <div class="hero">
+
+            <!-- 海报 -->
+            <div class="poster-wrapper">
+                <img 
+                    class="poster" 
+                    src="https://via.placeholder.com/600x900/1e2335/f0b34b?text=🎬+海报" 
+                    alt="电影海报"
+                    onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22600%22 height=%22900%22 viewBox=%220 0 600 900%22%3E%3Crect fill=%221e2335%22 width=%22600%22 height=%22900%22/%3E%3Ctext x=%22300%22 y=%22450%22 fill=%22%23f0b34b%22 font-size=%2236%22 text-anchor=%22middle%22 dominant-baseline=%22central%22%3E🎬%3C/text%3E%3C/svg%3E'"
+                />
+            </div>
+
+            <!-- 信息 -->
+            <div class="info">
+                <h1 class="movie-title">星穹之下</h1>
+                <div class="movie-title-en">Under the Starry Sky</div>
+
+                <div class="meta-tags">
+                    <span class="year">2026</span>
+                    <span>🇺🇸 美国</span>
+                    <span>科幻 / 冒险 / 剧情</span>
+                    <span>148 分钟</span>
+                    <span>PG-13</span>
+                </div>
+
+                <!-- 评分 -->
+                <div class="rating-area">
+                    <div class="rating-big">
+                        <span class="score">9.2</span>
+                        <span class="stars">★★★★★</span>
+                        <span class="max">/10</span>
+                    </div>
+                    <div class="rating-sub">
+                        <strong>138,472</strong> 人评价 · 烂番茄 <strong>93%</strong>
+                    </div>
+                </div>
+
+                <!-- 标语 -->
+                <div class="tagline">
+                    “ 穿越亿万星辰，只为与你相遇。 ”
+                </div>
+
+                <p class="desc-short">
+                    在遥远的未来，人类已踏足银河系的每一个角落。一名孤独的星际快递员意外发现了一封来自
+                    宇宙边缘的神秘信号，由此踏上了一场横跨七个星系的冒险——这趟旅程不仅将改变他的命运，
+                    更将揭开宇宙诞生之初的终极秘密……
+                </p>
+
+                <!-- 按钮 -->
+                <div class="btn-group">
+                    <a href="#" class="btn btn-primary">▶ 立即观看</a>
+                    <a href="#" class="btn btn-secondary">+ 加入心愿单</a>
+                    <a href="#" class="btn btn-secondary">▸ 预告片</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== 详情网格 ===== -->
+        <div class="detail-grid">
+
+            <!-- 左：主要内容 -->
+            <div class="main-content">
+
+                <h2>剧情简介</h2>
+                <p>
+                    公元 2157 年，人类已经在银河联邦的旗帜下和平共处了近一个世纪。诺亚（Noah）是一名
+                    编号 K-742 的星际快递员，每天穿梭于各殖民星之间运送包裹。他平凡、寡言，直到某天
+                    他在一个废弃的中继站里捡到了一个来自「巨壁」之外的加密信号——那是人类从未踏足过的
+                    未知星域。
+                </p>
+                <p>
+                    诺亚不顾联邦警告，改装了自己的老旧飞船「青鸟号」，与一位自称是上古文明幸存者的
+                    神秘少女——<strong>「琉星」</strong>——一起出发。他们穿越了绚烂的星云、躲过了黑洞的
+                    引力陷阱、也遭遇了宇宙海盗的追击。最终他们发现，那道信号并非来自某个文明，
+                    而是宇宙本身——它拥有自己的意识，正在呼唤所有星辰之子回家。
+                </p>
+
+                <h2 style="margin-top:2rem;">演员 &amp; 角色</h2>
+                <div class="cast-grid">
+                    <div class="cast-item">
+                        <img src="https://via.placeholder.com/160x160/2a3050/d4d9f0?text=演员" alt="演员" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Ccircle cx=%2280%22 cy=%2280%22 r=%2280%22 fill=%222a3050%22/%3E%3Ctext x=%2280%22 y=%2290%22 fill=%22%23d4d9f0%22 font-size=%2224%22 text-anchor=%22middle%22%3E👤%3C/text%3E%3C/svg%3E'" />
+                        <div class="name">克里斯·海姆斯沃斯</div>
+                        <div class="role">饰 诺亚</div>
+                    </div>
+                    <div class="cast-item">
+                        <img src="https://via.placeholder.com/160x160/2a3050/d4d9f0?text=演员" alt="演员" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Ccircle cx=%2280%22 cy=%2280%22 r=%2280%22 fill=%222a3050%22/%3E%3Ctext x=%2280%22 y=%2290%22 fill=%22%23d4d9f0%22 font-size=%2224%22 text-anchor=%22middle%22%3E👤%3C/text%3E%3C/svg%3E'" />
+                        <div class="name">赞达亚</div>
+                        <div class="role">饰 琉星</div>
+                    </div>
+                    <div class="cast-item">
+                        <img src="https://via.placeholder.com/160x160/2a3050/d4d9f0?text=演员" alt="演员" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Ccircle cx=%2280%22 cy=%2280%22 r=%2280%22 fill=%222a3050%22/%3E%3Ctext x=%2280%22 y=%2290%22 fill=%22%23d4d9f0%22 font-size=%2224%22 text-anchor=%22middle%22%3E👤%3C/text%3E%3C/svg%3E'" />
+                        <div class="name">奥斯卡·伊萨克</div>
+                        <div class="role">饰 指挥官</div>
+                    </div>
+                    <div class="cast-item">
+                        <img src="https://via.placeholder.com/160x160/2a3050/d4d9f0?text=演员" alt="演员" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22160%22 height=%22160%22%3E%3Ccircle cx=%2280%22 cy=%2280%22 r=%2280%22 fill=%222a3050%22/%3E%3Ctext x=%2280%22 y=%2290%22 fill=%22%23d4d9f0%22 font-size=%2224%22 text-anchor=%22middle%22%3E👤%3C/text%3E%3C/svg%3E'" />
+                        <div class="name">丽贝卡·弗格森</div>
+                        <div class="role">饰 舰长</div>
+                    </div>
+                </div>
+
+                <h2 style="margin-top:2rem;">精彩看点</h2>
+                <ul style="padding-left:1.4rem;color:#c4c9dd;margin-bottom:1rem;">
+                    <li>🌟 全片 IMAX 拍摄，视觉效果堪称「每一帧都是壁纸」</li>
+                    <li>🎵 汉斯·季默操刀配乐，宏大又动人心弦</li>
+                    <li>📖 剧本打磨 7 年，硬核科幻迷也能找到彩蛋</li>
+                    <li>💔 情感线与哲学思考并存，不止是太空冒险</li>
+                </ul>
+
+            </div>
+
+            <!-- 右：侧边栏 -->
+            <div class="sidebar">
+
+                <div class="sidebar-section">
+                    <h2>影片信息</h2>
+                    <ul>
+                        <li><span class="label">导演</span><span class="value">丹尼斯·维伦纽瓦</span></li>
+                        <li><span class="label">编剧</span><span class="value">埃里克·罗斯</span></li>
+                        <li><span class="label">制片国家</span><span class="value">美国 / 英国</span></li>
+                        <li><span class="label">语言</span><span class="value">英语 / 宇宙语</span></li>
+                        <li><span class="label">上映日期</span><span class="value">2026-05-22</span></li>
+                        <li><span class="label">片长</span><span class="value">148 分钟</span></li>
+                        <li><span class="label">发行</span><span class="value">华纳兄弟</span></li>
+                    </ul>
+                </div>
+
+                <div class="sidebar-section">
+                    <h2>相关影片</h2>
+                    <a href="#" class="related-item">
+                        <img src="https://via.placeholder.com/100x140/1e2335/f0b34b?text=🎞️" alt="相关影片" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22140%22%3E%3Crect fill=%221e2335%22 width=%22100%22 height=%22140%22/%3E%3Ctext x=%2250%22 y=%2270%22 fill=%22%23f0b34b%22 font-size=%2220%22 text-anchor=%22middle%22%3E🎞%3C/text%3E%3C/svg%3E'" />
+                        <div>
+                            <div class="rel-title">星际穿越</div>
+                            <div class="rel-meta">2014 · 9.4</div>
+                        </div>
+                    </a>
+                    <a href="#" class="related-item">
+                        <img src="https://via.placeholder.com/100x140/1e2335/f0b34b?text=🎞️" alt="相关影片" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22140%22%3E%3Crect fill=%221e2335%22 width=%22100%22 height=%22140%22/%3E%3Ctext x=%2250%22 y=%2270%22 fill=%22%23f0b34b%22 font-size=%2220%22 text-anchor=%22middle%22%3E🎞%3C/text%3E%3C/svg%3E'" />
+                        <div>
+                            <div class="rel-title">降临</div>
+                            <div class="rel-meta">2016 · 8.5</div>
+                        </div>
+                    </a>
+                    <a href="#" class="related-item">
+                        <img src="https://via.placeholder.com/100x140/1e2335/f0b34b?text=🎞️" alt="相关影片" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22100%22 height=%22140%22%3E%3Crect fill=%221e2335%22 width=%22100%22 height=%22140%22/%3E%3Ctext x=%2250%22 y=%2270%22 fill=%22%23f0b34b%22 font-size=%2220%22 text-anchor=%22middle%22%3E🎞%3C/text%3E%3C/svg%3E'" />
+                        <div>
+                            <div class="rel-title">沙丘2</div>
+                            <div class="rel-meta">2024 · 9.0</div>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="sidebar-section" style="text-align:center; background: rgba(247,201,72,0.06); border-color: rgba(247,201,72,0.15);">
+                    <p style="font-size:1.2rem; font-weight:700; color:#f0b34b;">🎫 正在热映</p>
+                    <p style="font-size:0.85rem; color:#b0b6ce;">全国 IMAX · 杜比影院 同步上映</p>
+                    <a href="#" class="btn btn-primary" style="margin-top:0.8rem;">🎟 立即购票</a>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 页脚 -->
+        <div class="footer">
+            <span>✦</span> 星穹影院 · 数据来源：宇宙电影数据库 <span>✦</span><br/>
+            <span style="opacity:0.5;">本站为展示模板，所有电影信息均为虚构</span>
+        </div>
+
+    </div>
+
+</body>
+</html>

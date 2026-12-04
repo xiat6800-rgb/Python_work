@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>汉堡菜单示例/ハンバーグメニューの例</title>
+    <link rel="stylesheet" href="styles.css">
+	<style>
+		* {/* 基础样式重置/基本様式リセット*/
+		    margin: 0;
+		    padding: 0;
+		    box-sizing: border-box;
+		}
+		body {
+		    font-family: Arial, sans-serif;
+		}
+		.header {
+		    display: flex;
+		    align-items: center;
+		    padding: 1rem;
+		    background-color: #333;
+		    color: white;
+		}
+		.hamburger-menu {/* 汉堡菜单图标样式 */
+			cursor: pointer;
+			display: flex;
+			flex-direction: column;
+			gap: 5px;
+		    margin-left: auto; /* 汉堡图标右对齐 */
+		}
+		.bar {
+		    width: 30px;
+		    height: 3px;
+		    background-color: white;
+		    transition: all 0.3s ease;
+		}
+		.nav-menu {/* 移动端：导航菜单默认隐藏 */
+		    display: none;
+		    position: absolute;
+		    top: 50px;
+		    left: 0;
+		    width: 100%;
+		    background-color: #333;
+		}
+		.nav-menu ul {
+		    list-style: none;
+		}
+		.nav-menu li {
+		    padding: 1rem;
+		    text-align: center;
+		}
+		.nav-menu a {
+		    color: white;
+		    text-decoration: none;
+		}
+		@media (min-width: 768px) {/* 桌面端：隐藏汉堡菜单，显示水平导航 */
+		    .hamburger-menu {
+		        display: none;
+		    }
+		    .nav-menu {
+		        display: block;
+		        position: static;
+		        width: auto;
+		        background-color: transparent;
+		    }
+		    .nav-menu ul {
+		        display: flex;
+		        gap: 10rem;
+		    }
+		}
+		.rotate-45 {/* 汉堡图标动画 */
+		    transform: translateY(8px) rotate(45deg);
+		}
+		.opacity-0 {
+		    opacity: 0;
+		}
+		.rotate-45-reverse {
+		    transform: translateY(-8px) rotate(-45deg);
+		}
+	</style>
+</head>
+
+<body>
+    <header class="header">
+        <div class="hamburger-menu"><!-- 汉堡菜单图标 -->
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </div>
+        <nav class="nav-menu"><!-- 导航菜单（默认隐藏） -->
+            <ul>
+                <li><a href="#home">首页</a></li>
+                <li><a href="#about">关于</a></li>
+                <li><a href="#services">服务</a></li>
+                <li><a href="#contact">联系</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <script>
+		document.addEventListener('DOMContentLoaded', function() {//菜单点击
+		    const hamburger = document.querySelector('.hamburger-menu');
+		    const navMenu = document.querySelector('.nav-menu');
+		    hamburger.addEventListener('click', function() {
+		        navMenu.style.display = navMenu.style.display === 'block' ? 'none' : 'block';// 切换导航菜单显示/隐藏
+		        const bars = document.querySelectorAll('.bar');// 图标动画：三条线变×
+		        bars[0].classList.toggle('rotate-45');
+		        bars[1].classList.toggle('opacity-0');
+		        bars[2].classList.toggle('rotate-45-reverse');
+		    });
+		});
+	</script>
+
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — アカウント</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="account">
+<!-- ==================== 本页学习要点 ====================
+     余额与交易履历、作品/竞拍收藏分栏
+     观察点：作品收藏与竞拍收藏是两个独立列表；交易履历里能看到入札与返还成对出现。
+     对应教程：第5章 认证与账户
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>余额与交易履历、作品/竞拍收藏分栏</b> —— 见 <a href="../learn/ch5-auth.html">第5章 认证与账户</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ アカウント</nav>
+
+  <div class="page-head">
+    <p class="page-head__eyebrow">ACCOUNT</p>
+    <h1>アカウント</h1>
+    <p>表示名・復旧コード・ポイント残高と、下書き・お気に入り・取引履歴を管理します。</p>
+  </div>
+
+  <div class="grid-2 mb-3">
+    <div class="panel panel--accent">
+      <div class="panel__head">プロフィール <small>PROFILE</small></div>
+      <div class="panel__body">
+        <dl class="kv mb-2">
+          <dt>ユーザー名</dt><dd id="accUsername">—</dd>
+          <dt>表示名</dt><dd id="accDisp">—</dd>
+          <dt>登録日</dt><dd id="accCreated">—</dd>
+        </dl>
+        <form id="dispForm" class="row">
+          <input class="input grow" id="dispInput" type="text" maxlength="50" placeholder="新しい表示名">
+          <button class="btn btn--sm" type="submit">表示名を変更する</button>
+        </form>
+        <hr class="divider">
+        <p class="fs-13 mb-1"><strong>復旧コードの再発行</strong></p>
+        <p class="fs-12 text-muted">現在のパスワードを確認すると、旧コードを無効にして新しいコードを一度だけ表示します。</p>
+        <form id="recoveryForm" class="row mt-1">
+          <input class="input grow" id="passForRecovery" type="password" placeholder="現在のパスワード" autocomplete="current-password">
+          <button class="btn btn--sm btn--ghost" type="submit">コードを再発行する</button>
+        </form>
+        <div id="recoveryOut" class="mt-2"></div>
+      </div>
+    </div>
+
+    <div class="panel panel--accent-vermilion">
+      <div class="panel__head">ポイント残高 <small>POINTS</small></div>
+      <div class="panel__body">
+        <div class="balance">
+          <div class="balance__value" id="accBalance">0<small>pt</small></div>
+          <a class="btn btn--sm btn--ghost" href="charge.html">チャージ画面へ</a>
+        </div>
+        <div class="meter mt-2"><div class="meter__fill" id="balanceMeter" style="width:40%"></div></div>
+        <p class="fs-12 text-muted mt-1">入札するとポイントを消費し、高値更新では前最高入札者へ返還されます。</p>
+        <div class="row mt-2">
+          <a class="btn btn--sm btn--ghost" href="bonus.html">ボーナス条件を見る</a>
+        </div>
+        <hr class="divider">
+        <div class="panel__head" style="padding-left:0;padding-right:0;background:none;border:none">取引履歴 <small>TRANSACTIONS</small></div>
+        <table class="table">
+          <thead><tr><th>内容</th><th class="num">増減</th><th class="num">日時</th></tr></thead>
+          <tbody id="txList"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs" id="accTabs">
+    <button class="is-on" data-tab="drafts">下書き</button>
+    <button data-tab="artfav">作品のお気に入り</button>
+    <button data-tab="aucfav">オークションのお気に入り</button>
+    <button data-tab="history">出品・落札履歴</button>
+  </div>
+
+  <section class="tab-panel" id="tab-drafts">
+    <div class="panel">
+      <div class="panel__head">下書き一覧 <small>DRAFTS</small></div>
+      <div class="panel__body" style="padding:0">
+        <div class="list-rows" id="draftList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-artfav" hidden>
+    <div class="panel">
+      <div class="panel__head">作品のお気に入り <small>FAVORITE ARTWORKS</small></div>
+      <div class="panel__body" style="padding:0">
+        <div class="list-rows" id="artFavList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-aucfav" hidden>
+    <div class="panel">
+      <div class="panel__head">オークションのお気に入り <small>FAVORITE AUCTIONS</small></div>
+      <div class="panel__body" style="padding:0">
+        <div class="list-rows" id="aucFavList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-history" hidden>
+    <div class="panel">
+      <div class="panel__head">出品・落札履歴 <small>HISTORY</small></div>
+      <div class="panel__body" style="padding:0">
+        <div class="list-rows" id="historyList"></div>
+      </div>
+    </div>
+    <div class="note mt-2">
+      未落札・取消済みも公開履歴として残ります。下書きには戻らず、取消済み・未落札の作品は作者が再出品できます。
+    </div>
+  </section>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  const session = H.session();
+
+  /* プロフィール */
+  document.getElementById('accUsername').textContent = session.username;
+  document.getElementById('accDisp').textContent = session.disp;
+  document.getElementById('dispInput').value = session.disp;
+  document.getElementById('accCreated').textContent = H.fmtDate(Date.now() - 1000 * 60 * 60 * 24 * 12);
+
+  H.qs('#dispForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = H.qs('#dispInput').value.trim();
+    if (!v) { H.toast('表示名を入力してください', 'err'); return; }
+    H.setSession({ ...session, disp: v });
+    document.getElementById('accDisp').textContent = v;
+    H.toast('表示名を変更しました', 'ok');
+    setTimeout(() => location.reload(), 600);
+  });
+
+  /* 復旧コード再発行 */
+  H.qs('#recoveryForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const out = H.qs('#recoveryOut');
+    const pass = H.qs('#passForRecovery').value;
+    const users = H.store.get('hew.users', []);
+    const me = users.find((u) => u.username === session.username);
+    if (me && me.pass) {
+      let h = 0;
+      for (let i = 0; i < pass.length; i++) h = (Math.imul(31, h) + pass.charCodeAt(i)) | 0;
+      if ('h' + (h >>> 0).toString(16) !== me.pass) {
+        out.innerHTML = '<div class="msg msg--err">パスワードが正しくありません。</div>';
+        return;
+      }
+    } else if (!pass) {
+      out.innerHTML = '<div class="msg msg--err">現在のパスワードを入力してください。</div>';
+      return;
+    }
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 12; i++) {
+      if (i && i % 4 === 0) s += '-';
+      s += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const code = 'HEW-' + s;
+    if (me) {
+      let h = 0;
+      for (let i = 0; i < code.length; i++) h = (Math.imul(31, h) + code.charCodeAt(i)) | 0;
+      me.recovery = 'h' + (h >>> 0).toString(16);
+      me.recoveryValid = true;
+      H.store.set('hew.users', users);
+    }
+    out.innerHTML =
+      '<div class="recovery-box"><div class="recovery-box__label">新しい復旧コード（一度だけ表示されます）</div>' +
+      '<code class="recovery-code">' + code + '</code>' +
+      '<p class="fs-12">古いコードは無効になりました。</p></div>';
+    H.toast('復旧コードを再発行しました', 'ok');
+  });
+
+  /* ポイント */
+  function renderPoints() {
+    const w = H.wallet.all();
+    document.getElementById('accBalance').innerHTML = H.yen(w.balance) + '<small>pt</small>';
+    document.getElementById('balanceMeter').style.width = Math.min(100, w.balance / 50) + '%';
+    document.getElementById('txList').innerHTML = w.txs.map((t) => `
+      <tr>
+        <td>${t.label}</td>
+        <td class="num ${t.amount >= 0 ? 'text-jade' : 'text-vermilion'}">${t.amount >= 0 ? '+' : ''}${H.yen(t.amount)}</td>
+        <td class="num">${H.fmtDateTime(t.at).slice(5, 16)}</td>
+      </tr>`).join('');
+  }
+  renderPoints();
+
+  /* タブ */
+  H.qs('#accTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    H.qsa('#accTabs button').forEach((b) => b.classList.toggle('is-on', b === btn));
+    ['drafts', 'artfav', 'aucfav', 'history'].forEach((t) => {
+      document.getElementById('tab-' + t).hidden = t !== btn.dataset.tab;
+    });
+  });
+
+  /* 下書き */
+  const saved = H.store.get('hew.drafts', []);
+  const drafts = saved.length
+    ? saved.map((d) => ({ id: d.id, title: d.title, preview: d.preview, saved: true, createdAt: d.createdAt, tags: d.tags || [] }))
+    : H.DRAFTS.map((d) => ({ ...d, preview: H.artOf('draft-' + d.id), tags: d.tags || [] }));
+  document.getElementById('draftList').innerHTML = drafts.map((d) => `
+    <div class="list-row">
+      <img class="list-row__thumb" src="${d.preview || H.artOf('draft-' + d.id)}" alt="">
+      <div class="list-row__main">
+        <div class="list-row__title">${d.title}</div>
+        <div class="list-row__meta">${d.saved ? 'PNG・ZIP保存済み' : '未保存（出品不可）'} ／ ${H.fmtDateTime(d.createdAt || Date.now())}</div>
+      </div>
+      <div class="list-row__side">
+        ${d.saved
+          ? '<a class="btn btn--sm" href="listing.html">出品設定へ進む</a>'
+          : '<span class="badge badge--muted">要保存</span>'}
+      </div>
+    </div>`).join('');
+
+  /* お気に入り（作品とオークションは分けて管理） */
+  function favRow(art, kind) {
+    const st = H.auctionState(art.id);
+    return `
+      <div class="list-row">
+        <img class="list-row__thumb" src="${H.artOf(art.id)}" alt="">
+        <div class="list-row__main">
+          <div class="list-row__title"><a href="auction.html?id=${art.id}">${art.title}</a></div>
+          <div class="list-row__meta">${kind === 'artwork' ? '作品のお気に入り' : 'オークションのお気に入り'} ／ ${art.disp}</div>
+        </div>
+        <div class="list-row__side">
+          <div class="price-tag"><span class="price-tag__label">現在価格</span><span class="price-tag__value">${H.yen(st.currentPrice)}<small>pt</small></span></div>
+        </div>
+      </div>`;
+  }
+  const artFavIds = H.favs('artwork');
+  const aucFavIds = H.favs('auction');
+  const artFavs = H.ARTWORKS.filter((a) => artFavIds.indexOf(String(a.id)) > -1);
+  const aucFavs = H.ARTWORKS.filter((a) => aucFavIds.indexOf(String(a.id)) > -1);
+  document.getElementById('artFavList').innerHTML = artFavs.length
+    ? artFavs.map((a) => favRow(a, 'artwork')).join('')
+    : '<div class="empty"><div class="empty__mark">作品のお気に入りはまだありません</div><p>作品の詳細画面で「作品をお気に入り」を押すと登録されます。</p></div>';
+  document.getElementById('aucFavList').innerHTML = aucFavs.length
+    ? aucFavs.map((a) => favRow(a, 'auction')).join('')
+    : '<div class="empty"><div class="empty__mark">オークションのお気に入りはまだありません</div><p>作品の詳細画面で「オークションをお気に入り」を押すと登録されます。</p></div>';
+
+  /* 出品・落札履歴 */
+  const mine = H.ARTWORKS.filter((a) => a.artist === session.username);
+  document.getElementById('historyList').innerHTML = mine.length
+    ? mine.map((a) => {
+        const st = H.auctionState(a.id);
+        const won = st.winnerId === session.username;
+        return `
+        <div class="list-row">
+          <img class="list-row__thumb" src="${H.artOf(a.id)}" alt="">
+          <div class="list-row__main">
+            <div class="list-row__title"><a href="auction.html?id=${a.id}">${a.title}</a></div>
+            <div class="list-row__meta">${st.cancelled ? '取り消し済み' : (a.endAt <= Date.now() ? '終了済み' : '開催中')} ／ 入札 ${st.bids.length} 件</div>
+          </div>
+          <div class="list-row__side">
+            ${won ? '<span class="badge badge--jade">落札</span>'
+              : (st.cancelled ? '<span class="badge badge--muted">取消</span>'
+                : '<span class="num fs-13">' + H.yen(st.currentPrice) + ' pt</span>')}
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty"><div class="empty__mark">出品した作品はありません</div><p>絵を描いて出品すると、ここに履歴が残ります。</p></div>';
+})();
+</script>
+</body>
+</html>

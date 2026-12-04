@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — ログイン／新規登録</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="login">
+<!-- ==================== 本页学习要点 ====================
+     一次性恢复码的显示与作废
+     观察点：注册后恢复码只出现一次；用它重置密码后，同一个码就失效了。
+     对应教程：第5章 认证与账户
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>一次性恢复码的显示与作废</b> —— 见 <a href="../learn/ch5-auth.html">第5章 认证与账户</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+  <nav class="crumb"><a href="home.html">ホーム</a> ／ ログイン</nav>
+
+  <div class="auth-layout">
+    <section class="auth-lead">
+      <p class="page-head__eyebrow">ACCOUNT</p>
+      <h1 class="hero__title">ログイン<br><em>または</em>新規登録</h1>
+      <p class="hero__text">
+        ユーザー名とパスワードでログインします。メールアドレスは、登録・認証・通知のいずれにも使用しません。
+      </p>
+      <div class="note mt-2">
+        ユーザー名は一意です。表示名はユーザー名とは別に管理され、あとから変更できます。
+      </div>
+      <div class="note note--warn mt-2">
+        <strong>復旧について</strong><br>
+        登録時に一度だけ表示される「復旧コード」を失くと、パスワードを再設定できません。
+        パスワードと復旧コードの両方を失った場合、復旧はできません。
+      </div>
+    </section>
+
+    <section class="auth-card panel panel--accent">
+      <div class="tabs" id="authTabs">
+        <button class="is-on" data-tab="login">ログイン</button>
+        <button data-tab="register">新規登録</button>
+        <button data-tab="reset">パスワード再設定</button>
+      </div>
+
+      <!-- ログイン -->
+      <div class="panel__body tab-panel" id="tab-login">
+        <form id="loginForm" class="stack">
+          <div class="field">
+            <label class="field__label" for="loginUser">ユーザー名 <span class="field__req">必須</span></label>
+            <input class="input" id="loginUser" type="text" autocomplete="username" placeholder="saki_ysk">
+          </div>
+          <div class="field">
+            <label class="field__label" for="loginPass">パスワード <span class="field__req">必須</span></label>
+            <input class="input" id="loginPass" type="password" autocomplete="current-password">
+          </div>
+          <div id="loginMsg"></div>
+          <button class="btn btn--block" type="submit">ログインする</button>
+        </form>
+      </div>
+
+      <!-- 新規登録 -->
+      <div class="panel__body tab-panel" id="tab-register" hidden>
+        <form id="registerForm" class="stack">
+          <div class="field">
+            <label class="field__label" for="regUser">ユーザー名 <span class="field__req">必須</span> <span class="field__hint">一意</span></label>
+            <input class="input" id="regUser" type="text" maxlength="20" placeholder="半角英数字">
+          </div>
+          <div class="field">
+            <label class="field__label" for="regDisp">表示名 <span class="field__hint">初期値として設定します</span></label>
+            <input class="input" id="regDisp" type="text" maxlength="50" placeholder="表示名">
+          </div>
+          <div class="field">
+            <label class="field__label" for="regPass">パスワード <span class="field__req">必須</span></label>
+            <input class="input" id="regPass" type="password" autocomplete="new-password">
+          </div>
+          <div id="registerMsg"></div>
+          <button class="btn btn--vermilion btn--block" type="submit">登録する</button>
+        </form>
+      </div>
+
+      <!-- パスワード再設定 -->
+      <div class="panel__body tab-panel" id="tab-reset" hidden>
+        <form id="resetForm" class="stack">
+          <div class="field">
+            <label class="field__label" for="resetUser">ユーザー名 <span class="field__req">必須</span></label>
+            <input class="input" id="resetUser" type="text" placeholder="ユーザー名">
+          </div>
+          <div class="field">
+            <label class="field__label" for="resetCode">復旧コード <span class="field__req">必須</span></label>
+            <input class="input" id="resetCode" type="text" placeholder="HEW-XXXX-XXXX-XXXX">
+          </div>
+          <div class="field">
+            <label class="field__label" for="resetPass">新しいパスワード <span class="field__req">必須</span></label>
+            <input class="input" id="resetPass" type="password" autocomplete="new-password">
+          </div>
+          <div id="resetMsg"></div>
+          <button class="btn btn--block" type="submit">パスワードを再設定する</button>
+          <p class="fs-12 text-muted">使用した復旧コードは無効になります。再設定後は新しいコードを再発行してください。</p>
+        </form>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  const params = new URLSearchParams(location.search);
+  const next = params.get('next') || 'account.html';
+
+  /* タブ切替 */
+  H.qs('#authTabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    H.qsa('#authTabs button').forEach((b) => b.classList.toggle('is-on', b === btn));
+    ['login', 'register', 'reset'].forEach((t) => {
+      document.getElementById('tab-' + t).hidden = t !== btn.dataset.tab;
+    });
+  });
+
+  /* 簡易ユーザー表（パスワードと復旧コードはハッシュの代わりに伏せて保存） */
+  function users() { return H.store.get('hew.users', []); }
+  function saveUsers(list) { H.store.set('hew.users', list); }
+  function simpleHash(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
+    return 'h' + (h >>> 0).toString(16);
+  }
+  function makeRecoveryCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 12; i++) {
+      if (i && i % 4 === 0) s += '-';
+      s += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return 'HEW-' + s;
+  }
+
+  /* ログイン */
+  H.qs('#loginForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = H.qs('#loginMsg');
+    const u = H.qs('#loginUser').value.trim();
+    const p = H.qs('#loginPass').value;
+    const list = users();
+    const found = list.find((x) => x.username === u);
+    if (!found || found.pass !== simpleHash(p)) {
+      msg.innerHTML = '<div class="msg msg--err">ユーザー名またはパスワードが正しくありません。</div>';
+      H.toast('認証に失敗しました', 'err');
+      return;
+    }
+    H.setSession({ username: found.username, disp: found.disp, admin: !!found.admin, loggedIn: true });
+    msg.innerHTML = '<div class="msg msg--ok">ログインしました。移動します…</div>';
+    setTimeout(() => { location.href = next; }, 700);
+  });
+
+  /* 新規登録 */
+  H.qs('#registerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = H.qs('#registerMsg');
+    const u = H.qs('#regUser').value.trim();
+    const disp = H.qs('#regDisp').value.trim() || ('user' + u);
+    const p = H.qs('#regPass').value;
+    const list = users();
+    if (!u) { msg.innerHTML = '<div class="msg msg--err">ユーザー名を入力してください。</div>'; return; }
+    if (list.some((x) => x.username === u)) {
+      msg.innerHTML = '<div class="msg msg--err">このユーザー名はすでに使われています。</div>';
+      return;
+    }
+    if (p.length < 6) { msg.innerHTML = '<div class="msg msg--err">パスワードは6文字以上で入力してください。</div>'; return; }
+
+    const code = makeRecoveryCode();
+    list.push({
+      username: u, disp: disp,
+      pass: simpleHash(p),
+      recovery: simpleHash(code),
+      recoveryValid: true,
+      createdAt: Date.now()
+    });
+    saveUsers(list);
+    H.setSession({ username: u, disp: disp, admin: false, loggedIn: true });
+
+    // 登録ボーナス 1,000pt（1アカウント1回）
+    const w = H.wallet.all();
+    if (!w.txs.some((t) => t.label.indexOf('ユーザー登録') > -1)) {
+      H.wallet.add(1000, 'ボーナス（ユーザー登録）');
+    }
+    msg.innerHTML =
+      '<div class="msg msg--ok"><strong>登録が完了しました。登録ボーナス 1,000pt を付与しました。</strong></div>' +
+      '<div class="recovery-box">' +
+      '<div class="recovery-box__label">復旧コード（一度だけ表示されます）</div>' +
+      '<code class="recovery-code">' + code + '</code>' +
+      '<p class="fs-12">このコードを安全な場所に保管してください。サーバーにはハッシュだけを保存します。' +
+      'パスワードの再設定に使ったコードは、以後無効になります。<strong>パスワードとコードを両方失うと復旧できません。</strong></p>' +
+      '</div>' +
+      '<button class="btn btn--block" id="afterRegisterBtn">アカウント画面へ進む</button>';
+    H.toast('登録が完了しました', 'ok');
+    document.getElementById('afterRegisterBtn').addEventListener('click', () => { location.href = 'account.html'; });
+  });
+
+  /* パスワード再設定 */
+  H.qs('#resetForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const msg = H.qs('#resetMsg');
+    const u = H.qs('#resetUser').value.trim();
+    const code = H.qs('#resetCode').value.trim();
+    const p = H.qs('#resetPass').value;
+    const list = users();
+    const found = list.find((x) => x.username === u);
+    if (!found) { msg.innerHTML = '<div class="msg msg--err">ユーザー名が見つかりません。</div>'; return; }
+    if (!found.recoveryValid || found.recovery !== simpleHash(code)) {
+      msg.innerHTML = '<div class="msg msg--err">復旧コードが正しくないか、すでに使用されています。</div>';
+      return;
+    }
+    if (p.length < 6) { msg.innerHTML = '<div class="msg msg--err">パスワードは6文字以上で入力してください。</div>'; return; }
+    found.pass = simpleHash(p);
+    found.recoveryValid = false;   // 使用したコードは無効化
+    saveUsers(list);
+    msg.innerHTML = '<div class="msg msg--ok">パスワードを再設定しました。使用した復旧コードは無効になりました。</div>';
+    H.toast('パスワードを再設定しました', 'ok');
+  });
+})();
+</script>
+</body>
+</html>

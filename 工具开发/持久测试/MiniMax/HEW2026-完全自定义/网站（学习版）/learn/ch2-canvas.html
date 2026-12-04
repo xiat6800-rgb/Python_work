@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第2章 画布与图层：把「画画」变成数据 — HEW 网页学习版</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">第2章 画布与图层</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+<div class="study-layout">
+  <aside class="study-side">
+    <div class="study-side__head">章节目录</div>
+    <ol>
+      <li><a href="ch1-architecture.html">整体架构</a></li>
+      <li><a href="ch2-canvas.html" class="is-on">画布与图层</a></li>
+      <li><a href="ch3-timer-storage.html">计时与暂存</a></li>
+      <li><a href="ch4-auction.html">竞拍与积分</a></li>
+      <li><a href="ch5-auth.html">认证与账户</a></li>
+      <li><a href="ch6-styles.html">样式系统</a></li>
+      <li><a href="quiz.html">自测题</a></li>
+    </ol>
+    <div class="study-side__foot"><a href="../index.html">← 返回学习导览</a></div>
+  </aside>
+  <article class="study-body">
+    <div class="chapter-head">
+      <span class="chapter-head__num">CHAPTER 02</span>
+      <h1>画布与图层：把「画画」变成数据</h1>
+      <p>这一章拆开 <code>js/canvas.js</code>：一张 1024×1024 的画布怎么变成可以撤销、可以存盘、可以重新打开的<strong>数据</strong>，以及图层、笔画、合成、平滑这四件事各自的实现细节。</p>
+    </div>
+
+    <div class="objectives">
+      <h3>学习目标</h3>
+      <ul>
+        <li>解释「固定 1024×1024 画布 + CSS 等比缩放显示」为什么是好设计</li>
+        <li>手算 <code>pointFromEvent()</code> 的坐标换算，并说出为什么要 clamp</li>
+        <li>说出 <code>layers[]</code> 里 7 个字段各自的含义</li>
+        <li>说出 <code>stroke</code> 里 7 个字段各自的含义</li>
+        <li>从撤销重做、内存、序列化三个角度解释「为什么用矢量笔画而不是 ImageData」</li>
+        <li>理解离屏 canvas 分层 + <code>composite()</code> 合成是怎么工作的</li>
+        <li>解释 <code>quadraticCurveTo</code> 为什么能让折线看起来是平滑的</li>
+        <li>解释 <code>setPointerCapture</code> 解决了什么交互问题，以及橡皮擦的 <code>destination-out</code> 原理</li>
+      </ul>
+    </div>
+
+    <h2>1. 固定画布 + CSS 等比缩放</h2>
+
+    <p>先记住两个常量，它们是整个绘图引擎的地基：</p>
+
+    <div class="code-head">js/canvas.js → 常量与 <span class="f">state</span></div>
+    <div class="code"><span class="k">const</span> SIZE = <span class="n">1024</span>;          <span class="c">// 仕様：1,024×1,024px 固定</span>
+<span class="k">const</span> MAX_LAYERS = <span class="n">10</span>;      <span class="c">// 仕様：最大10レイヤー</span>
+<span class="k">const</span> MAX_HISTORY = <span class="n">50</span>;     <span class="c">// 仕様：直近50操作</span>
+
+<span class="k">const</span> state = {
+  layers: [], activeIndex: <span class="n">0</span>,
+  history: [], redoStack: [],
+  pen: PEN_TYPES[<span class="n">0</span>], color: <span class="s">'#1b1b1b'</span>, size: <span class="n">6</span>,
+  layerOpacity: <span class="n">1</span>,
+  deadline: <span class="n">0</span>, duration: <span class="n">60</span>,
+  frozen: <span class="k">false</span>, saved: <span class="k">false</span>,
+  drawing: <span class="k">false</span>, current: <span class="k">null</span>,
+  tempId: <span class="s">'hew.draw.session'</span>
+};</div>
+
+    <p>画布的<strong>绘图缓冲</strong>永远是 1024×1024，初始化时写死：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">init()</span>（画布部分）</div>
+    <div class="code"><span class="k">const</span> canvas = document.<span class="f">getElementById</span>(<span class="s">'drawCanvas'</span>);
+canvas.width = SIZE; canvas.height = SIZE;
+ctx.canvas = canvas;               <span class="c">// ← 元素本身：导出 PNG 时要用</span>
+ctx.main = canvas.<span class="f">getContext</span>(<span class="s">'2d'</span>);   <span class="c">// ← 2D 上下文：合成时要用</span></div>
+
+    <p>而<strong>显示尺寸</strong>交给 CSS：容器保持 1:1 宽高比，canvas 绝对定位铺满容器。</p>
+
+    <div class="code-head">css/style.css → <span class="f">.canvas-holder</span></div>
+    <div class="code">.canvas-holder {
+  position: relative; width: <span class="n">100</span>%; aspect-ratio: <span class="n">1</span>/<span class="n">1</span>; overflow: hidden;
+  border: <span class="n">1</span>px solid var(--rule-strong); background: #fff;
+  <span class="c">/* … 网格底纹（background-image）省略 … */</span>
+  touch-action: none;
+}
+.canvas-holder canvas { position: absolute; inset: <span class="n">0</span>; width: <span class="n">100</span>%; height: <span class="n">100</span>%; }</div>
+
+    <p>这样做的好处有三个：</p>
+    <ul>
+      <li><strong>画作像素不随窗口变化。</strong>把浏览器窗口拉宽拉窄，画布只是被 CSS 缩放显示，背后的 1024×1024 缓冲一个像素都没变，导出的 PNG 永远一致。</li>
+      <li><strong>导出尺寸是确定的。</strong><code>downloadPng()</code> 和 <code>saveFormal()</code> 都按 1024 导出，不依赖用户当时把窗口开多大。</li>
+      <li><strong>缩放不损失精度。</strong>因为缩放发生在显示层，采样点仍是 1024 坐标系里的浮点数。</li>
+    </ul>
+
+    <div class="box box--note">
+      <h4><code>touch-action: none</code> 别删</h4>
+      <p>这一行让浏览器不要把触摸手势当成滚动或缩放。没有它，在手机上按住画笔会变成「滚动页面」，笔画直接断掉。</p>
+    </div>
+
+    <h2>2. 坐标换算：<code>pointFromEvent()</code></h2>
+
+    <p>鼠标/手指给的是<strong>视口坐标</strong>（<code>clientX/clientY</code>），画笔画的是<strong>画布坐标</strong>。两者的换算全在 <code>pointFromEvent()</code> 里：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">pointFromEvent()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">pointFromEvent</span>(ev) {
+  <span class="k">const</span> rect = el.holder.<span class="f">getBoundingClientRect</span>();
+  <span class="k">const</span> x = ((ev.clientX - rect.left) / rect.width) * SIZE;
+  <span class="k">const</span> y = ((ev.clientY - rect.top) / rect.height) * SIZE;
+  <span class="k">return</span> {
+    x: Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">min</span>(SIZE - <span class="n">1</span>, x)),
+    y: Math.<span class="f">max</span>(<span class="n">0</span>, Math.<span class="f">min</span>(SIZE - <span class="n">1</span>, y))
+  };
+}</div>
+
+    <p>拆成三步就懂了：</p>
+    <ol class="steps">
+      <li><strong>平移</strong>：<code>ev.clientX - rect.left</code> 去掉容器在视口里的偏移，得到「相对容器左上角」的显示坐标。</li>
+      <li><strong>缩放</strong>：除以 <code>rect.width</code> 得到 0～1 的比例，再乘以 <code>SIZE</code>（1024），得到画布坐标。屏幕再大再小，这个比例都是一样的。</li>
+      <li><strong>裁剪</strong>：<code>Math.max(0, Math.min(SIZE - 1, x))</code> 把结果夹在 <code>[0, 1023]</code> 里。手指滑出画布边缘时，笔画不会画到画布外面去。</li>
+    </ol>
+
+    <p>举个数：画布显示宽度 500px，鼠标距容器左边 100px，那么画布坐标是 <code>100 / 500 × 1024 = 204.8</code>。把浏览器缩放到 125%，显示宽度变成 625px，但同一物理位置算出来仍是 204.8——这就是显示层缩放、坐标层不变的效果。</p>
+
+    <h2>3. 图层模型：<code>layers[]</code></h2>
+
+    <p>每个图层都是<strong>一张自己的离屏 canvas</strong>，外加一份元数据：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">createLayer()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">createLayer</span>(name, index) {
+  <span class="k">const</span> canvas = document.<span class="f">createElement</span>(<span class="s">'canvas'</span>);
+  canvas.width = SIZE; canvas.height = SIZE;
+  <span class="k">return</span> {
+    id: <span class="s">'L'</span> + Date.<span class="f">now</span>() + <span class="s">'-'</span> + index,
+    name: name,
+    visible: <span class="k">true</span>,
+    opacity: <span class="n">1</span>,
+    strokes: [],
+    canvas: canvas,
+    ctx: canvas.<span class="f">getContext</span>(<span class="s">'2d'</span>)
+  };
+}</div>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>字段</th><th>类型</th><th>含义</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>id</td><td>string</td><td>图层唯一标识，形如 <code>L1699999999999-0</code>。撤销栈、暂存数据、恢复时全靠它对号入座。</td></tr>
+        <tr><td>name</td><td>string</td><td>显示名，默认「レイヤー 1」「レイヤー 2」。导出 ZIP 时会拼进文件名。</td></tr>
+        <tr><td>visible</td><td>boolean</td><td>是否参与合成。<code>false</code> 时合成直接跳过它，但它的笔画仍然保留在 <code>strokes</code> 里。</td></tr>
+        <tr><td>opacity</td><td>number（0～1）</td><td>合成时该图层的整体不透明度。</td></tr>
+        <tr><td>strokes</td><td>Array&lt;stroke&gt;</td><td>这个图层上按先后顺序排列的笔画数组——<strong>图层的真身</strong>。</td></tr>
+        <tr><td>canvas</td><td>HTMLCanvasElement</td><td>该图层的离屏画布（<code>document.createElement</code> 出来的，从未插入 DOM）。</td></tr>
+        <tr><td>ctx</td><td>CanvasRenderingContext2D</td><td>上面那张离屏画布的 2D 上下文，重绘时直接往它上面画。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box--note">
+      <h4>读代码时容易看反的一点</h4>
+      <p>合成时是 <code>state.layers.forEach(...)</code> 按数组顺序依次 <code>drawImage</code>，所以<strong>索引大的画在上面</strong>；而侧栏列表也是按数组顺序渲染的，索引 0 排在列表最上面。换句话说：<strong>列表里最上面那一行，是画面里最底下那一层</strong>。<code>up</code> 按钮把图层往数组前面挪（列表上移、画面下沉），<code>down</code> 反之。读这一段时先把「数组顺序 = 合成顺序」这条记牢，就不会绕晕。</p>
+    </div>
+
+    <h2>4. 笔画模型：<code>stroke</code></h2>
+
+    <p>用户每画一笔（一次 pointerdown 到 pointerup），就产生一个 <code>stroke</code> 对象：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">onPointerDown()</span>（笔画对象的创建）</div>
+    <div class="code">state.current = {
+  layerId: layer.id,
+  stroke: {
+    tool: state.pen.id,
+    color: state.pen.erase ? state.color : state.color,
+    size: state.size || state.pen.size,
+    alpha: state.pen.alpha,
+    blur: state.pen.blur,
+    erase: state.pen.erase,
+    points: []
+  }
+};
+state.current.stroke.points.<span class="f">push</span>(<span class="f">pointFromEvent</span>(ev));</div>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>字段</th><th>含义</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>tool</td><td>工具 ID：<code>gpen</code> / <code>maru</code> / <code>blur</code> / <code>eraser</code>。注意它是<strong>记录</strong>用的，渲染时真正起作用的是下面那几个字段。</td></tr>
+        <tr><td>color</td><td>颜色字符串，如 <code>'#1b1b1b'</code>。</td></tr>
+        <tr><td>size</td><td>线宽（像素，1024 坐标系）。同时也是橡皮擦的直径。</td></tr>
+        <tr><td>alpha</td><td>整笔的不透明度。圆笔 0.72、模糊笔 0.45，G 笔是 1。</td></tr>
+        <tr><td>blur</td><td>柔边半径，对应 Canvas 的 <code>shadowBlur</code>。模糊笔是 20，其它是 0。</td></tr>
+        <tr><td>erase</td><td>布尔值。<code>true</code> 表示这一笔是擦除操作，渲染时走 <code>destination-out</code>。</td></tr>
+        <tr><td>points</td><td>采样点数组，每项是 <code>{x, y}</code>。这是笔画最占地方、也最有用的部分。</td></tr>
+      </tbody>
+    </table>
+
+    <p>「笔」的参数定义在文件顶部的 <code>PEN_TYPES</code>：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">PEN_TYPES</span></div>
+    <div class="code"><span class="k">const</span> PEN_TYPES = [
+  { id: <span class="s">'gpen'</span>,   label: <span class="s">'Gペン'</span>,    color: <span class="s">'#1b1b1b'</span>, size: <span class="n">6</span>,  alpha: <span class="n">1</span>,   blur: <span class="n">0</span>,  erase: <span class="k">false</span> },
+  { id: <span class="s">'maru'</span>,   label: <span class="s">'丸ペン'</span>,   color: <span class="s">'#1b1b1b'</span>, size: <span class="n">16</span>, alpha: <span class="n">.72</span>, blur: <span class="n">0</span>,  erase: <span class="k">false</span> },
+  { id: <span class="s">'blur'</span>,   label: <span class="s">'ぼかし'</span>,   color: <span class="s">'#1b1b1b'</span>, size: <span class="n">34</span>, alpha: <span class="n">.45</span>, blur: <span class="n">20</span>, erase: <span class="k">false</span> },
+  { id: <span class="s">'eraser'</span>, label: <span class="s">'消しゴム'</span>, color: <span class="s">'#000000'</span>, size: <span class="n">44</span>, alpha: <span class="n">1</span>,   blur: <span class="n">0</span>,  erase: <span class="k">true</span>  }
+];</div>
+
+    <h2>5. 为什么用「矢量笔画」而不是保存 ImageData</h2>
+
+    <p>这是整个绘图引擎最关键的一个决策。同样是「记住用户画了什么」，有两种做法：</p>
+
+    <ul>
+      <li><strong>位图法</strong>：每一笔都从画布上抠出 <code>ImageData</code>（1024×1024×4 字节 = <strong>4 MiB</strong>）存起来。</li>
+      <li><strong>矢量法（本项目采用）</strong>：只存「点了哪些点、什么颜色、多粗」，随时可以重新画出来。</li>
+    </ul>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>维度</th><th>ImageData（位图快照）</th><th>矢量笔画（本项目）</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>撤销一步的代价</td><td>要存/恢复整帧 4 MiB 像素</td><td><code>layer.strokes.pop()</code> 一次，再重画该层，<strong>与笔画数量无关</strong></td></tr>
+        <tr><td>50 步历史的内存</td><td>最坏 50 × 4 MiB ≈ <strong>200 MiB</strong>，浏览器直接崩</td><td>几百个 <code>stroke</code> 对象，通常几十 KB</td></tr>
+        <tr><td>序列化</td><td>得转成 base64 或 Blob 才能存</td><td>纯 JSON，<code>JSON.stringify</code> 完事</td></tr>
+        <tr><td>暂存到 IndexedDB</td><td>要存二进制大对象，且每次改动都可能超过配额</td><td>只存笔画数组，第 3 章的暂存机制因此很轻</td></tr>
+        <tr><td>改一个图层的透明度</td><td>要重做整张位图</td><td>只改 <code>layer.opacity</code>，重新合成即可</td></tr>
+        <tr><td>表达能力</td><td>像素级，能画任何东西</td><td>只能表达「笔画」，做不了自由变换、滤镜、选区</td></tr>
+      </tbody>
+    </table>
+
+    <p>最后一行是矢量法的代价，也是本项目能接受的原因：HEW 画的是限时涂鸦，只需要笔和橡皮，不需要 PS 式的图像编辑。用一句工程话总结：<strong>用「够用的表达能力」换「可撤销、可存储、可重放」的三重好处</strong>。</p>
+
+    <h2>6. 离屏 canvas 分层 + <code>composite()</code> 合成</h2>
+
+    <p>每个图层都是一张从不显示在页面上的 <code>&lt;canvas&gt;</code>。真正显示的只有主画布 <code>#drawCanvas</code>。合成就是把所有可见图层按顺序叠到主画布上：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">composite()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">composite</span>() {
+  ctx.main.<span class="f">clearRect</span>(<span class="n">0</span>, <span class="n">0</span>, SIZE, SIZE);
+  state.layers.<span class="f">forEach</span>((layer) =&gt; {
+    <span class="k">if</span> (!layer.visible) <span class="k">return</span>;
+    ctx.main.globalAlpha = layer.opacity;
+    ctx.main.<span class="f">drawImage</span>(layer.canvas, <span class="n">0</span>, <span class="n">0</span>);
+  });
+  ctx.main.globalAlpha = <span class="n">1</span>;
+}</div>
+
+    <p>要点有三个：</p>
+    <ul>
+      <li>先 <code>clearRect</code> 整块清空，再从零重画——主画布永远是「当前状态的快照」，不残留旧像素。</li>
+      <li><code>globalAlpha = layer.opacity</code> 控制每个图层的整体不透明度（对应侧栏的滑块）。</li>
+      <li>不透明的图层直接叠，所以<strong>顺序就是层次</strong>。</li>
+    </ul>
+
+    <p>而每个图层自己的内容，由 <code>renderLayer()</code> 从笔画重放出来：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">renderLayer()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">renderLayer</span>(layer) {
+  <span class="k">const</span> c = layer.ctx;
+  c.<span class="f">clearRect</span>(<span class="n">0</span>, <span class="n">0</span>, SIZE, SIZE);
+  c.<span class="f">save</span>();
+  c.lineCap = <span class="s">'round'</span>;
+  c.lineJoin = <span class="s">'round'</span>;
+  layer.strokes.<span class="f">forEach</span>((st) =&gt; <span class="f">drawStroke</span>(c, st));
+  c.<span class="f">restore</span>();
+}</div>
+
+    <p>注意这里是「<strong>清空重画</strong>」而不是「增量修补」。这样做的代价是重画成本，收益是<strong>永远不会画错</strong>：撤销一笔、拖动不透明度、切换显示，任何时候都能从唯一的真身（<code>strokes</code> 数组）重新推导出画面，不存在「画布和模型不一致」的状态。</p>
+
+    <h2>7. <code>drawStroke()</code>：平滑、模糊与橡皮擦</h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">drawStroke()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">drawStroke</span>(c, st) {
+  <span class="k">if</span> (!st.points.length) <span class="k">return</span>;
+  c.<span class="f">save</span>();
+  c.globalAlpha = st.alpha;
+  c.strokeStyle = st.color;
+  c.fillStyle = st.color;
+  c.lineWidth = st.size;
+  <span class="k">if</span> (st.blur) { c.shadowBlur = st.blur; c.shadowColor = st.color; }
+  <span class="k">if</span> (st.erase) {
+    c.globalCompositeOperation = <span class="s">'destination-out'</span>;
+    c.globalAlpha = <span class="n">1</span>;
+  }
+  c.<span class="f">beginPath</span>();
+  <span class="k">const</span> p = st.points;
+  c.<span class="f">moveTo</span>(p[<span class="n">0</span>].x, p[<span class="n">0</span>].y);
+  <span class="k">if</span> (p.length === <span class="n">1</span>) {
+    c.<span class="f">arc</span>(p[<span class="n">0</span>].x, p[<span class="n">0</span>].y, st.size / <span class="n">2</span>, <span class="n">0</span>, Math.PI * <span class="n">2</span>);
+    c.<span class="f">fill</span>();
+  } <span class="k">else</span> {
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">1</span>; i &lt; p.length - <span class="n">1</span>; i++) {
+      <span class="k">const</span> mx = (p[i].x + p[i + <span class="n">1</span>].x) / <span class="n">2</span>;
+      <span class="k">const</span> my = (p[i].y + p[i + <span class="n">1</span>].y) / <span class="n">2</span>;
+      c.<span class="f">quadraticCurveTo</span>(p[i].x, p[i].y, mx, my);
+    }
+    c.<span class="f">lineTo</span>(p[p.length - <span class="n">1</span>].x, p[p.length - <span class="n">1</span>].y);
+    c.<span class="f">stroke</span>();
+  }
+  c.<span class="f">restore</span>();
+}</div>
+
+    <h3>7.1 <code>quadraticCurveTo</code> 凭什么把折线画圆滑</h3>
+
+    <p>直接用 <code>lineTo</code> 连采样点，会得到一条满是尖角的折线——因为手指移动是离散的，两次采样之间可能隔着几十像素。这里的做法是：<strong>用「当前点」当控制点，用「当前点与下一点的中点」当曲线终点</strong>。</p>
+
+    <p>二次贝塞尔曲线 <code>Q(控制点, 终点)</code> 的特性是：曲线起点和终点之间的形状由控制点拉扯。取中点作终点后，曲线必然<strong>穿过每个采样点附近</strong>，而且相邻两段在中点处<strong>切线方向一致</strong>，所以拼接起来没有折角，看起来就是一条顺滑的线。最后一段用 <code>lineTo</code> 直接连到最后一个采样点收尾。</p>
+
+    <p>配套的两处细节：<code>lineCap='round'</code> 和 <code>lineJoin='round'</code> 让线头线尾和拐角都是圆的；只有一个采样点时（点一下不拖动）用 <code>arc()</code> 画一个直径等于线宽的圆点。</p>
+
+    <h3>7.2 橡皮擦：<code>destination-out</code></h3>
+
+    <p>画笔是「往画布上画颜色」，橡皮擦是「把已有的像素<strong>抹掉</strong>」。如果用白色画一遍，那白色就变成了画作的一部分（而且底下如果有别的图层，白色会把它盖住）。</p>
+
+    <p><code>destination-out</code> 是 Canvas 的合成模式，含义是「<strong>只保留目的地，擦掉源</strong>」：以当前笔迹为源，已有像素为目的地，源的 alpha 把目的地对应位置的 alpha 扣掉。所以橡皮擦是真的「擦除」——擦过的地方变成透明，露出下面图层的内容。注意擦除时要把 <code>globalAlpha</code> 强制设回 1，否则会变成半透明擦除。</p>
+
+    <h3>7.3 模糊笔：<code>shadowBlur</code></h3>
+
+    <p>模糊笔没有自己写高斯模糊，而是复用 Canvas 的阴影机制：<code>shadowBlur = 20</code> 配合 <code>shadowColor = 笔的颜色</code>，画出来的线自带一圈同色柔光。再叠加 <code>alpha = .45</code>，效果就接近喷枪。</p>
+
+    <h2>8. 指针事件与 <code>setPointerCapture</code></h2>
+
+    <div class="code-head">js/canvas.js → <span class="f">onPointerDown()</span> / <span class="f">onPointerUp()</span>（节选）</div>
+    <div class="code"><span class="k">function</span> <span class="f">onPointerDown</span>(ev) {
+  <span class="k">if</span> (state.frozen || state.saved) <span class="k">return</span>;
+  ev.<span class="f">preventDefault</span>();
+  el.holder.<span class="f">setPointerCapture</span>(ev.pointerId);
+  state.drawing = <span class="k">true</span>;
+  <span class="c">/* … 创建 state.current … */</span>
+}
+
+<span class="k">async function</span> <span class="f">onPointerUp</span>(ev) {
+  <span class="k">if</span> (!state.drawing || !state.current) <span class="k">return</span>;
+  state.drawing = <span class="k">false</span>;
+  <span class="k">try</span> { el.holder.<span class="f">releasePointerCapture</span>(ev.pointerId); } <span class="k">catch</span> (e) {}
+  <span class="k">const</span> layer = state.layers[state.activeIndex];
+  layer.strokes.<span class="f">push</span>(state.current.stroke);
+  <span class="k">const</span> op = { type: <span class="s">'stroke'</span>, layerId: layer.id, stroke: state.current.stroke };
+  state.current = <span class="k">null</span>;
+  <span class="f">pushHistory</span>(op);
+  <span class="f">renderLayerList</span>();
+  <span class="c">// 仕様：ペンを離した時点とレイヤー操作完了時に IndexedDB へ一時保存</span>
+  <span class="k">await</span> <span class="f">saveTemp</span>();
+}</div>
+
+    <p><code>setPointerCapture(ev.pointerId)</code> 的作用是：<strong>把后续的 pointermove / pointerup 强制派发给这个元素</strong>，哪怕指针已经移到了元素外面。没有它，手指快速划过画布边缘时，笔画会在边缘处凭空断掉——事件不再回到画布上。</p>
+
+    <p>释放用 <code>releasePointerCapture()</code>，外面套了 <code>try/catch</code>，因为在某些浏览器里指针已经丢失时调用它会抛异常。</p>
+
+    <p>初始化时绑定的是这五个事件：</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">init()</span>（ポインタ操作）</div>
+    <div class="code">el.holder.<span class="f">addEventListener</span>(<span class="s">'pointerdown'</span>, onPointerDown);
+el.holder.<span class="f">addEventListener</span>(<span class="s">'pointermove'</span>, onPointerMove);
+el.holder.<span class="f">addEventListener</span>(<span class="s">'pointerup'</span>, onPointerUp);
+el.holder.<span class="f">addEventListener</span>(<span class="s">'pointercancel'</span>, onPointerUp);
+el.holder.<span class="f">addEventListener</span>(<span class="s">'pointerleave'</span>, onPointerUp);</div>
+
+    <p>把 <code>pointercancel</code> 和 <code>pointerleave</code> 也接到 <code>onPointerUp</code> 上，是为了保证「无论怎么结束，手上都只会有一个笔画对象」。</p>
+
+    <p>还有一个容易忽略的性能细节：<code>onPointerMove()</code> 里是<strong>整笔重画</strong>，不是只画新加的那个点——</p>
+
+    <div class="code-head">js/canvas.js → <span class="f">onPointerMove()</span></div>
+    <div class="code"><span class="k">function</span> <span class="f">onPointerMove</span>(ev) {
+  <span class="k">if</span> (!state.drawing || !state.current) <span class="k">return</span>;
+  ev.<span class="f">preventDefault</span>();
+  state.current.stroke.points.<span class="f">push</span>(<span class="f">pointFromEvent</span>(ev));
+  <span class="c">// 描画中は現在レイヤーを即時描画</span>
+  <span class="k">const</span> layer = state.layers[state.activeIndex];
+  <span class="f">drawStroke</span>(layer.ctx, state.current.stroke);
+  <span class="f">composite</span>();
+}</div>
+
+    <p>因为 <code>drawStroke()</code> 的语义是「从第一个点重画到最后一个点」，所以重复调用是幂等的，不会画出重影；代价是笔画越长重画越慢。对 1024 画布和几秒钟的一笔来说，这个代价完全可以接受。</p>
+
+    <h2>9. 实现时踩过的坑</h2>
+
+    <div class="box box--pitfall">
+      <h4>坑：<code>init()</code> 里漏取 <code>el.sizeRange</code>，画布彻底不能画</h4>
+      <p><code>init()</code> 开头是一长串 <code>el.xxx = document.getElementById('xxx')</code>，紧接着就给每个元素挂事件监听。只要<strong>漏掉其中一个</strong>，后面那行 <code>el.sizeRange.addEventListener('input', ...)</code> 就会抛 <code>TypeError: Cannot read properties of undefined</code>，于是 <code>init()</code> <strong>在那一行中断</strong>。</p>
+      <p>致命之处在于：中断点之后的代码根本不会执行——包括给 <code>canvasHolder</code> 绑定 <code>pointerdown/move/up</code> 那几行。结果就是<strong>画布完全不能画</strong>，而控制台里只有一条不起眼的红色报错，很容易被当成「代码写错了」而找不到真因。</p>
+      <p>修法是在取元素的阶段就加一道保险。下面的写法是建议的加固方案（不是现有源码）：</p>
+      <div class="code-head">加固写法（建议）→ 取元素时立刻校验</div>
+      <div class="code"><span class="k">const</span> <span class="f">must</span> = (id) =&gt; {
+  <span class="k">const</span> node = document.<span class="f">getElementById</span>(id);
+  <span class="k">if</span> (!node) <span class="k">throw new</span> <span class="f">Error</span>(<span class="s">'要素が見つかりません: '</span> + id);
+  <span class="k">return</span> node;
+};
+el.sizeRange = <span class="f">must</span>(<span class="s">'sizeRange'</span>);</div>
+      <p>这样一旦漏取，报错信息会直接告诉你缺哪个 ID，而不是一句没头没尾的 <code>undefined</code>。另外一个小习惯：<code>init()</code> 里<strong>先取完全部元素，再统一挂事件</strong>，这样任何一处取元素失败都不会连带打掉后面所有绑定。</p>
+    </div>
+
+    <div class="box box--note">
+      <h4>顺带一提：<code>ctx.canvas</code> 与 <code>ctx.main</code> 必须分清</h4>
+      <p><code>ctx.canvas</code> 是 canvas <strong>元素</strong>（导出 PNG 时要 <code>canvas.toBlob()</code>），<code>ctx.main</code> 是它的 <strong>2D 上下文</strong>（合成时要用 <code>ctx.main.drawImage()</code>）。这两个搞混的报错会出现在保存环节，第 3 章会详细讲那个坑。</p>
+    </div>
+
+    <div class="box box--try">
+      <h4>动手实验：亲眼验证「矢量笔画」这件事</h4>
+      <ol>
+        <li>打开 <a href="../app/draw.html" target="_blank">绘图页</a>，选「30秒」并开始作画，随便画几笔（记得换几种笔和颜色）。</li>
+        <li>按 F12 打开控制台，输入 <code>HEWDraw.state.layers.length</code> 回车——确认图层数。然后输入 <code>HEWDraw.state.layers[0].strokes.length</code>——这就是你刚才画了几笔。再展开看一眼 <code>HEWDraw.state.layers[0].strokes[0]</code>，你会看到 <code>points</code> 里全是 <code>{x, y}</code> 坐标，<strong>没有任何图片数据</strong>。</li>
+        <li>输入 <code>HEWDraw.undo()</code>，看 <code>strokes.length</code> 少 1、画面上那一笔消失。再输入 <code>HEWDraw.redo()</code>，它又回来了。这就是「撤销 = 弹出一个对象 + 重画」的效果。</li>
+        <li>现在把浏览器窗口拉窄（或者按 Ctrl+<code>-</code> 缩小页面），画布显示变小但线条依然精确地跟着光标走——因为 <code>pointFromEvent()</code> 每次都按当前显示宽度重新换算。再把窗口拉回去，线条依然对得上。</li>
+        <li>最后打开开发者工具的 Application → IndexedDB → <code>hew_draw</code> → <code>sessions</code>，看那条记录：<code>layers[0].strokes</code> 里存的还是坐标点数组。这就是第 3 章要讲的「暂存」。</li>
+      </ol>
+    </div>
+
+    <nav class="prevnext">
+      <a href="ch1-architecture.html"><span>← 上一章</span><b>整体架构：12 个页面是怎么串起来的</b></a>
+      <a class="is-next" href="ch3-timer-storage.html"><span>下一章 →</span><b>计时、撤销与断点续画</b></a>
+    </nav>
+
+    <p class="fs-12 text-muted">读完这一章，去 <a href="quiz.html">自测题</a> 检验一下，然后再进入下一章。</p>
+  </article>
+</div>
+</body>
+</html>

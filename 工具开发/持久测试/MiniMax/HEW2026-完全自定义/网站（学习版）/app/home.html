@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HEW — 描いて・出して・競る</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+<link rel="stylesheet" href="../css/study.css?v=5">
+</head>
+<body data-page="home">
+<!-- ==================== 本页学习要点 ====================
+     作品台账卡片怎么拼出来的、标签 AND 搜索怎么实现
+     观察点：右侧的「本日记录板」是纯 CSS 网格；搜索栏里多选两个标签就是 AND 条件（#風景×#乗り物 只剩 1 件）。
+     对应教程：第1章 整体架构
+     ============================================================ -->
+<div class="study-banner">
+  <div class="study-banner__inner">
+    <span class="study-banner__tag">学习版</span>
+    <span>本页学习要点：<b>作品台账卡片怎么拼出来的、标签 AND 搜索怎么实现</b> —— 见 <a href="../learn/ch1-architecture.html">第1章 整体架构</a></span>
+    <span class="study-banner__right">
+      <a href="../learn/index.html">章节目录</a>
+      <a href="../index.html">学习导览</a>
+      <a href="../app/home.html">运行应用</a>
+    </span>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section class="hero">
+    <div class="hero__lead">
+      <p class="page-head__eyebrow">HEW 出品台帳</p>
+      <h1 class="hero__title">描いて、<br>出して、<em>競る。</em></h1>
+      <p class="hero__text">
+        サイト上で描いた絵を、ポイントを使うオークションに出品・入札する。
+        制限時間10秒から5分までの作品だけが台帳に並びます。
+      </p>
+      <div class="row mt-2">
+        <a class="btn btn--vermilion btn--lg" href="draw.html">絵を描く</a>
+        <a class="btn btn--ghost btn--lg" href="#ledger">出品中の作品へ</a>
+      </div>
+    </div>
+    <aside class="hero__slate">
+      <div class="slate__head">
+        <span class="slate__label">本日の記録</span>
+        <span class="slate__date num" id="todayLabel">—</span>
+      </div>
+      <dl class="slate__stats">
+        <div><dt>出品中</dt><dd class="num" id="statActive">0</dd></div>
+        <div><dt>終了待ち</dt><dd class="num" id="statEnding">0</dd></div>
+        <div><dt>総入札</dt><dd class="num" id="statBids">0</dd></div>
+        <div><dt>参加作家</dt><dd class="num" id="statArtists">0</dd></div>
+      </dl>
+      <div class="slate__tag">
+        <div class="price-tag price-tag--big price-tag--vermilion">
+          <span class="price-tag__label">最高現在価格</span>
+          <span class="price-tag__value" id="topPrice">0<small>pt</small></span>
+        </div>
+      </div>
+      <p class="slate__note">入札にはポイント残高が必要です。登録で1,000pt、初出品で300pt、正式保存で100ptが自動付与されます。</p>
+    </aside>
+  </section>
+
+  <section class="filter-bar" aria-label="タグ検索">
+    <div class="filter-bar__inner">
+      <div class="filter-bar__label">
+        <span class="filter-bar__title">タグでしぼりこむ</span>
+        <span class="filter-bar__hint">複数を選んだ場合はAND条件（すべてを持つ作品だけを表示）</span>
+      </div>
+      <div class="filter-bar__chips" id="tagChips"></div>
+      <div class="filter-bar__actions">
+        <button class="btn btn--sm btn--ghost" id="clearTags">条件をクリア</button>
+        <span class="filter-bar__count" id="resultCount">—</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="ledger" class="section">
+    <h2 class="section-title">開催中の出品 <span>ACTIVE AUCTIONS</span></h2>
+    <div class="ledger" id="activeGrid"></div>
+    <div class="empty hide" id="activeEmpty">
+      <div class="empty__mark">該当する出品はありません</div>
+      <p>タグの条件を外すか、別のタグを選んでください。</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">終了・結果確定待ち <span>ENDED / PENDING</span></h2>
+    <div class="ledger" id="endedGrid"></div>
+    <div class="empty hide" id="endedEmpty">
+      <div class="empty__mark">終了した出品はまだありません</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <h2 class="section-title">制作ライブ配信 <span>LIVE STREAM</span></h2>
+    <div class="live-teaser">
+      <div class="live-teaser__stage">
+        <canvas class="live-teaser__canvas" id="teaserCanvas" width="480" height="270"></canvas>
+        <div class="live-teaser__overlay"><span class="badge badge--live">配信中</span></div>
+      </div>
+      <div class="live-teaser__body">
+        <h3>「終点の午後」を作者が制作中</h3>
+        <p>ゲストでも閲覧でき、ログインすればコメントを投稿できます。制作が終わるまで、絵は途中経過として公開されます。</p>
+        <div class="row">
+          <a class="btn btn--sm" href="stream.html">配信を視聴する</a>
+          <a class="btn btn--sm btn--ghost" href="stream.html?mode=broadcaster">配信者モード</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script src="../js/common.js?v=5"></script>
+<script>
+(function () {
+  const H = window.HEW;
+  const selected = [];
+
+  /* 統計 */
+  const now = Date.now();
+  const active = H.ARTWORKS.filter((a) => a.endAt > now);
+  const ended = H.ARTWORKS.filter((a) => a.endAt <= now);
+  document.getElementById('todayLabel').textContent =
+    new Date().toLocaleDateString('ja-JP', { month: '2-digit', day: '2-digit' });
+  document.getElementById('statActive').textContent = active.length;
+  document.getElementById('statEnding').textContent = ended.length;
+  document.getElementById('statBids').textContent =
+    H.ARTWORKS.reduce((sum, a) => sum + H.auctionState(a.id).bids.length, 0);
+  document.getElementById('statArtists').textContent =
+    new Set(H.ARTWORKS.map((a) => a.artist)).size;
+  const top = H.ARTWORKS.reduce((m, a) => Math.max(m, H.auctionState(a.id).currentPrice), 0);
+  document.getElementById('topPrice').innerHTML = H.yen(top) + '<small>pt</small>';
+
+  /* タグチップ */
+  const chips = document.getElementById('tagChips');
+  chips.innerHTML = H.TAGS.map((t) => `<button class="filter-chip" data-tag="${t}">#${t}</button>`).join('');
+  chips.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tag]');
+    if (!btn) return;
+    const tag = btn.dataset.tag;
+    const i = selected.indexOf(tag);
+    if (i === -1) selected.push(tag); else selected.splice(i, 1);
+    btn.classList.toggle('is-on');
+    render();
+  });
+  document.getElementById('clearTags').addEventListener('click', () => {
+    selected.length = 0;
+    H.qsa('.filter-chip').forEach((c) => c.classList.remove('is-on'));
+    render();
+  });
+
+  function matches(art, tags) {
+    if (!tags.length) return true;
+    return tags.every((t) => art.tags.indexOf(t) !== -1);   // AND条件
+  }
+
+  function render() {
+    const now2 = Date.now();
+    const act = active.filter((a) => matches(a, selected));
+    const end = ended.filter((a) => matches(a, selected));
+
+    document.getElementById('activeGrid').innerHTML = act.map((a) => H.artworkCardHTML(a)).join('');
+    document.getElementById('endedGrid').innerHTML = end.map((a) => H.artworkCardHTML(a)).join('');
+    document.getElementById('activeEmpty').classList.toggle('hide', act.length > 0);
+    document.getElementById('endedEmpty').classList.toggle('hide', end.length > 0);
+    document.getElementById('resultCount').textContent =
+      selected.length
+        ? `該当 ${act.length + end.length} 件（${selected.map((t) => '#' + t).join(' × ')}）`
+        : `全 ${act.length + end.length} 件を表示`;
+
+    H.bindFavButtons(document.getElementById('activeGrid'));
+    H.bindFavButtons(document.getElementById('endedGrid'));
+    H.startTickers();
+  }
+  render();
+
+  /* 配信プレビュー：軽い描画アニメーション */
+  const c = document.getElementById('teaserCanvas');
+  const g = c.getContext('2d');
+  let t = 0;
+  setInterval(() => {
+    t += 0.05;
+    g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = '#fdfdfb';
+    g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = 'rgba(27,58,95,.12)';
+    g.lineWidth = 1;
+    for (let x = 0; x < c.width; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.stroke(); }
+    for (let y = 0; y < c.height; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); }
+    g.strokeStyle = '#1b3a5f';
+    g.lineWidth = 6;
+    g.lineCap = 'round';
+    g.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const x = 30 + i * 7;
+      const y = 150 + Math.sin(i * 0.18 + t) * 42 + Math.sin(i * 0.05) * 18;
+      i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.stroke();
+    g.strokeStyle = '#c8342a';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(330 + Math.sin(t) * 8, 90, 22, 0, Math.PI * 2);
+    g.stroke();
+  }, 80);
+})();
+</script>
+</body>
+</html>

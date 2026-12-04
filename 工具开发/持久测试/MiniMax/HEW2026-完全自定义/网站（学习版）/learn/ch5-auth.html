@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第5章 认证与账户：用户名、密码与一次性恢复码 — HEW 网页学习版</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">第5章 认证与账户</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+<div class="study-layout">
+  <aside class="study-side">
+    <div class="study-side__head">章节目录</div>
+    <ol>
+      <li><a href="ch1-architecture.html">整体架构</a></li>
+      <li><a href="ch2-canvas.html">画布与图层</a></li>
+      <li><a href="ch3-timer-storage.html">计时与暂存</a></li>
+      <li><a href="ch4-auction.html">竞拍与积分</a></li>
+      <li><a href="ch5-auth.html" class="is-on">认证与账户</a></li>
+      <li><a href="ch6-styles.html">样式系统</a></li>
+      <li><a href="quiz.html">自测题</a></li>
+    </ol>
+    <div class="study-side__foot"><a href="../index.html">← 返回学习导览</a></div>
+  </aside>
+  <article class="study-body">
+    <div class="chapter-head">
+      <span class="chapter-head__num">CHAPTER 05</span>
+      <h1>认证与账户：用户名、密码与一次性恢复码</h1>
+      <p>没有邮件、没有短信，只靠一个用户名、一个密码和一张一次性纸条把账号找回来——顺便看清「教学原型」和「真实系统」之间那条不能逾越的线。</p>
+    </div>
+
+    <div class="objectives">
+      <h3>学习目标</h3>
+      <ul>
+        <li>能解释 HEW 为什么用「用户名 + 密码」而不是邮箱登录，以及这带来了哪些设计后果。</li>
+        <li>能说清注册 → 一次性显示恢复码 → 只存哈希 → 用后作废这条链路上的每一步。</li>
+        <li>能对着 <code class="code-inline">login.html</code> 与 <code class="code-inline">account.html</code> 的表单，讲清登录、登出、密码重置、登录中再发行恢复码四条流程。</li>
+        <li>能用一张权限矩阵表说出游客 / 登录用户 / 出品者 / 管理者各自能做什么。</li>
+        <li>能指出账户页四个区块分别在管什么，尤其是「作品收藏」与「竞拍收藏」为什么要分开。</li>
+        <li>能诚实说明：把 session 放在 localStorage 只是教学原型的做法，真实系统该怎么做。</li>
+      </ul>
+    </div>
+
+    <h2>1. 为什么是用户名，而不是邮箱</h2>
+    <p>这是 2026/10/26 合意事项里写得最干脆的一条：</p>
+
+    <div class="code-head">設計・要件/仕様決定事項-2026-10-26.md → 1章 認証・アカウント復旧</div>
+    <div class="code"><span class="c">- 登録・ログインは一意のユーザー名とパスワードを使用する。</span>
+<span class="c">  メールアドレスは登録・認証・通知を含め一切使用しない。</span>
+<span class="c">- 表示名はユーザー名とは別に管理する。</span>
+<span class="c">- 登録時に復旧コードを一度表示し、サーバーにはハッシュだけを保存する。</span>
+<span class="c">- ユーザー名と復旧コードでパスワードを再設定できる。使用したコードは無効化する。</span>
+<span class="c">- ログイン中は現在のパスワードを確認して復旧コードを再発行でき、旧コードを無効化する。</span>
+<span class="c">- パスワードと復旧コードの両方を失った場合は復旧できないことを登録時に表示する。</span></div>
+
+    <p>一句话总结这个取舍：<strong>HEW 主动放弃「找回密码」这条最常见的路，换来的是「一次注册、终身无需邮箱」的产品形态</strong>。代价是必须为用户准备另一条自救通道——于是有了恢复码。</p>
+
+    <p>这个选择带来三个直接后果，每一个都能在代码里找到：</p>
+
+    <ul>
+      <li><strong>用户名必须唯一</strong>　注册时先查重，重名直接拒绝。</li>
+      <li><strong>显示名与用户名分离</strong>　用户名是<strong>不可变的主键</strong>（作品作者、竞拍出价人、评论者都用它标识），显示名只是可以随时改的展示字段。账户页的「表示名を変更する」表单只改后者。</li>
+      <li><strong>通知只能是应用内通知</strong>　既然没有邮箱，<code class="code-inline">app/notifications.html</code> 就明写着「メールアドレスやメール配信は使用しません」，所有事件通知都进应用内列表。</li>
+    </ul>
+
+    <h2>2. 密码与恢复码：只存哈希，不存原文</h2>
+    <p>登录页底部有一句给用户的提醒：「サーバーにはハッシュだけを保存します」。在原型里，这个哈希函数简单到一眼能看穿——它<strong>不是</strong>生产级的密码哈希，但足以演示「明文 vs 哈希」这个概念。</p>
+
+    <div class="code-head">app/login.html → simpleHash() 与 makeRecoveryCode()</div>
+    <div class="code">  <span class="c">/* 簡易ユーザー表（パスワードと復旧コードはハッシュの代わりに伏せて保存） */</span>
+  <span class="k">function</span> <span class="f">users</span>() { <span class="k">return</span> H.store.<span class="f">get</span>(<span class="s">'hew.users'</span>, []); }
+  <span class="k">function</span> <span class="f">saveUsers</span>(list) { H.store.<span class="f">set</span>(<span class="s">'hew.users'</span>, list); }
+  <span class="k">function</span> <span class="f">simpleHash</span>(str) {
+    <span class="k">let</span> h = <span class="n">0</span>;
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; str.length; i++) h = (Math.<span class="f">imul</span>(<span class="n">31</span>, h) + str.<span class="f">charCodeAt</span>(i)) | <span class="n">0</span>;
+    <span class="k">return</span> <span class="s">'h'</span> + (h &gt;&gt;&gt; <span class="n">0</span>).<span class="f">toString</span>(<span class="n">16</span>);
+  }
+  <span class="k">function</span> <span class="f">makeRecoveryCode</span>() {
+    <span class="k">const</span> chars = <span class="s">'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'</span>;
+    <span class="k">let</span> s = <span class="s">''</span>;
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; <span class="n">12</span>; i++) {
+      <span class="k">if</span> (i &amp;&amp; i % <span class="n">4</span> === <span class="n">0</span>) s += <span class="s">'-'</span>;
+      s += chars[Math.<span class="f">floor</span>(Math.<span class="k">random</span>() * chars.length)];
+    }
+    <span class="k">return</span> <span class="s">'HEW-'</span> + s;
+  }</div>
+
+    <p>三点观察：</p>
+
+    <ul>
+      <li><strong>字符集刻意避开了易混字符</strong>　<code class="code-inline">ABCDEFGHJKLMNPQRSTUVWXYZ23456789</code> 里没有 <code class="code-inline">0</code>、<code class="code-inline">1</code>、<code class="code-inline">I</code>、<code class="code-inline">O</code>。恢复码通常要手抄或口述，去掉歧义字符能大幅减少抄错的概率。</li>
+      <li><strong>格式固定成三组四位数</strong>　<code class="code-inline">HEW-XXXX-XXXX-XXXX</code>，抄写时按组断行不容易看错。</li>
+      <li><strong>哈希是加盐缺失的教学版</strong>　<code class="code-inline">simpleHash()</code> 就是一个 31 进制滚动散列，<strong>不是</strong>生产级算法：它没有随机盐，同一个密码永远算出同一个值，还可以用彩虹表反查。真实系统必须用 bcrypt / scrypt / Argon2 这类<strong>自带随机盐、故意算得慢</strong>的算法。</li>
+    </ul>
+
+    <h2>3. 注册：显示一次，只存哈希</h2>
+    <p>注册流程是整条链路里最需要小心的一步，因为恢复码的原文<strong>只在这一刻存在</strong>。</p>
+
+    <div class="code-head">app/login.html → 新規登録</div>
+    <div class="code">    <span class="k">const</span> code = <span class="f">makeRecoveryCode</span>();
+    list.<span class="f">push</span>({
+      username: u, disp: disp,
+      pass: <span class="f">simpleHash</span>(p),
+      recovery: <span class="f">simpleHash</span>(code),
+      recoveryValid: <span class="k">true</span>,
+      createdAt: Date.now()
+    });
+    <span class="f">saveUsers</span>(list);
+    H.<span class="f">setSession</span>({ username: u, disp: disp, admin: <span class="k">false</span>, loggedIn: <span class="k">true</span> });
+
+    <span class="c">// 登録ボーナス 1,000pt（1アカウント1回）</span>
+    <span class="k">const</span> w = H.wallet.<span class="f">all</span>();
+    <span class="k">if</span> (!w.txs.<span class="f">some</span>((t) =&gt; t.label.<span class="f">indexOf</span>(<span class="s">'ユーザー登録'</span>) &gt; <span class="n">-1</span>)) {
+      H.wallet.<span class="f">add</span>(<span class="n">1000</span>, <span class="s">'ボーナス（ユーザー登録）'</span>);
+    }
+    msg.innerHTML =
+      <span class="s">'&lt;div class="msg msg--ok"&gt;&lt;strong&gt;登録が完了しました。登録ボーナス 1,000pt を付与しました。&lt;/strong&gt;&lt;/div&gt;'</span> +
+      <span class="s">'&lt;div class="recovery-box"&gt;'</span> +
+      <span class="s">'&lt;div class="recovery-box__label"&gt;復旧コード（一度だけ表示されます）&lt;/div&gt;'</span> +
+      <span class="s">'&lt;code class="recovery-code"&gt;'</span> + code + <span class="s">'&lt;/code&gt;'</span> +
+      <span class="s">'&lt;p class="fs-12"&gt;このコードを安全な場所に保管してください。サーバーにはハッシュだけを保存します。'</span> +
+      <span class="s">'パスワードの再設定に使ったコードは、以後無効になります。&lt;strong&gt;パスワードとコードを両方失うと復旧できません。&lt;/strong&gt;&lt;/p&gt;'</span> +
+      <span class="s">'&lt;/div&gt;'</span> +
+      <span class="s">'&lt;button class="btn btn--block" id="afterRegisterBtn"&gt;アカウント画面へ進む&lt;/button&gt;'</span>;</div>
+
+    <p>请注意存储结构与显示结构是<strong>分开的</strong>：存进 <code class="code-inline">hew.users</code> 的是 <code class="code-inline">recovery: simpleHash(code)</code>，而显示给用户的是 <code class="code-inline">code</code> 原文。原文只在这一行 HTML 拼接里出现过一次，页面一刷新就没了——这正是设计书说的「登録時に復旧コードを一度表示し、サーバーにはハッシュだけを保存する」。</p>
+
+    <p>另外两处细节值得学：</p>
+
+    <ul>
+      <li><strong>注册奖金的幂等判断</strong>　<code class="code-inline">!w.txs.some((t) =&gt; t.label.indexOf('ユーザー登録') &gt; -1)</code>——不看某个「已发放」标志位，而是<strong>去流水里翻有没有同类记录</strong>。这样即使流程重跑，也不会重复发 1000pt。</li>
+      <li><strong>注册即登录</strong>　注册成功后直接 <code class="code-inline">H.setSession({ ... loggedIn: true })</code>，用户不用再登一次。</li>
+    </ul>
+
+    <h2>4. 登录、登出、密码重置、恢复码再发行</h2>
+    <p>这四条流程分别落在三个文件里，我们逐个看。</p>
+
+    <h3>4.1 登录：比对哈希</h3>
+
+    <div class="code-head">app/login.html → ログイン</div>
+    <div class="code">    <span class="k">const</span> list = <span class="f">users</span>();
+    <span class="k">const</span> found = list.<span class="f">find</span>((x) =&gt; x.username === u);
+    <span class="k">if</span> (!found || found.pass !== <span class="f">simpleHash</span>(p)) {
+      msg.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;ユーザー名またはパスワードが正しくありません。&lt;/div&gt;'</span>;
+      H.<span class="f">toast</span>(<span class="s">'認証に失敗しました'</span>, <span class="s">'err'</span>);
+      <span class="k">return</span>;
+    }
+    H.<span class="f">setSession</span>({ username: found.username, disp: found.disp, admin: !!found.admin, loggedIn: <span class="k">true</span> });
+    msg.innerHTML = <span class="s">'&lt;div class="msg msg--ok"&gt;ログインしました。移動します…&lt;/div&gt;'</span>;
+    <span class="f">setTimeout</span>(() =&gt; { location.href = next; }, <span class="n">700</span>);</div>
+
+    <p>两个要点：</p>
+
+    <ul>
+      <li><strong>失败提示不区分「用户不存在」和「密码错误」</strong>　两者都返回同一句「ユーザー名またはパスワードが正しくありません」。这是防止<strong>用户名枚举</strong>的标准做法——如果分开提示，攻击者可以拿用户名列表逐个试探。</li>
+      <li><strong>登录后跳回原页面</strong>　<code class="code-inline">next</code> 来自 URL 的 <code class="code-inline">?next=</code> 参数。竞拍页在未登录时会带着当前地址跳到登录页，登录完再跳回来：<code class="code-inline">location.href = 'login.html?next=' + encodeURIComponent(location.href)</code>。</li>
+    </ul>
+
+    <h3>4.2 登出：只翻一个标记位</h3>
+
+    <div class="code-head">js/common.js → renderChrome() 内のログアウト処理</div>
+    <div class="code">    <span class="k">const</span> logout = <span class="f">qs</span>(<span class="s">'[data-logout]'</span>);
+    <span class="k">if</span> (logout) {
+      logout.<span class="f">addEventListener</span>(<span class="s">'click'</span>, (e) =&gt; {
+        e.<span class="f">preventDefault</span>();
+        <span class="f">setSession</span>({ ...<span class="f">session</span>(), loggedIn: <span class="k">false</span> });
+        <span class="f">toast</span>(<span class="s">'ログアウトしました'</span>);
+        <span class="f">setTimeout</span>(() =&gt; location.<span class="f">reload</span>(), <span class="n">500</span>);
+      });
+    }</div>
+
+    <p>登出没有删除任何数据，只是把 <code class="code-inline">loggedIn</code> 翻成 <code class="code-inline">false</code>，然后整页刷新——因为页头的积分余额、登录按钮这些都由 JS 根据 session 重新渲染。</p>
+
+    <h3>4.3 密码重置：用恢复码换新密码，用后作废</h3>
+
+    <div class="code-head">app/login.html → パスワード再設定</div>
+    <div class="code">    <span class="k">const</span> found = list.<span class="f">find</span>((x) =&gt; x.username === u);
+    <span class="k">if</span> (!found) { msg.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;ユーザー名が見つかりません。&lt;/div&gt;'</span>; <span class="k">return</span>; }
+    <span class="k">if</span> (!found.recoveryValid || found.recovery !== <span class="f">simpleHash</span>(code)) {
+      msg.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;復旧コードが正しくないか、すでに使用されています。&lt;/div&gt;'</span>;
+      <span class="k">return</span>;
+    }
+    <span class="k">if</span> (p.length &lt; <span class="n">6</span>) { msg.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;パスワードは6文字以上で入力してください。&lt;/div&gt;'</span>; <span class="k">return</span>; }
+    found.pass = <span class="f">simpleHash</span>(p);
+    found.recoveryValid = <span class="k">false</span>;   <span class="c">// 使用したコードは無効化</span>
+    <span class="f">saveUsers</span>(list);
+    msg.innerHTML = <span class="s">'&lt;div class="msg msg--ok"&gt;パスワードを再設定しました。使用した復旧コードは無効になりました。&lt;/div&gt;'</span>;</div>
+
+    <p>三个条件缺一不可：<strong>用户名对得上</strong>、<strong>恢复码哈希相等</strong>、<strong>恢复码仍然有效</strong>。其中 <code class="code-inline">recoveryValid</code> 这个布尔位是「一次性」语义的载体——哈希只证明「你输入的码当初被存过」，<code class="code-inline">recoveryValid</code> 才证明「这个码还没被用过」。少了它，同一张纸条就能无限次重置密码。</p>
+
+    <h3>4.4 登录中再发行恢复码：先验当前密码，再废旧码</h3>
+    <p>已经登录的人想换一张恢复码，不需要走恢复流程——他本来就能证明身份。账户页提供了这个入口：</p>
+
+    <div class="code-head">app/account.html → 復旧コード再発行</div>
+    <div class="code">    <span class="k">const</span> users = H.store.<span class="f">get</span>(<span class="s">'hew.users'</span>, []);
+    <span class="k">const</span> me = users.<span class="f">find</span>((u) =&gt; u.username === session.username);
+    <span class="k">if</span> (me &amp;&amp; me.pass) {
+      <span class="k">let</span> h = <span class="n">0</span>;
+      <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; pass.length; i++) h = (Math.<span class="f">imul</span>(<span class="n">31</span>, h) + pass.<span class="f">charCodeAt</span>(i)) | <span class="n">0</span>;
+      <span class="k">if</span> (<span class="s">'h'</span> + (h &gt;&gt;&gt; <span class="n">0</span>).<span class="f">toString</span>(<span class="n">16</span>) !== me.pass) {
+        out.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;パスワードが正しくありません。&lt;/div&gt;'</span>;
+        <span class="k">return</span>;
+      }
+    } <span class="k">else</span> <span class="k">if</span> (!pass) {
+      out.innerHTML = <span class="s">'&lt;div class="msg msg--err"&gt;現在のパスワードを入力してください。&lt;/div&gt;'</span>;
+      <span class="k">return</span>;
+    }
+    ...
+    <span class="k">if</span> (me) {
+      <span class="k">let</span> h = <span class="n">0</span>;
+      <span class="k">for</span> (<span class="k">let</span> i = <span class="n">0</span>; i &lt; code.length; i++) h = (Math.<span class="f">imul</span>(<span class="n">31</span>, h) + code.<span class="f">charCodeAt</span>(i)) | <span class="n">0</span>;
+      me.recovery = <span class="s">'h'</span> + (h &gt;&gt;&gt; <span class="n">0</span>).<span class="f">toString</span>(<span class="n">16</span>);
+      me.recoveryValid = <span class="k">true</span>;
+      H.store.<span class="f">set</span>(<span class="s">'hew.users'</span>, users);
+    }
+    out.innerHTML =
+      <span class="s">'&lt;div class="recovery-box"&gt;&lt;div class="recovery-box__label"&gt;新しい復旧コード（一度だけ表示されます）&lt;/div&gt;'</span> +
+      <span class="s">'&lt;code class="recovery-code"&gt;'</span> + code + <span class="s">'&lt;/code&gt;'</span> +
+      <span class="s">'&lt;p class="fs-12"&gt;古いコードは無効になりました。&lt;/p&gt;&lt;/div&gt;'</span>;</div>
+
+    <div class="box box--pitfall">
+      <h4>踩过的坑：以为「再显示一次恢复码」是小事</h4>
+      <p>写注册流程时，我第一反应是「那用户忘了怎么办，再显示一遍不就行了」。写完才反应过来：<strong>我们只存了哈希，原始代码在注册那一瞬间就消失了</strong>，根本没有「再显示一次」这个选项。恢复码从「可多次查看的凭据」变成了<strong>一次性凭据</strong>。</p>
+      <p>这个约束逼出了两个必须补上的功能：其一，<strong>登录中再发行</strong>——用当前密码证明身份后换一张新码，并让旧码立刻失效（否则旧码一旦泄露就等于留了个永久后门）；其二，<strong>注册界面必须把「密码和恢复码都丢了就找不回来」这句话说清楚</strong>，不能让用户误以为还有别的退路。登录页左栏那段 <span class="code-inline">note note--warn</span> 就是在做这件事。</p>
+    </div>
+
+    <h2>5. 权限矩阵：四类角色各能做什么</h2>
+    <p>把前面几章的规则汇总起来，就是下面这张表。每一行都能在源码里找到对应的判断。</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>角色</th><th>能做什么</th><th>不能做什么</th><th>源码依据</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>游客</td>
+          <td>浏览公开作品与竞拍详情、按标签搜索、观看制作直播与公开评论历史</td>
+          <td>不能绘画、出品、入札、收藏、查看下書き、查看账户页交易履历</td>
+          <td>收藏按钮与登录页跳转：<code>bindFavButtons()</code> 里的 <code>if (!session().loggedIn)</code> 早退</td>
+        </tr>
+        <tr>
+          <td>登录用户</td>
+          <td>绘画、出品、入札、自动入札、收藏、查看账户页四个区块、发布评论、重置密码、登录中再发行恢复码</td>
+          <td>不能给自己的作品入札、不能给自己的作品设置自动入札、不能取消别人的竞拍</td>
+          <td><code>placeBid()</code> 的 <code>art.artist === s.username</code>；自动入札表单的 <code>isOwner</code> 判断</td>
+        </tr>
+        <tr>
+          <td>出品者</td>
+          <td>登录用户能做的全部，加上：在<strong>无入札</strong>时取消自己的竞拍、对<strong>已取消或未落札</strong>的作品再出品、下载原寸 PNG 与图层 ZIP</td>
+          <td>不能对自己已落札的作品再出品；本人取消一旦有入札就不再受理；不提供「撤回自己单条入札」的操作</td>
+          <td>auction 页的 <code>cancelBtn</code> / <code>relistBtn</code> 分支；<code>canDownload = isOwner || ...</code></td>
+        </tr>
+        <tr>
+          <td>管理者</td>
+          <td>理由必填地取消任意竞拍（入札后也可）、返还未返还金额、停止全部自动入札、作品非公开化 / 公开回退、非表示评论、查看审计记录</td>
+          <td>不能改变已落札的交易结果（非公开化也不改落札事实）；公开回退不会重启已取消的竞拍</td>
+          <td>admin 页的 <code>askReason()</code> 与取消分支；<code>top.refunded</code> 幂等标记</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>两条容易被忽略的边界：</p>
+
+    <ul>
+      <li><strong>入札者不能撤回自己的单条入札</strong>　设计书写得很明确：「入札者向けの入札取消操作は設けない」。能影响一场竞拍的只有出品者本人（有条件）和管理者。</li>
+      <li><strong>「非公开」不等于「删除」</strong>　作品被非公开化后，落札结果不变，作者 / 落札者 / 管理者仍可查看，只是公开列表里不再出现。</li>
+    </ul>
+
+    <div class="box box--note">
+      <h4>诚实说明：原型里的「管理者」其实没有门禁</h4>
+      <p>请你去 <code class="code-inline">app/admin.html</code> 看看源码，会发现页面从头到尾<strong>没有检查 <code class="code-inline">session.admin</code></strong>——任何人都能打开管理画面、点「理由付きで取り消す」。这是原型的取舍：它演示的是<strong>管理操作长什么样</strong>（理由弹窗、返还逻辑、幂等标记），而不是<strong>权限如何被强制执行</strong>。真实系统里，这个检查必须发生在服务端，而不是前端。</p>
+    </div>
+
+    <h2>6. 账户页的四个区块</h2>
+    <p><code class="code-inline">app/account.html</code> 用一个 <code class="code-inline">grid-2</code> 加一组标签页组织内容，职责划分很清楚：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>区块</th><th>负责什么</th><th>关键实现</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>プロフィール<br><small>PROFILE</small></td>
+          <td>查看用户名 / 显示名 / 注册日；修改显示名；再发行恢复码</td>
+          <td><code>dispForm</code> 提交后 <code>H.setSession({ ...session, disp: v })</code> 并整页刷新；<code>recoveryForm</code> 校验当前密码</td>
+        </tr>
+        <tr>
+          <td>ポイント残高 ＋ 取引履歴<br><small>POINTS / TRANSACTIONS</small></td>
+          <td>显示余额、余额条，以及每一笔加减的时间线</td>
+          <td>读 <code>H.wallet.all()</code> 的 <code>txs</code> 数组，正数用 <code>text-jade</code>、负数用 <code>text-vermilion</code> 上色</td>
+        </tr>
+        <tr>
+          <td>下書き一覧<br><small>DRAFTS</small></td>
+          <td>列出画完但还没（或已经）保存成 PNG+ZIP 的草稿；只有保存过的才能进出品</td>
+          <td>读 <code>H.store.get('hew.drafts', [])</code>，为空时回退到种子 <code>DRAFTS</code>；未保存的显示「要保存」徽章</td>
+        </tr>
+        <tr>
+          <td>お気に入り<br><small>FAVORITE ARTWORKS / FAVORITE AUCTIONS</small></td>
+          <td><strong>把「喜欢这幅画」和「想要竞拍它」分成两套清单</strong>；另有出品・落札履历</td>
+          <td>两个不同的存储键，见下一节</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>为什么收藏要分成「作品」和「竞拍」两套</h3>
+    <p>因为它们是<strong>两种不同的意图</strong>：我喜欢这张画（画本身），和我想要拿下这幅画的原寸文件（竞拍）。同一件作品可以同时在两份清单里，也可以只在其中一份里。实现上就是两个独立的存储键：</p>
+
+    <div class="code-head">js/common.js → favKey() / favs() / toggleFav()</div>
+    <div class="code">  <span class="k">function</span> <span class="f">favKey</span>(kind) { <span class="k">return</span> kind === <span class="s">'artwork'</span> ? <span class="s">'hew.fav.artwork'</span> : <span class="s">'hew.fav.auction'</span>; }
+  <span class="k">function</span> <span class="f">favs</span>(kind) { <span class="k">return</span> store.<span class="f">get</span>(<span class="f">favKey</span>(kind), []); }
+  <span class="k">function</span> <span class="f">isFav</span>(kind, id) { <span class="k">return</span> <span class="f">favs</span>(kind).<span class="f">indexOf</span>(String(id)) !== <span class="n">-1</span>; }
+  <span class="k">function</span> <span class="f">toggleFav</span>(kind, id) {
+    <span class="k">const</span> list = <span class="f">favs</span>(kind);
+    <span class="k">const</span> i = list.<span class="f">indexOf</span>(String(id));
+    <span class="k">if</span> (i === <span class="n">-1</span>) list.<span class="f">push</span>(String(id)); <span class="k">else</span> list.<span class="f">splice</span>(i, <span class="n">1</span>);
+    store.<span class="f">set</span>(<span class="f">favKey</span>(kind), list);
+    <span class="k">return</span> i === <span class="n">-1</span>;
+  }</div>
+
+    <p>两个细节：</p>
+
+    <ul>
+      <li><strong>ID 一律转成字符串再比较</strong>　<code class="code-inline">String(id)</code> 出现了好几次。因为同一个 id 在不同来源可能是数字也可能是字符串（URL 参数永远是字符串），不转换就会出现「明明收藏了却显示不出来」的灵异事件。</li>
+      <li><strong>一个 kind 参数贯穿全链路</strong>　按钮上写 <code class="code-inline">data-fav="artwork"</code> / <code class="code-inline">data-fav="auction"</code>，事件绑定时从 <code class="code-inline">btn.dataset.fav</code> 取出来传给 <code class="code-inline">toggleFav()</code>。同一套代码服务两份清单。</li>
+    </ul>
+
+    <div class="code-head">js/common.js → bindFavButtons()（未登录守卫）</div>
+    <div class="code">  <span class="k">function</span> <span class="f">bindFavButtons</span>(root) {
+    <span class="f">qsa</span>(<span class="s">'[data-fav]'</span>, root || document).<span class="f">forEach</span>((btn) =&gt; {
+      <span class="k">const</span> kind = btn.dataset.fav;
+      <span class="k">const</span> id = btn.dataset.id;
+      <span class="k">const</span> sync = () =&gt; btn.classList.<span class="f">toggle</span>(<span class="s">'is-on'</span>, <span class="f">isFav</span>(kind, id));
+      <span class="f">sync</span>();
+      btn.<span class="f">addEventListener</span>(<span class="s">'click'</span>, () =&gt; {
+        <span class="k">if</span> (!<span class="f">session</span>().loggedIn) { <span class="f">toast</span>(<span class="s">'ログインが必要です'</span>, <span class="s">'err'</span>); <span class="k">return</span>; }
+        <span class="k">const</span> on = <span class="f">toggleFav</span>(kind, id);
+        <span class="f">sync</span>();
+        <span class="f">toast</span>(on ? <span class="s">'お気に入りに登録しました'</span> : <span class="s">'お気に入りから解除しました'</span>, on ? <span class="s">'ok'</span> : <span class="s">''</span>);
+      });
+    });
+  }</div>
+
+    <h2>7. session 放在 localStorage：教学原型的做法，不是真实做法</h2>
+    <p>先看原型里 session 长什么样：</p>
+
+    <div class="code-head">js/common.js → session() / setSession() / DEFAULT_SESSION</div>
+    <div class="code">  <span class="k">const</span> DEFAULT_SESSION = { username: <span class="s">'saki_ysk'</span>, disp: <span class="s">'佐伯祐介'</span>, admin: <span class="k">false</span>, loggedIn: <span class="k">true</span> };
+
+  <span class="k">function</span> <span class="f">session</span>() {
+    <span class="k">return</span> store.<span class="f">get</span>(<span class="s">'hew.session'</span>, DEFAULT_SESSION);
+  }
+  <span class="k">function</span> <span class="f">setSession</span>(next) { store.<span class="f">set</span>(<span class="s">'hew.session'</span>, next); }</div>
+
+    <p>它就是一个 JSON 对象，躺在 <code class="code-inline">localStorage</code> 里，键名 <code class="code-inline">hew.session</code>。方便、直接、无感——但也正因为如此，它<strong>完全不能承担安全职责</strong>。</p>
+
+    <div class="box box--note">
+      <h4>诚实说明：这个原型没有安全边界</h4>
+      <p>任何用户打开浏览器的开发者工具，都可以直接执行 <code class="code-inline">localStorage.setItem('hew.session', JSON.stringify({ username: 'x', admin: true, loggedIn: true }))</code>，把自己变成管理员；同理也能改 <code class="code-inline">hew.wallet</code> 里的余额。原因是根本性的：<strong>前端的所有状态都在用户自己手里</strong>，浏览器把它交出来只是因为它离用户最近，而不是因为它可信。</p>
+      <p>真实系统必须把这件事整体搬到服务端：</p>
+      <ul>
+        <li><strong>服务端会话 + HttpOnly Cookie</strong>　会话标识放在 <code class="code-inline">HttpOnly</code> 的 Cookie 里，JavaScript 读不到它；配合 <code class="code-inline">Secure</code> 与 <code class="code-inline">SameSite</code> 属性。</li>
+        <li><strong>每次权限判断都在服务端做</strong>　「你是不是作者」「你是不是管理者」不能靠前端传来的 <code class="code-inline">username</code> 判断，要用服务端会话里的身份去查。</li>
+        <li><strong>所有状态变更的请求都要 CSRF 防护</strong>　出价、取消、再发行恢复码这些操作必须带一次性令牌，不能靠 Cookie 自动携带就放行。</li>
+        <li><strong>密码哈希换成慢算法 + 随机盐</strong>　生产环境用 bcrypt / scrypt / Argon2，并保证每个用户的盐不同。</li>
+      </ul>
+      <p>同样地，设计书要求「密码はハッシュ化し、サーバーでセッションを管理する」「状態を変更するすべてのフォームには CSRF 対策」，本原型只是把这些结论在纯前端环境下<strong>演示</strong>了一遍，并没有实现它们。</p>
+    </div>
+
+    <h3>为什么密码哈希和恢复码哈希都不能明文存</h3>
+    <p>两者道理不同，但结论一样——都不能存明文：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>威胁</th><th>明文存储的后果</th><th>只存哈希的后果</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>数据库被读走（拖库、SQL 注入、备份泄露）</td>
+          <td>所有用户的密码立刻暴露；因为用户往往多个网站复用密码，攻击者会横向扩散到别的服务</td>
+          <td>攻击者只拿到一堆哈希，需要逐个爆破；生产级算法算得慢，爆破成本极高</td>
+        </tr>
+        <tr>
+          <td>运维或内部人员查看</td>
+          <td>内部人员能直接看到用户密码，包括用户在其他网站的复用密码</td>
+          <td>内部人员也只能看到哈希，无法还原原文</td>
+        </tr>
+        <tr>
+          <td>恢复码被读走（它本身是可以公开给持有者的凭据）</td>
+          <td>拿到数据库的人就能直接改掉任何用户的密码</td>
+          <td>拿到数据库的人还需要猜出那个 12 位随机码；且用掉即失效，无法反复试探</td>
+        </tr>
+        <tr>
+          <td>前端代码被看到</td>
+          <td>浏览器控制台里一眼看见明文</td>
+          <td>哈希值对用户没有价值，也不能反推原文</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>还有一条容易被忽略的规则：<strong>哈希要「慢」</strong>。SHA-256 这类快哈希是给数据完整性用的，不是给密码用的——它一秒能算几十亿次，正好方便攻击者爆破。密码哈希算法的设计目标恰恰相反：<strong>故意算得慢、故意占内存</strong>，让攻击者的每次猜测都变得昂贵。</p>
+
+    <h2>8. 动手实验</h2>
+
+    <div class="lab">
+      <div class="lab__head"><b>LAB</b> 亲手走一遍注册 → 恢复码 → 重置密码</div>
+      <div class="lab__body">
+        <ol class="steps">
+          <li><strong>开一个干净的环境</strong>　在 <code class="code-inline">app/login.html</code> 打开开发者工具 → Application → Local Storage，清掉 <code class="code-inline">hew.users</code> 与 <code class="code-inline">hew.session</code> 两项（这样能回到「从未注册过」的状态）。</li>
+          <li><strong>注册一个新账号</strong>　切到「新規登録」标签页，用户名填 <code class="code-inline">test_user01</code>，密码填 <code class="code-inline">hew2026demo</code>（6 位以上），提交。</li>
+          <li><strong>立刻抄下恢复码</strong>　它只在这一屏出现。刷新页面——它就再也回不来了，因为存的是哈希。</li>
+          <li><strong>检查存储里到底存了什么</strong>　在 Console 执行 <code class="code-inline">HEW.store.get('hew.users')</code>。你会看到 <code class="code-inline">pass</code> 和 <code class="code-inline">recovery</code> 都是 <code class="code-inline">'h' + 十六进制</code> 的样子，而<strong>找不到任何一段原始密码或原始恢复码</strong>。</li>
+          <li><strong>用恢复码重置密码</strong>　切到「パスワード再設定」标签页，填用户名 + 刚才的恢复码 + 一个新密码，提交。确认提示说「使用した復旧コードは無効になりました」。</li>
+          <li><strong>验证一次性</strong>　把<strong>同一个</strong>恢复码再提交一次，应该被拒绝——提示是「復旧コードが正しくないか、すでに使用されています」。</li>
+          <li><strong>验证旧密码也失效了</strong>　用第 2 步的旧密码登录，应该失败；用第 5 步的新密码登录，应该成功。</li>
+          <li><strong>顺便验证幂等</strong>　在 Console 执行 <code class="code-inline">HEW.wallet.txs().filter(t =&gt; t.label.indexOf('ユーザー登録') &gt; -1).length</code>，再走一遍注册流程（换用户名），看这个数字是不是仍然只有 1。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="box box--try">
+      <h4>再试一步：亲眼看看「原型没有安全边界」</h4>
+      <p>在 Console 里执行：</p>
+      <p><code class="code-inline">HEW.setSession({ username: 'saki_ysk', disp: '佐伯祐介', admin: true, loggedIn: true })</code>，然后刷新 <code class="code-inline">app/stream.html</code>。你会发现「非表示にする」按钮出现了——<strong>只因为前端相信了这个你自己编出来的 <code class="code-inline">admin: true</code></strong>。</p>
+      <p>再执行 <code class="code-inline">HEW.wallet.all().balance = 999999; HEW.store.set('hew.wallet', HEW.wallet.all())</code>，刷新账户页，余额就变了。</p>
+      <p>这两个小实验的价值不在于「学会作弊」，而在于<strong>看清一条边界</strong>：前端校验只能改善体验，不能构成安全。上一章说的「余额永不为负」在真实系统里必须由服务端在事务里保证，否则任何人改一行 JS 就能绕过。</p>
+    </div>
+
+    <p>做完 <a href="quiz.html">自测题</a> 再来下一章：下一章把这套界面的视觉规则——方眼纸、值札、印章——拆开来看。</p>
+
+    <nav class="prevnext">
+      <a href="ch4-auction.html"><span>← 上一章</span><b>竞拍与积分：一次入札背后的校验</b></a>
+      <a class="is-next" href="ch6-styles.html"><span>下一章 →</span><b>样式系统：方眼纸、值札与印章</b></a>
+    </nav>
+  </article>
+</div>
+</body>
+</html>

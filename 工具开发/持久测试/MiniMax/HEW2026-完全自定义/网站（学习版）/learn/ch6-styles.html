@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第6章 样式系统：方眼纸、值札与印章 — HEW 网页学习版</title>
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/study.css">
+</head>
+<body>
+<header class="study-head">
+  <div class="study-head__inner">
+    <span class="study-head__mark">HEW 学习版</span>
+    <span class="study-head__title">第6章 样式系统</span>
+    <nav class="study-head__nav">
+      <a href="../index.html">学习导览</a>
+      <a href="index.html">章节目录</a>
+      <a href="quiz.html">自测题</a>
+      <a href="../app/home.html">运行应用</a>
+    </nav>
+  </div>
+</header>
+<div class="study-layout">
+  <aside class="study-side">
+    <div class="study-side__head">章节目录</div>
+    <ol>
+      <li><a href="ch1-architecture.html">整体架构</a></li>
+      <li><a href="ch2-canvas.html">画布与图层</a></li>
+      <li><a href="ch3-timer-storage.html">计时与暂存</a></li>
+      <li><a href="ch4-auction.html">竞拍与积分</a></li>
+      <li><a href="ch5-auth.html">认证与账户</a></li>
+      <li><a href="ch6-styles.html" class="is-on">样式系统</a></li>
+      <li><a href="quiz.html">自测题</a></li>
+    </ol>
+    <div class="study-side__foot"><a href="../index.html">← 返回学习导览</a></div>
+  </aside>
+  <article class="study-body">
+    <div class="chapter-head">
+      <span class="chapter-head__num">CHAPTER 06</span>
+      <h1>样式系统：方眼纸、值札与印章</h1>
+      <p>整个界面是一张摊在制图台上的出品台账——方眼纸打底，价格写成值札，结论盖成印章。这章讲清它的令牌、笔触与骨架。</p>
+    </div>
+
+    <div class="objectives">
+      <h3>学习目标</h3>
+      <ul>
+        <li>能读懂 <code class="code-inline">:root</code> 里的设计令牌，说出每个颜色、字体、圆角、阴影变量的命名含义。</li>
+        <li>能解释三套字体（明朝标题 / ゴシック正文 / Condensed 数字）各自负责什么，以及 Google Fonts 失效时如何回退。</li>
+        <li>能说清方眼纸背景是用什么 CSS 画出来的，为什么是双向两条 1px 线 + 24px 网格。</li>
+        <li>能复现「値札撕口」的做法：<code class="code-inline">mask-image</code> 叠两个径向渐变 + <code class="code-inline">mask-composite</code> 求交集，并知道为什么要写 <code class="code-inline">-webkit-</code> 前缀。</li>
+        <li>能区分 <code class="code-inline">badge</code> / <code class="code-inline">tag</code> / <code class="code-inline">note</code> / <code class="code-inline">price-tag</code> / <code class="code-inline">stamp</code> 五种视觉语汇的分工。</li>
+        <li>能说清 <code class="code-inline">.detail</code> / <code class="code-inline">.draw-shell</code> / <code class="code-inline">.ledger</code> 三套布局骨架在什么断点下如何塌陷。</li>
+        <li>知道焦点环、语义标签、<code class="code-inline">prefers-reduced-motion</code> 这些可访问性处理，以及 <code class="code-inline">?v=N</code> 缓存版本号的作用。</li>
+      </ul>
+    </div>
+
+    <h2>1. 设计令牌：把「决定」和「实现」分开</h2>
+    <p>整个 <code class="code-inline">css/style.css</code> 的第一个区块就是 <code class="code-inline">:root</code> 里的自定义属性。CSS 自定义属性（也叫 CSS 变量）是级联的一部分，所以它天然支持「在 :root 定义、在任何地方覆盖、在运行时用 JS 改写」。</p>
+
+    <div class="code-head">css/style.css → :root（设计令牌）</div>
+    <div class="code">:root {
+  <span class="c">/* 色：製図用紙の上に置かれた台帳 */</span>
+  --ink: #16233a;          <span class="c">/* 文字 */</span>
+  --ink-soft: #44587a;
+  --muted: #6b7c93;
+  --navy: #1b3a5f;         <span class="c">/* 主色：画面遷移図のヘッダー */</span>
+  --navy-deep: #102741;
+  --navy-line: #2f5a86;
+  --paper: #f4f6f9;        <span class="c">/* 背景（冷白の紙） */</span>
+  --card: #ffffff;
+  --grid: #e3eaf3;         <span class="c">/* 方眼線 */</span>
+  --rule: #cfdbe9;
+  --rule-strong: #a9bdd3;
+  --vermilion: #c8342a;    <span class="c">/* アクセント：印・入札・締切 */</span>
+  --vermilion-ink: #96241d;
+  --vermilion-soft: #fbe7e4;
+  --gold: #9a6b12;         <span class="c">/* 残り時間・注意 */</span>
+  --gold-soft: #fdf2d6;
+  --jade: #15705f;         <span class="c">/* 落札・成功 */</span>
+  --jade-soft: #dfefea;
+  --shadow-sm: <span class="n">0</span> <span class="n">1px</span> <span class="n">2px</span> rgba(<span class="n">22</span>, <span class="n">35</span>, <span class="n">58</span>, .<span class="n">06</span>), <span class="n">0</span> <span class="n">2px</span> <span class="n">8px</span> rgba(<span class="n">22</span>, <span class="n">35</span>, <span class="n">58</span>, .<span class="n">05</span>);
+  --shadow-md: <span class="n">0</span> <span class="n">2px</span> <span class="n">6px</span> rgba(<span class="n">22</span>, <span class="n">35</span>, <span class="n">58</span>, .<span class="n">07</span>), <span class="n">0</span> <span class="n">12px</span> <span class="n">28px</span> rgba(<span class="n">22</span>, <span class="n">35</span>, <span class="n">58</span>, .<span class="n">09</span>);
+  --radius: <span class="n">3px</span>;
+
+  <span class="c">/* 書体：明朝＝見出し、ゴシック＝本文、Condensed＝数値 */</span>
+  --font-display: <span class="s">"Shippori Mincho"</span>, <span class="s">"Hiragino Mincho ProN"</span>, <span class="s">"Yu Mincho"</span>, <span class="s">"Noto Serif JP"</span>, serif;
+  --font-body: <span class="s">"Zen Kaku Gothic New"</span>, <span class="s">"Hiragino Kaku Gothic ProN"</span>, <span class="s">"Yu Gothic"</span>, <span class="s">"Noto Sans JP"</span>, system-ui, sans-serif;
+  --font-num: <span class="s">"Barlow Semi Condensed"</span>, <span class="s">"Roboto Condensed"</span>, <span class="s">"Arial Narrow"</span>, system-ui, sans-serif;
+
+  --wrap: <span class="n">1180px</span>;
+  --gutter: <span class="n">24px</span>;
+}</div>
+
+    <p>命名不是随便起的，它承载了信息：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>令牌</th><th>含义</th><th>命名规律</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>--ink / --ink-soft / --muted</td><td>正文墨色、稍浅的正文、弱化文字（说明、标注）</td><td>同一色相的明度阶梯，从「墨」到「灰」</td></tr>
+        <tr><td>--navy / --navy-deep / --navy-line</td><td>主色（藏青）、深一档的悬停底色、浅一档的描边</td><td>主色 + 语义后缀</td></tr>
+        <tr><td>--paper / --card / --grid / --rule / --rule-strong</td><td>纸面底色、卡片白、方眼线、普通分隔线、强调分隔线</td><td>从「纸 → 卡 → 线」的空间层次</td></tr>
+        <tr><td>--vermilion / --gold / --jade</td><td>朱（入札・截止・印）、金（剩余时间・注意）、青（落札・成功）</td><td>日本传统颜料名，直接对应印章颜色</td></tr>
+        <tr><td>--vermilion-soft / --gold-soft / --jade-soft</td><td>对应主色的极浅底色</td><td>主色 + <code>-soft</code> = 浅底</td></tr>
+        <tr><td>--vermilion-ink / --ink</td><td>浅底上的文字色（要比主色更深才够对比度）</td><td>主色 + <code>-ink</code> = 可读文字色</td></tr>
+        <tr><td>--shadow-sm / --shadow-md</td><td>两级阴影：轻微抬起 / 明显抬起</td><td>尺寸后缀</td></tr>
+        <tr><td>--radius</td><td>统一圆角，只有 3px</td><td>整套界面几乎不圆角——呼应「制图纸与标签」的硬边气质</td></tr>
+        <tr><td>--wrap / --gutter</td><td>内容最大宽度 1180px、左右留白 24px</td><td>布局尺度</td></tr>
+      </tbody>
+    </table>
+
+    <div class="box box--note">
+      <h4>为什么值得先建令牌再写样式</h4>
+      <p>令牌的价值在「改一处、变全局」。比如想把整站从藏青换成墨蓝，只改 <code class="code-inline">--navy</code> 一个值，几十处按钮、描边、导航高亮就一起变了。而且因为它们是级联变量，还能在局部覆盖——<code class="code-inline">.price-tag--vermilion</code> 就是只改边框和文字颜色，复用同一套令牌而不新增数值。</p>
+    </div>
+
+    <h2>2. 三套字体：明朝标题 / ゴシック正文 / Condensed 数字</h2>
+    <p>令牌区最后那三行 <code class="code-inline">--font-*</code>，和 CSS 里对它们的使用位置，构成了一套完整的排版规则。</p>
+
+    <div class="code-head">css/style.css → 見出し・本文・数値それぞれの書体</div>
+    <div class="code">h1, h2, h3, h4 { font-family: var(--font-display); font-weight: <span class="n">700</span>; line-height: <span class="n">1.35</span>; margin: <span class="n">0</span>; letter-spacing: .02em; }
+
+body {
+  font-family: var(--font-body);
+  font-size: <span class="n">15px</span>;
+  line-height: <span class="n">1.75</span>;
+  font-feature-settings: <span class="s">"palt" 1</span>;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.price-now__value { font-family: var(--font-num); font-size: <span class="n">44px</span>; font-weight: <span class="n">600</span>; line-height: <span class="n">1</span>; letter-spacing: .01em; }
+.timer b { font-size: <span class="n">26px</span>; font-weight: <span class="n">600</span>; line-height: <span class="n">1</span>; letter-spacing: .03em; }</div>
+
+    <p>上面这几处把三套字体的分工用得很明确：</p>
+
+    <p>为什么数字要单独用一套 Condensed 字体？因为这个界面里数字无处不在——当前价格、剩余时间、余额、入札额、层数。Barlow Semi Condensed 的字形窄，一行里能塞进更多位；配合 <code class="code-inline">font-variant-numeric: tabular-nums</code>（等宽数字），倒计时的秒数跳动时<strong>宽度不会抖</strong>，这是数字排版里最要紧的一条。</p>
+
+    <p>三套字体各自承担一种语气：</p>
+
+    <ul>
+      <li><strong>明朝（标题）</strong>　用于作品标题、面板标题、章节标题。明朝自带「印刷品」的端正感，正好呼应「台账」「出品单」这个隐喻。</li>
+      <li><strong>ゴシック（正文）</strong>　用于所有说明文字、表单标签。正文量大，可读性优先。</li>
+      <li><strong>Condensed（数字）</strong>　用于价格、时间、余额、数量、计数。</li>
+    </ul>
+
+    <h3>字体从哪来，以及没有网络时怎么办</h3>
+    <p>应用页面在 <code class="code-inline">&lt;head&gt;</code> 里拉取 Google Fonts：</p>
+
+    <div class="code-head">app/auction.html → フォント読み込み</div>
+    <div class="code">&lt;link rel=<span class="s">"preconnect"</span> href=<span class="s">"https://fonts.googleapis.com"</span>&gt;
+&lt;link rel=<span class="s">"preconnect"</span> href=<span class="s">"https://fonts.gstatic.com"</span> crossorigin&gt;
+&lt;link href=<span class="s">"https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;family=Barlow+Semi+Condensed:wght@500;600&amp;display=swap"</span> rel=<span class="s">"stylesheet"</span>&gt;
+&lt;link rel=<span class="s">"stylesheet"</span> href=<span class="s">"../css/style.css?v=1"</span>&gt;</div>
+
+    <p>两个 <code class="code-inline">preconnect</code> 提前与字体服务器握手，省下 DNS 和 TLS 的往返时间；URL 里的 <code class="code-inline">display=swap</code> 表示<strong>字体没加载完之前先用后备字体渲染</strong>，避免文字长时间空白。</p>
+
+    <p>真正的保险是令牌里的<strong>回退链</strong>。每个 <code class="code-inline">--font-*</code> 后面排了四到五个后备：</p>
+
+    <ul>
+      <li>网页字体（Shippori Mincho 等）；</li>
+      <li>macOS 系统字体（Hiragino Mincho ProN / Hiragino Kaku Gothic ProN）；</li>
+      <li>Windows 系统字体（Yu Mincho / Yu Gothic）；</li>
+      <li>跨平台开源字体（Noto Serif JP / Noto Sans JP）；</li>
+      <li>最后是通用族（serif / sans-serif / system-ui）。</li>
+    </ul>
+
+    <p>注意本学习版的章节页面只引用了 <code class="code-inline">style.css</code> 与 <code class="code-inline">study.css</code>，<strong>没有引入 Google Fonts 链接</strong>——这样学习页在完全离线的环境下也能正常显示，代价是标题会落到系统明朝体。这本身就是上面那条回退链在起作用。</p>
+
+    <h2>3. 方眼纸背景：两条 1px 线 + 24px 网格</h2>
+    <p>「方眼紙」是绘图用的方格纸。这个视觉母题贯穿全站，而它只用了六行 CSS：</p>
+
+    <div class="code-head">css/style.css → body（方眼紙の背景）</div>
+    <div class="code">body {
+  margin: <span class="n">0</span>;
+  background-color: var(--paper);
+  background-image:
+    <span class="f">linear-gradient</span>(to right, var(--grid) <span class="n">1px</span>, transparent <span class="n">1px</span>),
+    <span class="f">linear-gradient</span>(to bottom, var(--grid) <span class="n">1px</span>, transparent <span class="n">1px</span>);
+  background-size: <span class="n">24px</span> <span class="n">24px</span>;
+  color: var(--ink);
+  font-family: var(--font-body);
+}</div>
+
+    <p>拆解一下这个做法为什么成立：</p>
+
+    <ul>
+      <li><strong>两条渐变而不是一条</strong>　一条 <code class="code-inline">to right</code> 画竖线，一条 <code class="code-inline">to bottom</code> 画横线。各自只用 <code class="code-inline">1px</code> 宽的色带，其余透明。</li>
+      <li><strong><code class="code-inline">background-size</code> 决定网格间距</strong>　两个值都是 24px，于是竖线每 24px 出现一次、横线每 24px 出现一次，交点就是方眼的「眼」。</li>
+      <li><strong>先铺 <code class="code-inline">background-color</code> 再叠渐变</strong>　渐变里 <code class="code-inline">transparent</code> 的部分是透明的，底下的 <code class="code-inline">var(--paper)</code> 自然露出来。</li>
+      <li><strong>线色很淡</strong>　<code class="code-inline">--grid: #e3eaf3</code> 几乎只是纸色的微微偏色。它提供的是「质感」而不是「内容」，所以绝不能抢戏。</li>
+    </ul>
+
+    <p>同样的手法在别处复用：作品卡的画框用了 <code class="code-inline">24px</code> 网格（画作摆在方眼纸上），绘图画布用了 <code class="code-inline">32px</code> 网格（更粗，方便对着位置画）。</p>
+
+    <div class="code-head">css/style.css → .art-card__frame / .canvas-holder（同じ手法・間隔だけ変える）</div>
+    <div class="code">.art-card__frame {
+  position: relative; aspect-ratio: <span class="n">1</span> / <span class="n">1</span>; background:
+    <span class="f">linear-gradient</span>(to right, var(--grid) <span class="n">1px</span>, transparent <span class="n">1px</span>) <span class="n">0</span> <span class="n">0</span> / <span class="n">24px</span> <span class="n">24px</span>,
+    <span class="f">linear-gradient</span>(to bottom, var(--grid) <span class="n">1px</span>, transparent <span class="n">1px</span>) <span class="n">0</span> <span class="n">0</span> / <span class="n">24px</span> <span class="n">24px</span>,
+    #fbfcfe;
+  border-bottom: <span class="n">1px</span> solid var(--rule); overflow: hidden;
+}
+
+.canvas-holder {
+  position: relative; width: <span class="n">100%</span>; aspect-ratio: <span class="n">1</span>/<span class="n">1</span>; overflow: hidden;
+  border: <span class="n">1px</span> solid var(--rule-strong); background: #fff;
+  background-image:
+    <span class="f">linear-gradient</span>(to right, var(--grid) <span class="n">1px</span>, transparent <span class="n">1px</span>),
+    <span class="f">linear-gradient</span>(to bottom, var(--grid) <span class="n">1px</span>, transparent <span class="n">1px</span>);
+  background-size: <span class="n">32px</span> <span class="n">32px</span>;
+  touch-action: none;
+}</div>
+
+    <div class="box box--note">
+      <h4>为什么不用 SVG 或 background-image 贴图</h4>
+      <p>两条渐变的方案没有额外请求、没有图片文件、能在任意尺寸上保持等距缩放，而且改一个数字（<code class="code-inline">background-size</code>）就能换网格密度。用 SVG 或 PNG 贴图反而会在高密度屏上出现锯齿和模糊。<strong>能用纯 CSS 表达的重复图案，就不要引入资源。</strong></p>
+    </div>
+
+    <h2>4. 値札 price-tag：用遮罩撕出两个缺口</h2>
+    <p>「値札」是商品上挂的纸标签。这个界面里最显眼的自定义图形就是它——一张微微歪斜的纸片，左上角和右下角各缺一个小口，看起来像是被撕下来贴上去的。</p>
+
+    <div class="code-head">css/style.css → .price-tag（値札）</div>
+    <div class="code">.price-tag {
+  position: relative; display: inline-flex; flex-direction: column; gap: <span class="n">1px</span>;
+  background: var(--card); color: var(--ink);
+  border: <span class="n">1px</span> solid var(--rule-strong);
+  padding: <span class="n">7px</span> <span class="n">16px</span> <span class="n">8px</span> <span class="n">20px</span>;
+  box-shadow: var(--shadow-sm);
+  transform: rotate(<span class="n">-1.6deg</span>);
+  --notch: <span class="n">7px</span>;
+  -webkit-mask-image:
+    <span class="f">radial-gradient</span>(circle var(--notch) at <span class="n">0</span> <span class="n">0</span>, transparent <span class="n">98%</span>, #<span class="n">000</span> <span class="n">100%</span>),
+    <span class="f">radial-gradient</span>(circle var(--notch) at <span class="n">100%</span> <span class="n">100%</span>, transparent <span class="n">98%</span>, #<span class="n">000</span> <span class="n">100%</span>);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    <span class="f">radial-gradient</span>(circle var(--notch) at <span class="n">0</span> <span class="n">0</span>, transparent <span class="n">98%</span>, #<span class="n">000</span> <span class="n">100%</span>),
+    <span class="f">radial-gradient</span>(circle var(--notch) at <span class="n">100%</span> <span class="n">100%</span>, transparent <span class="n">98%</span>, #<span class="n">000</span> <span class="n">100%</span>);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}</div>
+
+    <p>这段是全站最需要解释的一段 CSS，我们一层层拆。</p>
+
+    <ol class="steps">
+      <li><strong>先做出一张普通的纸片</strong>　白底、细边框、轻微阴影，再用 <code class="code-inline">transform: rotate(-1.6deg)</code> 让它歪一点点——纸片是不完美的，这一下就把「网页元素」变成了「贴上去的实物」。</li>
+      <li><strong>遮罩（mask）是什么</strong>　遮罩是一张「保留哪部分」的蒙版：蒙版上不透明的区域<strong>保留</strong>，透明区域<strong>抠掉</strong>。关键在于它连<strong>边框和阴影一起抠</strong>——所以缺口看起来是真的「撕」开的，而不是画上去的。</li>
+      <li><strong>第一层蒙版：左上角的洞</strong>　<code class="code-inline">radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000 100%)</code>——以元素左上角为圆心画一个半径 7px 的圆，圆心附近是 <code class="code-inline">transparent</code>（透明＝抠掉），圆外是 <code class="code-inline">#000</code>（不透明＝保留）。</li>
+      <li><strong>第二层蒙版：右下角的洞</strong>　同样的渐变，圆心挪到 <code class="code-inline">100% 100%</code>。</li>
+      <li><strong>关键一步：intersect 求交集</strong>　单独一层蒙版只能挖一个洞，而且会连带把别处的区域也按「这一层」处理。<code class="code-inline">mask-composite: intersect</code> 表示<strong>只有两层都保留的像素才可见</strong>：左上角那个圆在第一层是透明的（不保留），在第二层是保留的，交集＝不保留＝洞；右下角同理；其他地方两层都保留，交集＝可见。四个角变两个洞，正好是「标签被撕下来」的形状。</li>
+      <li><strong>把 98% / 100% 那一点点过渡留着</strong>　从 98% 到 100% 之间是一段极短的渐变，让边缘略带一点不完美的手撕感，而不是生硬的一刀切。</li>
+    </ol>
+
+    <div class="box box--pitfall">
+      <h4>踩过的坑：mask-composite 不写 -webkit- 前缀，撕口就不出现</h4>
+      <p>最初只写了标准属性 <code class="code-inline">mask-composite: intersect</code>，在我的浏览器里正常，但在另一台机器上两个缺口<strong>完全看不见</strong>——纸片变成了一个规规矩矩的方块。原因是 WebKit 系浏览器对多图层遮罩合成的实现走的是自己的私有属性，标准写法不被识别。</p>
+      <p>解决办法就是<strong>两套写法都写上</strong>：标准属性用 <code class="code-inline">mask-composite: intersect</code>，WebKit 前缀用语义等价的 <code class="code-inline">-webkit-mask-composite: source-in</code>。源码里它们紧挨着出现，是有意为之，不是冗余。同理，<code class="code-inline">-webkit-mask-image</code> 也和 <code class="code-inline">mask-image</code> 成对出现。</p>
+      <p>附带一句：<code class="code-inline">mask-composite</code> 是相对较新的 CSS 特性。<strong>把它当渐进增强来用</strong>——不支持遮罩的浏览器会忽略这几行，纸片照样显示，只是没有撕口，不会出现「没有样式」的事故。</p>
+    </div>
+
+    <p>值札还有三个变体，只改颜色和尺寸，不改结构：</p>
+
+    <div class="code-head">css/style.css → .price-tag のバリアント</div>
+    <div class="code">.price-tag__label { font-size: <span class="n">10px</span>; letter-spacing: .2em; color: var(--muted); }
+.price-tag__value { font-family: var(--font-num); font-size: <span class="n">27px</span>; font-weight: <span class="n">600</span>; line-height: <span class="n">1.1</span>; letter-spacing: .01em; }
+.price-tag__value small { font-size: <span class="n">13px</span>; font-weight: <span class="n">500</span>; color: var(--muted); margin-left: <span class="n">3px</span>; }
+.price-tag--big { padding: <span class="n">10px</span> <span class="n">24px</span> <span class="n">11px</span> <span class="n">28px</span>; }
+.price-tag--big .price-tag__value { font-size: <span class="n">40px</span>; }
+.price-tag--vermilion { border-color: var(--vermilion); color: var(--vermilion-ink); }
+.price-tag--vermilion .price-tag__label { color: var(--vermilion); }
+.price-tag--jade { border-color: var(--jade); color: var(--jade); }
+.price-tag--jade .price-tag__label { color: var(--jade); }</div>
+
+    <p>注意 <code class="code-inline">.price-tag__value small</code> 里的 <code class="code-inline">pt</code> 单位用的是小字号和弱化色——<strong>数值才是主角，单位是配角</strong>。</p>
+
+    <h2>5. 印章 stamp 与破折区：五种视觉语汇的分工</h2>
+    <p>这套界面里一共只有五种「贴纸」，各有明确职责。搞清楚这张表，就不会在「到底该用 tag 还是 badge」上纠结：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>组件</th><th>视觉形态</th><th>语义</th><th>典型用法</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>badge</td>
+          <td>实心小色块，圆角 2px，带脉冲圆点</td>
+          <td><strong>状态</strong>（现在处于什么阶段）</td>
+          <td>「入札受付中」「終了」「落札」「取消」；<code>badge--live</code> 的 ::before 圆点做呼吸动画</td>
+        </tr>
+        <tr>
+          <td>tag</td>
+          <td>描边胶囊（999px 圆角），白底浅色</td>
+          <td><strong>分类 / 标记</strong>（这是什么内容）</td>
+          <td>「#風景」「#乗り物」分类标签；入札历史里的「自動」标记</td>
+        </tr>
+        <tr>
+          <td>note</td>
+          <td>左侧 3px 竖条 + 浅色底 + 小字</td>
+          <td><strong>说明与警示</strong>（有话要说，但不影响操作）</td>
+          <td>出品前确认事项、「本人取消は入札が1件もない場合のみ」这类规则说明；<code>note--warn</code> 金 / <code>note--danger</code> 朱 / <code>note--ok</code> 青</td>
+        </tr>
+        <tr>
+          <td>price-tag</td>
+          <td>纸质卡片 + 撕口 + 旋转 1.6°</td>
+          <td><strong>价格</strong>（这个数字是钱的单位）</td>
+          <td>作品卡与账户页的「現在価格」；<code>price-tag--big</code> / <code>--vermilion</code> / <code>--jade</code> 三个变体</td>
+        </tr>
+        <tr>
+          <td>stamp</td>
+          <td>方形粗边框印，旋转 11°，双层内描边</td>
+          <td><strong>结论</strong>（这件事到此为止了）</td>
+          <td>「落札決定」「未落札」「取消」；<code>stamp--jade</code> 青印 / <code>stamp--muted</code> 灰印</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>印章的实现其实异常简单——它不画任何图形，全部靠边框和变换：</p>
+
+    <div class="code-head">css/style.css → .stamp（印）</div>
+    <div class="code">.stamp {
+  display: inline-grid; place-items: center;
+  width: <span class="n">86px</span>; height: <span class="n">86px</span>; border: <span class="n">3px</span> solid var(--vermilion); color: var(--vermilion);
+  font-family: var(--font-display); font-weight: <span class="n">700</span>; font-size: <span class="n">19px</span>; line-height: <span class="n">1.15</span>;
+  text-align: center; letter-spacing: .06em; border-radius: <span class="n">6px</span>;
+  transform: rotate(<span class="n">-11deg</span>); opacity: .92;
+  box-shadow: inset <span class="n">0</span> <span class="n">0</span> <span class="n">0</span> <span class="n">1px</span> rgba(<span class="n">200</span>,<span class="n">52</span>,<span class="n">42</span>,.<span class="n">4</span>);
+}
+.stamp--jade { border-color: var(--jade); color: var(--jade); box-shadow: inset <span class="n">0</span> <span class="n">0</span> <span class="n">0</span> <span class="n">1px</span> rgba(<span class="n">21</span>,<span class="n">112</span>,<span class="n">95</span>,.<span class="n">4</span>); }
+.stamp--muted { border-color: var(--rule-strong); color: var(--muted); }
+.stamp--sm { width: <span class="n">66px</span>; height: <span class="n">66px</span>; font-size: <span class="n">15px</span>; border-width: <span class="n">2px</span>; }</div>
+
+    <p>三个细节让它像一枚印而不像一个方块：<code class="code-inline">rotate(-11deg)</code> 的倾斜、<code class="code-inline">opacity: .92</code> 的轻微褪色感，以及 <code class="code-inline">box-shadow: inset</code> 那道<strong>内描边</strong>（模拟印泥边缘的深线）。而 <code class="code-inline">inline-grid</code> + <code class="code-inline">place-items: center</code> 让「落札<br>決定」这种两行文字能自动居中。</p>
+
+    <p>至于呼吸动画和 stamp 的区别——badge 的 <code class="code-inline">badge--live::before</code> 有一个脉冲圆点：</p>
+
+    <div class="code-head">css/style.css → .badge--live のパルス</div>
+    <div class="code">.badge--live { background: var(--vermilion); }
+.badge--live::before { content: <span class="s">""</span>; width: <span class="n">6px</span>; height: <span class="n">6px</span>; border-radius: <span class="n">50%</span>; background: #fff; animation: pulse <span class="n">1.4s</span> infinite; }
+@keyframes pulse { <span class="n">0%</span>,<span class="n">100%</span> { opacity: <span class="n">1</span>; } <span class="n">50%</span> { opacity: .<span class="n">25</span>; } }</div>
+
+    <p><strong>会动 = 正在进行时</strong>，静态 = 已经结束或尚未开始。这是一条贯穿全站的动效语义规则：倒计时的进度条 <code class="code-inline">.gauge__fill--urgent</code> 变朱色、输入框聚焦时浮起一圈淡蓝，都是同一套「越紧急越显眼」的逻辑。</p>
+
+    <h2>6. 布局骨架：三套栅格与它们的塌陷</h2>
+    <p>整个应用没有用任何 CSS 框架，三套 <code class="code-inline">grid-template-columns</code> 就撑起了所有页面。</p>
+
+    <div class="code-head">css/style.css → レイアウト骨格（3種）</div>
+    <div class="code">.detail { display: grid; grid-template-columns: minmax(<span class="n">0</span>, <span class="n">1.05fr</span>) minmax(<span class="n">340px</span>, .<span class="n">95fr</span>); gap: <span class="n">30px</span>; align-items: start; padding-top: <span class="n">22px</span>; }
+.detail__side { position: sticky; top: <span class="n">84px</span>; display: flex; flex-direction: column; gap: <span class="n">16px</span>; }
+
+.draw-shell { display: grid; grid-template-columns: <span class="n">218px</span> minmax(<span class="n">0</span>, <span class="n">1fr</span>) <span class="n">236px</span>; gap: <span class="n">18px</span>; align-items: start; padding-top: <span class="n">18px</span>; }
+
+.ledger { display: grid; grid-template-columns: repeat(auto-fill, minmax(<span class="n">268px</span>, <span class="n">1fr</span>)); gap: <span class="n">20px</span>; }</div>
+
+    <p>三套骨架的分工：<code class="code-inline">.detail</code> 管商品详情（<strong>左作品、右入札面板</strong>），<code class="code-inline">.draw-shell</code> 管绘图页（<strong>左道具、中央画布、右图层列表</strong>），<code class="code-inline">.ledger</code> 管作品台账列表（<strong>等宽卡片自动换行</strong>）。</p>
+
+    <p>三者的设计意图各不相同：</p>
+
+    <table class="cmp">
+      <thead>
+        <tr><th>骨架</th><th>列定义</th><th>为什么这么写</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>.detail</td>
+          <td><code>minmax(0, 1.05fr)</code> + <code>minmax(340px, .95fr)</code></td>
+          <td>右栏是入札面板，<strong>必须有 340px 下限</strong>否则输入框和快捷按钮挤爆；左栏用 <code>minmax(0, …)</code> 允许收缩，否则长标题会把整列撑破网格</td>
+        </tr>
+        <tr>
+          <td>.draw-shell</td>
+          <td><code>218px</code> + <code>minmax(0, 1fr)</code> + <code>236px</code></td>
+          <td>两侧是固定宽度的工具栏（笔刷、图层列表），中间画布必须能伸缩。<code>minmax(0, 1fr)</code> 里的 <code>0</code> 是关键，否则画布的最小内容宽度会顶破布局</td>
+        </tr>
+        <tr>
+          <td>.ledger</td>
+          <td><code>repeat(auto-fill, minmax(268px, 1fr))</code></td>
+          <td><strong>不需要任何媒体查询</strong>，浏览器自动算出放得下几列就放几列。这是响应式最省心的写法</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="box box--note">
+      <h4><code>minmax(0, 1fr)</code> 里的 0 是什么意思</h4>
+      <p>网格列的默认最小尺寸是 <code class="code-inline">auto</code>，也就是「内容的最小宽度」。一段不换行的长 URL 或一个超长单词，就能把 <code class="code-inline">1fr</code> 列顶得比预期宽得多，整页出现横向滚动条。写成 <code class="code-inline">minmax(0, 1fr)</code> 就等于明确说「这列可以缩到 0，允许内容溢出处理」。这是 CSS Grid 布局里最常被忘记、也最常救急的一个细节。</p>
+    </div>
+
+    <h3>断点：它们如何塌陷</h3>
+
+    <div class="code-head">css/style.css → レスポンシブ（1080px / 980px / 760px / 560px）</div>
+    <div class="code">@media (max-width: <span class="n">1080px</span>) {
+  .draw-shell { grid-template-columns: <span class="n">1fr</span>; }
+  .detail { grid-template-columns: <span class="n">1fr</span>; }
+  .detail__side { position: static; }
+  .live-layout { grid-template-columns: <span class="n">1fr</span>; }
+  .dur-grid { grid-template-columns: repeat(<span class="n">2</span>, <span class="n">1fr</span>); }
+}
+@media (max-width: <span class="n">980px</span>) {
+  .hero { grid-template-columns: <span class="n">1fr</span>; gap: <span class="n">28px</span>; }
+  .live-teaser { grid-template-columns: <span class="n">1fr</span>; }
+  .auth-layout { grid-template-columns: <span class="n">1fr</span>; gap: <span class="n">24px</span>; }
+  .draft-preview { grid-template-columns: <span class="n">110px</span> <span class="n">1fr</span>; }
+}
+@media (max-width: <span class="n">760px</span>) {
+  .site-header__inner { flex-wrap: wrap; gap: <span class="n">12px</span>; padding: <span class="n">10px</span> var(--gutter); }
+  .site-nav { width: <span class="n">100%</span>; margin-left: <span class="n">0</span>; overflow-x: auto; }
+  .grid-2, .grid-3 { grid-template-columns: <span class="n">1fr</span>; }
+  .form-grid { grid-template-columns: <span class="n">1fr</span>; }
+  .page-head { padding-top: <span class="n">22px</span>; }
+  .ledger { grid-template-columns: repeat(auto-fill, minmax(<span class="n">220px</span>, <span class="n">1fr</span>)); gap: <span class="n">14px</span>; }
+  .price-now__value { font-size: <span class="n">34px</span>; }
+  .chat { height: <span class="n">380px</span>; }
+}
+@media (max-width: <span class="n">560px</span>) {
+  .draft-preview { grid-template-columns: <span class="n">1fr</span>; }
+  .slate__stats { grid-template-columns: <span class="n">1fr</span> <span class="n">1fr</span>; }
+}</div>
+
+    <p>塌陷的逻辑可以这样记：</p>
+
+    <ul>
+      <li><strong>1080px</strong>　多栏布局撑不住了 → <code class="code-inline">.detail</code>、<code class="code-inline">.draw-shell</code>、<code class="code-inline">.live-layout</code> 全部塌成一列，同时 <code class="code-inline">.detail__side</code> 从 <code class="code-inline">sticky</code> 变回 <code class="code-inline">static</code>（单列下吸顶反而会挡住内容）。</li>
+      <li><strong>980px</strong>　首页大标题区、直播预告、登录页的双栏合并。</li>
+      <li><strong>760px</strong>　进入手机形态：导航条变成可横向滚动的整行，卡片网格收窄到 220px 一列起步，巨大的价格数字从 44px 降到 34px。</li>
+      <li><strong>560px</strong>　最后的小屏微调。</li>
+    </ul>
+
+    <p>本学习版自己的 <code class="code-inline">css/study.css</code> 另有一套断点：900px 时侧边目录从吸顶变为普通块，560px 时上下章导航改为纵向堆叠。</p>
+
+    <h2>7. 可访问性：焦点环、语义、动效降级</h2>
+    <p>原型的可访问性处理不算完备，但有几处是正确的，值得单独指出。</p>
+
+    <h3>焦点可见</h3>
+
+    <div class="code-head">css/style.css → :focus-visible と .sr-only</div>
+    <div class="code">:focus-visible { outline: <span class="n">2px</span> solid var(--vermilion); outline-offset: <span class="n">2px</span>; }
+
+.sr-only {
+  position: absolute; width: <span class="n">1px</span>; height: <span class="n">1px</span>; padding: <span class="n">0</span>; margin: <span class="n">-1px</span>;
+  overflow: hidden; clip: rect(<span class="n">0</span> <span class="n">0</span> <span class="n">0</span> <span class="n">0</span>); white-space: nowrap; border: <span class="n">0</span>;
+}</div>
+
+    <p>用 <code class="code-inline">:focus-visible</code> 而不是 <code class="code-inline">:focus</code> 是个好选择：前者在「用键盘操作」时显示焦点环，鼠标点击时自动隐藏，不会在页面上留下一堆突兀的方框。焦点环用朱色而不是默认蓝色，是为了和品牌色统一，同时保证在浅色纸上足够醒目。</p>
+
+    <p><code class="code-inline">.sr-only</code> 是标准的「视觉隐藏但屏幕阅读器可读」工具类，用来做那些只有图标、只有 aria 标签的辅助元素。</p>
+
+    <h3>语义标签</h3>
+    <ul>
+      <li>主导航用了 <code class="code-inline">&lt;nav aria-label="主メニュー"&gt;</code>，当前页链接带 <code class="code-inline">aria-current="page"</code>，并用 <code class="code-inline">::after</code> 画一条朱色下划线——<strong>颜色变化和视觉提示是同步的</strong>。</li>
+      <li>数据表格用 <code class="code-inline">&lt;table&gt;</code> + <code class="code-inline">&lt;thead&gt;</code> + <code class="code-inline">&lt;th&gt;</code>，表头样式由 <code class="code-inline">.table th</code> 统一处理，屏幕阅读器能正确朗读表头与单元格的对应关系。</li>
+      <li>表单控件全部有关联的 <code class="code-inline">&lt;label for="..."&gt;</code>，例如 <code class="code-inline">&lt;label class="field__label" for="bidAmount"&gt;</code> 对应 <code class="code-inline">&lt;input id="bidAmount"&gt;</code>。</li>
+      <li>图片都有 <code class="code-inline">alt</code>；纯装饰性的缩略图（如列表里的小图）用空 <code class="code-inline">alt=""</code> 表示「装饰，请跳过」。</li>
+    </ul>
+
+    <div class="box box--pitfall">
+      <h4>可以改进的地方：收藏按钮没有暴露状态</h4>
+      <p><code class="code-inline">.fav-btn</code> 的选中状态只靠 <code class="code-inline">::before</code> 的 ♡ / ♥ 和底色变化表达，<strong>没有 <code class="code-inline">aria-pressed</code></strong>。屏幕阅读器用户按下按钮后得不到「已收藏」还是「已取消收藏」的反馈。正确的做法是让 JS 在切换时同步 <code class="code-inline">btn.setAttribute('aria-pressed', on ? 'true' : 'false')</code>。这类问题是静态原型里最容易漏掉的一类。</p>
+    </div>
+
+    <h3>动效降级</h3>
+
+    <div class="code-head">css/style.css → prefers-reduced-motion</div>
+    <div class="code">@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+}</div>
+
+    <p>有些用户在操作系统里开启了「减弱动态效果」。这条规则把所有动画和过渡的时长压到几乎为零——<strong>元素依然会到达最终状态</strong>（不会卡在中间），只是不再有过渡过程。用 <code class="code-inline">!important</code> 是为了能覆盖组件自己写的 <code class="code-inline">transition</code>，这里属于刻意的例外。</p>
+
+    <p>被它关掉的主要是：<code class="code-inline">badge--live</code> 的脉冲、toast 的滑入、卡片悬停时的位移、进度条 <code class="code-inline">.gauge__fill</code> 的 0.9s 缓动。</p>
+
+    <h2>8. 缓存与 ?v=N：改完 CSS 却没变化</h2>
+    <p>最后这条是工程上最常见、也最让人抓狂的问题。</p>
+
+    <div class="code-head">app/auction.html → リソースの読み込み（バージョン付き）</div>
+    <div class="code">&lt;link rel=<span class="s">"stylesheet"</span> href=<span class="s">"../css/style.css?v=1"</span>&gt;
+...
+&lt;script src=<span class="s">"../js/common.js?v=1"</span>&gt;&lt;/script&gt;</div>
+
+    <div class="box box--pitfall">
+      <h4>踩过的坑：改了样式，浏览器还在用旧的</h4>
+      <p>改完 <code class="code-inline">css/style.css</code> 刷新页面，界面纹丝不动。查了半天 CSS 写法，最后发现是<strong>浏览器缓存</strong>：<code class="code-inline">style.css</code> 这种路径没变，浏览器就直接用缓存里的旧文件。</p>
+      <p>解决办法是给资源 URL 加一个<strong>版本查询串</strong>：<code class="code-inline">?v=1</code>。改一次 CSS，就把 N 加一（变成 <code class="code-inline">?v=2</code>），URL 变了，浏览器就会重新下载。<strong>这是原型开发期的既定约定</strong>，所有页面引用的 CSS/JS 都带这个后缀。</p>
+      <p>反过来也提醒一句：<strong>不要靠改文件名来破缓存</strong>（比如 <code class="code-inline">style2.css</code>），那会让引用它的每个页面都要改一遍。版本号是集中可控的做法。</p>
+    </div>
+
+    <p>顺便一提，本学习版的章节页面引用 CSS 时<strong>没有</strong>加 <code class="code-inline">?v=N</code>——因为学习页是纯文档，不参与应用逻辑的迭代，而且离线打开时少一次带参请求更省事。真正需要缓存版本管理的，是 <code class="code-inline">app/</code> 下那些引用了 <code class="code-inline">common.js</code>、<code class="code-inline">canvas.js</code> 的页面。</p>
+
+    <h2>9. 动手实验</h2>
+
+    <div class="lab">
+      <div class="lab__head"><b>LAB</b> 亲手改一次令牌，看整站跟着变</div>
+      <div class="lab__body">
+        <ol class="steps">
+          <li><strong>打开样式表</strong>　在 <code class="code-inline">app/home.html</code> 按 F12 → Elements → 选中 <code class="code-inline">&lt;body&gt;</code> → 右侧 Styles 面板顶部就能看到 <code class="code-inline">:root</code> 的所有令牌。</li>
+          <li><strong>现场改一个颜色</strong>　把 <code class="code-inline">--navy</code> 的值改成 <code class="code-inline">#5b3a8f</code>（紫色）。观察导航条、按钮、链接、边框是否<strong>同时</strong>变了。这就是令牌机制。</li>
+          <li><strong>改圆角</strong>　把 <code class="code-inline">--radius</code> 从 3px 改成 20px，看看卡片、按钮、输入框一起变圆。</li>
+          <li><strong>看撕口是怎么做的</strong>　在 Elements 面板选中任意一个 <code class="code-inline">.price-tag</code>，在 Styles 面板里把 <code class="code-inline">mask-composite: intersect</code> 改成 <code class="code-inline">add</code>，观察两个缺口如何消失、纸片变成方形——这一改就看清了 intersect 的作用。</li>
+          <li><strong>看方眼纸</strong>　把 body 的 <code class="code-inline">background-size</code> 改成 <code class="code-inline">48px 48px</code>，网格会立刻变粗一倍。试试改成 <code class="code-inline">12px 12px</code>，感受一下密网格带来的视觉噪音——这就是为什么原型的方眼刻意留得疏。</li>
+          <li><strong>看断点</strong>　把浏览器窗口拖窄到 1000px、760px、500px，观察 <code class="code-inline">.detail</code> 的两栏如何塌成一栏、导航如何变成可横向滚动。</li>
+          <li><strong>验证缓存约定</strong>　（可选，需要改动文件）改一下 <code class="code-inline">css/style.css</code> 里的某个颜色，刷新页面看是否没变化；再把引用它的 HTML 里的 <code class="code-inline">?v=1</code> 改成 <code class="code-inline">?v=2</code>，刷新后变化就出来了。</li>
+        </ol>
+        <p class="fs-12 text-muted">提示：Elements 面板里的临时修改只存在于当前页面会话，刷新即失效——它不会写回文件，也不会影响其他人。</p>
+      </div>
+    </div>
+
+    <div class="box box--try">
+      <h4>再试一步：给撕口换一个形状</h4>
+      <p>把 <code class="code-inline">.price-tag</code> 里的两条 <code class="code-inline">radial-gradient</code> 改一改，做一个新效果：</p>
+      <ul>
+        <li>把圆心 <code class="code-inline">at 0 0</code> 改成 <code class="code-inline">at 50% 50%</code>，看看交集变成什么形状；</li>
+        <li>把 <code class="code-inline">--notch</code> 从 7px 改成 14px，缺口变大；</li>
+        <li>或者把第二个渐变从 <code class="code-inline">radial-gradient</code> 换成 <code class="code-inline">linear-gradient</code>，做出一条斜向的撕边。</li>
+      </ul>
+      <p>做完你会发现，<code class="code-inline">mask</code> 的本质就是「用一张任意形状的图决定哪里显示、哪里挖空」——撕口只是它的一种用法。</p>
+    </div>
+
+    <p>三章技术内容到这里就结束了。回到 <a href="quiz.html">自测题</a> 把前六章过一遍，确认自己真的读懂了源码。</p>
+
+    <nav class="prevnext">
+      <a href="ch5-auth.html"><span>← 上一章</span><b>认证与账户：用户名、密码与一次性恢复码</b></a>
+      <a class="is-next" href="quiz.html"><span>下一章 →</span><b>自测题</b></a>
+    </nav>
+  </article>
+</div>
+</body>
+</html>
