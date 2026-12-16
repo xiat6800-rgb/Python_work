@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>narrow harness</title>
+<style>
+  html,body{margin:0;padding:0;background:#222;font:13px/1.5 monospace;color:#eee;}
+  #wrap{position:relative;width:420px;height:900px;margin:0;overflow:hidden;border:2px solid #0f0;}
+  iframe{width:420px;height:900px;border:0;display:block;}
+  #log{position:absolute;left:0;top:0;width:420px;background:rgba(0,0,0,.85);padding:6px;white-space:pre-wrap;font-size:11px;max-height:900px;overflow:auto;z-index:9;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <iframe id="f" src="about:blank"></iframe>
+  <div id="log">booting…</div>
+</div>
+<script>
+  const f = document.getElementById('f');
+f.src = 'index.html?guide=0&t=' + Date.now();
+  const log = document.getElementById('log');
+  window.__out = [];
+  function say(s){ window.__out.push(s); log.textContent = window.__out.join('\n'); }
+  window.__say = say;
+
+  f.addEventListener('load', async () => {
+    const w = f.contentWindow, d = f.contentDocument;
+    say('iframe loaded, vw=' + w.innerWidth + 'x' + w.innerHeight);
+    // 启动游戏
+    d.getElementById('btnStart').click();
+    await new Promise(r => setTimeout(r, 1200));
+    say('started=' + (w.__G ? w.__G.started : 'no __G'));
+  });
+
+  // 测量
+  window.__measure = function () {
+    const w = f.contentWindow, d = f.contentDocument;
+    const de = d.documentElement, b = d.body;
+    const over = [];
+    d.querySelectorAll('#hud > *, .ticket, #stations, #orders, #tray').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0) return;
+      if (r.right > w.innerWidth + 0.6 || r.left < -0.6) {
+        over.push((el.id || el.className) + ' L' + r.left.toFixed(0) + ' R' + r.right.toFixed(0) + ' W' + r.width.toFixed(0));
+      }
+    });
+    const st = d.querySelectorAll('.st');
+    const boxes = [];
+    st.forEach(el => {
+      const r = el.getBoundingClientRect();
+      boxes.push({ st: el.dataset.st, x: r.x.toFixed(0), y: r.y.toFixed(0), w: r.width.toFixed(0), h: r.height.toFixed(0), txt: (el.querySelector('.nm')||{}).textContent });
+    });
+    return {
+      vw: w.innerWidth, vh: w.innerHeight,
+      scrollW: de.scrollWidth, clientW: de.clientWidth,
+      bodyScrollW: b.scrollWidth,
+      overflow: over,
+      stations: boxes,
+      tickets: Array.from(d.querySelectorAll('.ticket')).map(e => {
+        const r = e.getBoundingClientRect();
+        return { x: r.x.toFixed(0), y: r.y.toFixed(0), w: r.width.toFixed(0), h: r.height.toFixed(0), txt: e.innerText.replace(/\n/g, ' | ') };
+      }),
+      mode: w.__G ? (w.__G.customers.length) : -1
+    };
+  };
+
+  // 点击工位（通过 DOM 按钮，最可靠）
+  window.__clickStation = function (id) {
+    const d = f.contentDocument;
+    const b = d.querySelector('.st[data-st="' + id + '"]');
+    if (!b) return 'no button ' + id;
+    b.click();
+    return 'clicked ' + id;
+  };
+  window.__clickPop = function (sel) {
+    const d = f.contentDocument;
+    const b = d.querySelector('#popover ' + sel);
+    if (!b) return 'no pop btn ' + sel;
+    b.click();
+    return 'clicked ' + sel;
+  };
+  window.__state = function () {
+    const w = f.contentWindow, G = w.__G;
+    return {
+      customers: G.customers.map(c => ({ id: c.id, num: c.ticket.num, tops: c.ticket.toppings, extra: c.ticket.extra, drink: c.ticket.drink, pat: Math.round(c.ticket.pat), state: c.ticket.state })),
+      plate: G.plate ? { dough: G.plate.dough, sauce: G.plate.sauce, tops: G.plate.toppings } : null,
+      oven: G.oven.map(o => ({ tops: o.toppings, doneness: +o.doneness.toFixed(3) })),
+      fryer: G.fryer.map(o => ({ type: o.type, t: +o.t.toFixed(1), ready: o.ready, burnt: o.burnt })),
+      shelf: G.shelf.map(p => ({ tops: p.toppings, q: +p.quality.toFixed(2) })),
+      tray: G.tray.map(t => t.type),
+      money: G.money, served: G.served, wave: G.wave, sel: G.sel
+    };
+  };
+  window.__selectTicket = function (i) {
+    const w = f.contentWindow, G = w.__G;
+    if (!G.customers[i]) return 'none';
+    G.sel = G.customers[i].id;
+    return 'sel ' + G.sel;
+  };
+</script>
+</body>
+</html>

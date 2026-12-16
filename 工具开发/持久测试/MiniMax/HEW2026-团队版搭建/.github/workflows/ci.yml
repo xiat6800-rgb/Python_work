@@ -1,0 +1,51 @@
+name: CI
+
+# MiniMax改进1 §4: MySQL サービスコンテナ + ヘッドレス Chrome で全回帰を実行する。
+on:
+  push:
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+          MYSQL_DATABASE: hew_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DATABASE_URL: mysql+mysqlconnector://root@127.0.0.1:3306/hew
+      HEW_TEST_DB: hew_test
+      HEW_TEST_BASE_URL: http://127.0.0.1:5000
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt -r requirements-dev.txt
+
+      - name: Apply migrations (fresh DB)
+        run: python tools/db_migrate.py
+
+      - name: Run regression suites
+        run: python tools/e2e/run_all.py --prepare
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-result
+          path: tools/e2e/result/
+          if-no-files-found: ignore

@@ -1,0 +1,58 @@
+{% from 'remaining_time.html' import remaining_time %}
+<div class="account-page-heading">
+    <p>ホーム / マイページ / 入札履歴</p>
+    <h1>入札履歴</h1>
+    <a href="{{ url_for('index', view='mypage') }}">マイページへ戻る →</a>
+</div>
+{% set tab = request.args.get('tab', 'active') %}
+{% if tab not in ('active', 'won', 'ended') %}{% set tab = 'active' %}{% endif %}
+<section aria-labelledby="trade-heading">
+    <div class="trade-list-heading">
+        <h2 id="trade-heading">入札した作品</h2>
+        <p>入札中 {{ active_bids|length }}件</p>
+    </div>
+    <nav class="trade-tabs" aria-label="入札状況">
+        {% for key,label in [('active','入札中'),('won','落札済み'),('ended','終了')] %}
+        <a href="{{ url_for('index',view='bids',tab=key) }}" {% if key == tab %}class="is-active" aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% set results = {'active': active_bids, 'won': won_bids, 'ended': ended_bids}[tab] %}
+    {% if results %}
+        {% set pages = (results|length + 5) // 6 %}
+        {% set requested = request.args.get('page', '1') %}
+        {% set page = [pages, [1, requested|int if requested.isdecimal() else 1]|max]|min %}
+        <div class="trade-rows" data-auction-list>
+            {% for bid in results[(page - 1) * 6 : page * 6] %}
+                <article class="account-card trade-row">
+                    <div class="trade-row-image artwork-watermark">
+                        {% if bid.image_path %}
+                            <img src="{{ url_for('get_drawing', filename=bid.image_path) }}" alt="">
+                        {% endif %}
+                    </div>
+                    <div class="trade-row-name"><h3>{{ bid.title }}</h3></div>
+                    <div class="trade-row-price">
+                        {% if tab == 'won' %}<strong>落札済み</strong>
+                        {% elif tab == 'ended' %}<strong>終了</strong>
+                        {% else %}{% set seconds = bid.remaining_time.total_seconds()|int %}<strong data-remaining-seconds="{{ seconds }}">残り {{ remaining_time(seconds) }}</strong>{% endif %}
+                    </div>
+                    <a class="account-button-secondary trade-row-action" href="{{ url_for('item_detail', id=bid.auction_id) }}">詳細を見る</a>
+                </article>
+            {% endfor %}
+        </div>
+        {% if tab == 'active' %}<script type="module" src="{{ url_for('static', filename='js/auction-countdown.js') }}"></script>{% endif %}
+        {% if pages > 1 %}
+            <nav class="trade-pagination" aria-label="一覧のページ">
+                {% for number in range(1, pages + 1) %}
+                    <a href="{{ url_for('index', view='bids', page=number,tab=tab) }}" {% if number == page %}aria-current="page"{% endif %}>{{ number }}</a>
+                {% endfor %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="account-card account-empty trade-empty">
+            <span class="trade-empty-icon" aria-hidden="true">☰</span>
+            <h2>該当する作品はありません</h2>
+            <p>気になる作品を見つけて、オークションに参加しましょう。</p>
+            <a class="account-button" href="{{ url_for('index') }}">作品を探す</a>
+        </div>
+    {% endif %}
+</section>

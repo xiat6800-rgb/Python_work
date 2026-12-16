@@ -1,0 +1,36 @@
+{% set page_title = 'タグ検索' %}
+{% extends 'layout.html' %}
+{% block page_styles %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='zip-ui/stylecss/artwork-cards.css') }}">
+{% endblock %}
+{% block content %}
+<div class="catalog">
+    <section aria-labelledby="search-title">
+        <div class="catalog-heading">
+            <div class="catalog-label">
+                <h1 id="search-title">タグ検索</h1>
+                <span>{{ results | length }}件</span>
+            </div>
+        </div>
+        <form method="get" action="{{ url_for('search_artworks') }}" class="duration-tabs" role="group" aria-label="タグ">
+            {% for tag in tags %}
+            <label>
+                <input type="checkbox" name="tag" value="{{ tag.id }}"
+                       {% if tag.id in selected_tags %}checked{% endif %}>
+                {{ tag.name }}
+            </label>
+            {% endfor %}
+            <button class="button primary" type="submit">検索</button>
+        </form>
+        {% if selected_tags %}
+        <p class="trade-muted">選んだすべてのタグを持つ作品だけを表示します（AND条件）。</p>
+        {% endif %}
+    </section>
+    <section class="artwork-grid" aria-label="検索結果">
+        {% from 'artwork_card.html' import artwork_card %}
+        {% for artwork in visible_cards(results) %}{{ artwork_card(artwork) }}{% else %}
+        <p class="trade-muted">条件に合う作品はありません。</p>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}

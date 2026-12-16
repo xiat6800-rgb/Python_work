@@ -1,0 +1,22 @@
+{% extends 'layout.html' %}
+{% set page_title = '支払い' %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-common.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-coins.css') }}">
+{% endblock %}
+{% block content %}
+<section class="account-main">
+  <div class="account-page-heading">
+    <p>ホーム / マイページ / ポイント / 支払い</p>
+    <h1>支払い画面</h1><a href="{{ url_for('show_charge') }}">チャージ画面へ戻る</a>
+  </div>
+
+  <section class="account-card">
+    <h2>お支払いは承っておりません</h2>
+    <p>この画面は支払画面への遷移先として用意したものです。
+       Stripe 連携・テスト決済・実課金・決済によるポイント加算は Ver0.5 では実装しません。</p>
+    <p class="trade-muted">現在の保有ポイント：{{ balance }}pt</p>
+    <a class="account-button-secondary" href="{{ url_for('show_bonus_points') }}">ボーナス条件・履歴へ</a>
+  </section>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+# 実行時の依存関係（kakusyon のアプリが import するものだけ）。
+# テスト・計測用は requirements-dev.txt を参照。
+#
+# MiniMax改进1 §2/§3 に基づき、以下は依存から外しました（未使用のため）。
+# メディア配信（aiortc / websockets / av / numpy / pylibsrtp とその従属）は
+# 配信のメディア方式が決まってから、必要なものだけ追加し直してください。
+# ORM・CSRF フォーム（SQLAlchemy / alembic / Flask-Migrate / Flask-SQLAlchemy /
+# Flask-WTF / WTForms / Flask-Login / email-validator とその従属）も未使用です。
+
+Flask==3.1.3
+Werkzeug==3.1.8
+Jinja2==3.1.6
+MarkupSafe==3.0.3
+itsdangerous==2.2.0
+click==8.4.2
+blinker==1.9.0
+python-dotenv==1.2.3
+mysql-connector-python==9.5.0
+Pillow==13.0.0
+waitress==3.0.2

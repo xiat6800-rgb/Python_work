@@ -1,0 +1,347 @@
+/* ============================================================
+   贪吃蛇 · 浅色主题样式
+   设计目标：卡片式布局、配色协调、桌面与移动端响应式
+   ============================================================ */
+
+:root {
+  --bg-top: #f7f9fc;
+  --bg-bottom: #eef2ff;
+  --card: #ffffff;
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --text-faint: #9ca3af;
+  --border: #e5e7eb;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef2ff;
+  --gold: #d97706;
+  --shadow: 0 10px 30px rgba(79, 70, 229, 0.08);
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-height: 100vh;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  color: var(--text);
+  background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  background-attachment: fixed;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 32px 16px 48px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  width: 100%;
+  max-width: 560px;
+}
+
+/* ---------- 顶部标题 ---------- */
+.app-header {
+  margin-bottom: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  line-height: 1;
+  border-radius: 14px;
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.08);
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: 0.5px;
+}
+
+.brand-subtitle {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---------- 分数面板 ---------- */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.score-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 8px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.score-card--best {
+  background: linear-gradient(180deg, #ffffff 0%, #fff8ec 100%);
+  border-color: #fde9c8;
+}
+
+.score-label {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.score-value {
+  font-size: 22px;
+  font-weight: 750;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-card--best .score-value {
+  color: var(--gold);
+}
+
+/* ---------- 游戏卡片 ---------- */
+.game-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+
+.canvas-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid var(--border);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* 遮罩层：开始 / 暂停 / 结束提示 */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  background: rgba(244, 247, 251, 0.86);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  transition: opacity 0.2s ease;
+}
+
+.overlay.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overlay-content h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.overlay-content p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ---------- 控制区 ---------- */
+.controls {
+  margin-top: 16px;
+}
+
+.controls-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.controls-buttons .btn {
+  flex: 1;
+}
+
+.hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  padding: 10px 20px;
+  border-radius: 10px;
+  transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn--primary {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+}
+
+.btn--primary:hover {
+  background: var(--primary-hover);
+}
+
+.btn--secondary {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.btn--secondary:hover {
+  background: #e0e7ff;
+}
+
+/* ---------- 移动端方向键（桌面也可用鼠标点击） ---------- */
+.dpad {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  grid-template-rows: repeat(2, 52px);
+  gap: 6px;
+  justify-content: center;
+}
+
+.dpad-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid var(--border);
+  background: #f9fafb;
+  color: var(--primary);
+  border-radius: 12px;
+  font-size: 18px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.dpad-btn:active {
+  background: var(--primary-soft);
+  transform: scale(0.96);
+}
+
+.dpad-btn--up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.dpad-btn--left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.dpad-btn--down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.dpad-btn--right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+/* ---------- 页脚 ---------- */
+.app-footer {
+  margin-top: 14px;
+  text-align: center;
+}
+
+.app-footer p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 480px) {
+  body {
+    padding: 18px 12px 32px;
+  }
+
+  .brand-title {
+    font-size: 20px;
+  }
+
+  .brand-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 22px;
+  }
+
+  .score-value {
+    font-size: 19px;
+  }
+
+  .game-card {
+    padding: 12px;
+  }
+
+  .dpad {
+    grid-template-columns: repeat(3, 58px);
+    grid-template-rows: repeat(2, 58px);
+  }
+
+  .btn {
+    padding: 11px 16px;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .dpad-btn {
+    background: var(--primary-soft);
+    border-color: #dbe4ff;
+  }
+}

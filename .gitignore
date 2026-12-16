@@ -1,0 +1,27 @@
+# 依赖与虚拟环境
+venv/
+.venv/
+env/
+site-packages/
+node_modules/
+# Python 缓存
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+# 构建产物
+dist/
+build/
+# 浏览器自动化临时用户配置
+_lrwork*/
+.edge-*/
+# 编辑器与工具缓存
+.idea/
+.vs/
+.vscode/
+.trae/
+.screenshots/
+# 密钥，永不入库
+.env
+*.key
+id_rsa*

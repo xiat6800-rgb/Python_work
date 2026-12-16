@@ -1,0 +1,6 @@
+.vscode/
+__pycache__/
+instance/
+.env
+tools/perf/result.json
+tools/e2e/result/

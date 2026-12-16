@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>pizza playtest</title>
+<style>
+  html,body{margin:0;background:#1b1b1b;color:#eee;font:12px/1.5 monospace;}
+  #stage{position:relative;width:420px;height:900px;margin:0 auto;border:2px solid #0f0;overflow:hidden;}
+  iframe{width:420px;height:900px;border:0;display:block;}
+  #report{position:absolute;left:0;top:0;right:0;background:rgba(0,0,0,.9);padding:8px;white-space:pre-wrap;font-size:11px;max-height:900px;overflow:auto;z-index:9;color:#cfe;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="f" src="about:blank"></iframe>
+  <pre id="report">running…</pre>
+</div>
+<script>
+const f = document.getElementById('f');
+f.src = 'index.html?guide=0&t=' + Date.now();
+const rep = document.getElementById('report');
+const lines = [];
+function say(s){ lines.push(s); rep.textContent = lines.join('\n'); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function W(){ return f.contentWindow; }
+function D(){ return f.contentDocument; }
+
+async function clickStation(id){
+  const b = D().querySelector('.st[data-st="' + id + '"]');
+  if (!b) { say('  !! 缺少工位按钮: ' + id); return false; }
+  const r = b.getBoundingClientRect();
+  if (r.width < 24 || r.height < 24) say('  !! 工位按钮过小 ' + id + ' ' + r.width.toFixed(0) + 'x' + r.height.toFixed(0));
+  if (r.right > W().innerWidth + 1 || r.left < -1) say('  !! 工位按钮超出屏幕 ' + id);
+  b.click();
+  return true;
+}
+async function clickPop(sel){
+  const b = D().querySelector('#popover ' + sel);
+  if (!b) { say('  !! 弹出层缺少按钮: ' + sel); return false; }
+  b.click();
+  return true;
+}
+async function clickTicket(i){
+  const t = D().querySelectorAll('.ticket')[i];
+  if (!t) { say('  !! 没有第 ' + i + ' 张小票'); return false; }
+  t.click();
+  return true;
+}
+function st(){ return W().__G ? JSON.parse(JSON.stringify({
+  customers: W().__G.customers.map(c => ({ num: c.ticket.num, tops: c.ticket.toppings, extra: c.ticket.extra, drink: c.ticket.drink, pat: Math.round(c.ticket.pat), state: c.ticket.state })),
+  plate: W().__G.plate ? { dough: W().__G.plate.dough, sauce: W().__G.plate.sauce, tops: W().__G.plate.toppings.slice() } : null,
+  oven: W().__G.oven.map(o => ({ tops: o.toppings, d: +o.doneness.toFixed(3) })),
+  fryer: W().__G.fryer.map(o => ({ type: o.type, ready: o.ready, burnt: o.burnt, t: +o.t.toFixed(1) })),
+  shelf: W().__G.shelf.map(p => ({ tops: p.toppings, q: +p.quality.toFixed(2) })),
+  tray: W().__G.tray.map(t => t.type),
+  money: W().__G.money, served: W().__G.served, lost: W().__G.lost, wave: W().__G.wave, sel: W().__G.sel
+})) : null; }
+function sfx(){ return Object.assign({}, W().__sfx || {}); }
+function sfxReset(){ W().__sfx = {}; }
+
+// 布局测量
+function measure(){
+  const w = W().innerWidth, h = W().innerHeight, d = D();
+  const over = [];
+  d.querySelectorAll('#hud > *, .ticket, #bottom, #stations, #topbar, #tray, #popover').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1) return;
+    if (r.right > w + 0.6 || r.left < -0.6) over.push((el.id || el.className) + '[' + r.left.toFixed(0) + '..' + r.right.toFixed(0) + ']');
+  });
+  const stn = Array.from(d.querySelectorAll('.st')).map(el => {
+    const r = el.getBoundingClientRect();
+    return { id: el.dataset.st, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), vis: r.width > 0 && r.height > 0 && r.bottom <= h + 1 && r.right <= w + 1 };
+  });
+  const tks = Array.from(d.querySelectorAll('.ticket')).map(e => {
+    const r = e.getBoundingClientRect();
+    return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), inView: r.x >= -1 && r.right <= w + 1 && r.y >= -1 && r.bottom <= h + 1, txt: e.innerText.replace(/\n/g, ' '), fontSize: getComputedStyle(e.querySelector('.tk-txt') || e).fontSize };
+  });
+  // 小票互相重叠？
+  const tOverlap = [];
+  for (let i = 0; i < tks.length; i++) for (let j = i + 1; j < tks.length; j++) {
+    const a = tks[i], b = tks[j];
+    if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) tOverlap.push('#' + i + '×#' + j);
+  }
+  // 小票是否压住顶部状态栏？
+  const tbEl = d.getElementById('topbar');
+  const tb = tbEl ? tbEl.getBoundingClientRect() : null;
+  const tbBottom = tb ? Math.round(tb.bottom) : 0;
+  const pressTop = tks.filter(t => t.y < tbBottom).length;
+  return { vw: w, vh: h, scrollW: d.documentElement.scrollWidth, over, stations: stn, tickets: tks, tOverlap, tbBottom, pressTop };
+}
+
+// 闪烁检测：整帧 readPixels + 降采样网格签名，比对帧间差异与离群帧
+async function flickerCheck(frames = 30){
+  const R = W().__renderer, SC = W().__scene, CAM = W().__camera;
+  const gl = R.getContext();
+  const cw = gl.drawingBufferWidth, chh = gl.drawingBufferHeight;
+  const buf = new Uint8Array(cw * chh * 4);
+  const GW = 48, GH = Math.max(8, Math.round(GW * chh / cw));
+  const sigs = [], lums = [], tks = [];
+  let black = 0, err = 0;
+  for (let i = 0; i < frames; i++) {
+    await sleep(70);
+    let lum = -1;
+    const sig = new Float64Array(GW * GH);
+    try {
+      R.render(SC, CAM);
+      gl.readPixels(0, 0, cw, chh, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+      let sum = 0;
+      for (let p = 0; p < cw * chh; p++) sum += buf[p * 4] + buf[p * 4 + 1] + buf[p * 4 + 2];
+      lum = sum / (cw * chh) / 3;
+      for (let gy = 0; gy < GH; gy++) {
+        const py = Math.min(chh - 1, Math.floor(gy * chh / GH));
+        for (let gx = 0; gx < GW; gx++) {
+          const px = Math.min(cw - 1, Math.floor(gx * cw / GW));
+          const o = (py * cw + px) * 4;
+          sig[gy * GW + gx] = (buf[o] + buf[o + 1] + buf[o + 2]) / 3;
+        }
+      }
+      if (lum < 3) black++;
+    } catch (e) { err++; }
+    lums.push(lum);
+    sigs.push(sig);
+    tks.push(Array.from(D().querySelectorAll('.ticket')).map(e => e.style.transform).join('|'));
+  }
+  const ok = sigs.length;
+  // 帧间平均差异
+  const consec = [];
+  for (let i = 1; i < ok; i++) {
+    let s = 0;
+    for (let k = 0; k < sigs[i].length; k++) s += Math.abs(sigs[i][k] - sigs[i - 1][k]);
+    consec.push(s / sigs[i].length);
+  }
+  // 离群帧：与「中位帧」差异过大
+  const mid = sigs[Math.floor(ok / 2)];
+  let outlier = 0, worst = 0;
+  for (let i = 0; i < ok; i++) {
+    let s = 0;
+    for (let k = 0; k < mid.length; k++) s += Math.abs(sigs[i][k] - mid[k]);
+    const d = s / mid.length;
+    if (d > worst) worst = d;
+    if (d > 12) outlier++;
+  }
+  // 票据位移抖动
+  let ticketJumps = 0;
+  for (let i = 1; i < tks.length; i++) {
+    if (tks[i] === tks[i - 1]) continue;
+    const a = tks[i - 1].split('|'), b = tks[i].split('|');
+    let moved = 0;
+    for (let k = 0; k < Math.min(a.length, b.length); k++) {
+      const ra = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(a[k] || '');
+      const rb = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(b[k] || '');
+      if (ra && rb) {
+        const dx = Math.abs(+ra[1] - +rb[1]), dy = Math.abs(+ra[2] - +rb[2]);
+        if (dx > 2 || dy > 2) moved++;
+      }
+    }
+    if (moved > 0) ticketJumps++;
+  }
+  const valid = lums.filter(v => v >= 0);
+  const avg = valid.length ? valid.reduce((a, s) => a + s, 0) / valid.length : 0;
+  return {
+    samples: ok, valid: valid.length, blackFrames: black, readErr: err,
+    avgLum: avg,
+    lumRange: valid.length ? [Math.min.apply(null, valid), Math.max.apply(null, valid)] : [0, 0],
+    consecAvg: consec.length ? consec.reduce((a, s) => a + s, 0) / consec.length : 0,
+    consecMax: consec.length ? Math.max.apply(null, consec) : 0,
+    outlierFrames: outlier, worstDev: worst,
+    ticketJumps
+  };
+}
+
+// ============ 主流程 ============
+(async function run(){
+  try {
+    await new Promise(r => f.addEventListener('load', r, { once: true }));
+    await sleep(600);
+    D().getElementById('btnStart').click();
+    await sleep(1500);
+    say('== 启动 == vw=' + W().innerWidth + 'x' + W().innerHeight);
+
+    // 直接跳到午高峰（3 单同时）
+    const G = W().__G;
+    G.wave = 1;
+    say('== 布局测量 ==');
+    const m0 = measure();
+    say('scrollW=' + m0.scrollW + ' 溢出元素: ' + (m0.over.length ? m0.over.join(', ') : '无'));
+    say('工位按钮: ' + m0.stations.map(s => s.id + '(' + s.w + 'x' + s.h + (s.vis ? '' : ' 不可见!') + ')').join(' '));
+
+    // 触发第三波：3 单并发
+    G.pendingSpawn = [];
+    G.waveBreak = 99;
+    // 手动生成 3 个顾客
+    for (let i = 0; i < 3; i++) { W().__spawn && W().__spawn(); }
+    await sleep(1200);
+    const m1 = measure();
+    say('== 三单并发 ==');
+    say('顾客数=' + (W().__G.customers.length));
+    say('小票: ' + m1.tickets.map(t => '#' + t.txt.replace(/\s+/g, ' ') + ' @' + t.x + ',' + t.y + ' ' + t.w + 'x' + t.h + (t.inView ? '' : ' ✗超出视口') + ' 字号' + t.fontSize).join(' | '));
+    say('工位可见: ' + m1.stations.every(s => s.vis) ? '全部可见' : m1.stations.filter(s => !s.vis).map(s => s.id).join(',') + ' 不可见');
+    say('小票重叠: ' + (m1.tOverlap.length ? m1.tOverlap.join(',') : '无') + '  压住顶栏的小票数=' + m1.pressTop + '  顶栏底部=' + m1.tbBottom);
+
+    // 小票点击 → 选中
+    say('== 小票点击 ==');
+    await clickTicket(0);
+    await sleep(200);
+    let s = st();
+    say('点击第1张小票后 sel=' + s.sel + ' 顾客数=' + s.customers.length);
+    const cur = D().getElementById('curBody').innerText.replace(/\n/g, ' ');
+    say('当前订单面板: ' + (cur || '(空)'));
+
+    // 完整做一单
+    say('== 制作流程 ==');
+    sfxReset();
+    await clickStation('dough');
+    await sleep(1300);
+    say('擀面后 plate=' + JSON.stringify(st().plate));
+    await clickStation('sauce');
+    await sleep(900);
+    say('加酱后 plate=' + JSON.stringify(st().plate));
+    await clickStation('toppings');
+    await sleep(250);
+    const need = st().customers.find(c => c.state === 'waiting').tops;
+    say('需要配料: ' + need.join('+') + ' 弹出层按钮: ' + Array.from(D().querySelectorAll('#popover [data-top]')).map(b => b.dataset.top).join(','));
+    for (const tp of need) {
+      await clickPop('[data-top="' + tp + '"]');
+      await sleep(180);
+    }
+    say('加料后 plate=' + JSON.stringify(st().plate));
+    say('小票勾选状态: ' + Array.from(D().querySelectorAll('.ticket .tk-dot')).map(d => d.dataset.tp + (d.classList.contains('on') ? '✓' : '·')).join(' '));
+
+    // 进烤箱
+    await clickStation('oven');
+    await sleep(300);
+    say('进炉后 oven=' + JSON.stringify(st().oven));
+
+    // 熟度：等到刚好
+    say('== 熟度提示 ==');
+    const sfxCookStart = sfx();
+    let seen = {};
+    for (let i = 0; i < 40; i++) {
+      await sleep(300);
+      const ss = sfx();
+      const cur2 = st();
+      if (cur2.oven.length) {
+        const d = cur2.oven[0].d;
+        const key = d < 0.45 ? 'raw' : d < 0.75 ? 'good' : d < 0.9 ? 'over' : 'burnt';
+        if (!seen[key]) { seen[key] = 1; say('  炉内熟度 ' + (d * 100).toFixed(0) + '% → ' + key + ' (cooked音效=' + (ss.cooked || 0) + ', burnt音效=' + (ss.burnt || 0) + ')'); }
+        if (d >= 0.55 && d <= 0.7) break;
+      }
+    }
+    const signVis = W().__props.oven.userData.sign.visible;
+    say('烤箱状态牌可见=' + signVis + ' 贴图key=' + (W().__props.oven.userData.sign.userData.key));
+    const sfxCook = sfx();
+
+    // 出炉
+    await clickStation('oven');
+    await sleep(400);
+    s = st();
+    say('出炉后 shelf=' + JSON.stringify(s.shelf) + ' 音效cooked=' + (sfxCook.cooked || 0));
+
+    // 小食 + 饮料
+    say('== 小食 / 饮料 ==');
+    sfxReset();
+    const target = st().customers.find(c => c.state === 'waiting');
+    const wantFry = target ? target.extra : null;
+    const wantDrink = target ? target.drink : null;
+    say('该订单需要: 小食=' + wantFry + ' 饮料=' + wantDrink);
+    await clickStation('fryer');
+    await sleep(250);
+    const fryBtn = D().querySelector('#popover [data-fry="' + wantFry + '"]') || D().querySelector('#popover [data-fry]');
+    if (fryBtn) { fryBtn.click(); await sleep(200); } else say('  !! 炸锅弹出层没有按钮');
+    await clickStation('drink');
+    await sleep(250);
+    const drinkBtn = D().querySelector('#popover [data-drink="' + wantDrink + '"]') || D().querySelector('#popover [data-drink]');
+    if (drinkBtn) { drinkBtn.click(); await sleep(1200); } else say('  !! 饮料弹出层没有按钮');
+    say('炸锅=' + JSON.stringify(st().fryer) + ' 托盘=' + JSON.stringify(st().tray));
+    // 等炸好并出锅
+    for (let i = 0; i < 40; i++) {
+      await sleep(300);
+      const ff = st().fryer;
+      if (!ff.length || ff[0].ready) break;
+    }
+    await clickStation('fryer');
+    await sleep(300);
+    say('出锅后 托盘=' + JSON.stringify(st().tray) + ' 音效cooked=' + (sfx().cooked || 0));
+
+    // 上餐
+    say('== 上餐 ==');
+    sfxReset();
+    const idx = st().customers.findIndex(c => c.num === target.num);
+    await clickTicket(idx);
+    await sleep(200);
+    say('当前 sel=' + st().sel + ' 目标订单号=' + target.num);
+    await clickStation('serve');
+    await sleep(600);
+    s = st();
+    say('上餐后 served=' + s.served + ' money=' + s.money + ' 音效serve=' + (sfx().serve || 0) + ' coin=' + (sfx().coin || 0));
+    say('音效明细: ' + JSON.stringify(sfx()));
+
+    // 烤焦路径
+    say('== 烤焦路径 ==');
+    sfxReset();
+    await clickStation('dough'); await sleep(1300);
+    await clickStation('sauce'); await sleep(900);
+    await clickStation('toppings'); await sleep(250);
+    const anyTop = D().querySelector('#popover [data-top]');
+    if (anyTop) { anyTop.click(); await sleep(250); }
+    await clickStation('oven'); await sleep(350);
+    say('入炉后 oven=' + JSON.stringify(st().oven));
+    if (W().__G.oven.length) W().__G.oven[0].t = 13.1;   // doneness = t/15，逼近 0.9
+    let burntSeen = false, burntKey = '', burntDoneness = -1;
+    for (let i = 0; i < 30; i++) {
+      await sleep(200);
+      if ((sfx().burnt || 0) > 0) {
+        burntSeen = true;
+        burntKey = W().__props.oven.userData.sign.userData.key;
+        burntDoneness = W().__G.oven[0] ? +W().__G.oven[0].doneness.toFixed(2) : -1;
+        break;
+      }
+    }
+    say('烤焦音效触发=' + burntSeen + ' 状态牌key=' + burntKey + ' 熟度=' + burntDoneness);
+    say('烤箱工位提示: ' + (D().querySelector('.st[data-st="oven"]').innerText.replace(/\n/g, ' ')));
+    await clickStation('oven'); await sleep(400);
+    say('取出后 oven=' + JSON.stringify(st().oven) + ' 音效=' + JSON.stringify(sfx()));
+    say('烤焦后 toast/提示区: ' + (D().getElementById('toast') ? D().getElementById('toast').innerText.replace(/\n/g, ' ') : '(无toast元素)'));
+
+    // 静音开关
+    say('== 静音 ==');
+    const mBtn = D().getElementById('btnMute');
+    mBtn.click();
+    await sleep(120);
+    say('静音后 muted=' + W().__AU.muted + ' 图标=' + mBtn.textContent + ' masterGain=' + (W().__AU.master ? W().__AU.master.gain.value : 'n/a'));
+    mBtn.click();
+    await sleep(120);
+    say('取消静音 muted=' + W().__AU.muted + ' 图标=' + mBtn.textContent);
+
+    // 闪烁检测
+    say('== 闪烁检测（整帧 readPixels 采样）==');
+    const fl = await flickerCheck(30);
+    say('采样=' + fl.samples + ' 有效帧=' + fl.valid + ' 黑帧=' + fl.blackFrames + ' 读像素错误=' + fl.readErr);
+    say('帧间差异 平均=' + fl.consecAvg.toFixed(2) + ' 最大=' + fl.consecMax.toFixed(2) + ' 离群闪烁帧=' + fl.outlierFrames + ' 最大偏离=' + fl.worstDev.toFixed(2));
+    say('亮度 平均=' + fl.avgLum.toFixed(1) + ' 区间=' + fl.lumRange.map(n => n.toFixed(0)).join(' ~ ') + ' 票据位移抖动帧=' + fl.ticketJumps);
+
+    // 最终布局复测
+    const m2 = measure();
+    say('== 最终布局 ==');
+    say('scrollW=' + m2.scrollW + ' 溢出: ' + (m2.over.length ? m2.over.join(', ') : '无'));
+    say('工位: ' + m2.stations.map(x => x.id + '(' + x.w + 'x' + x.h + (x.vis ? '' : '✗') + ')').join(' '));
+    say('小票: ' + m2.tickets.map(t => t.w + 'x' + t.h + (t.inView ? '' : '✗') + ' 字号' + t.fontSize).join(' | '));
+    say('小票重叠: ' + (m2.tOverlap.length ? m2.tOverlap.join(',') : '无') + '  压住顶栏=' + m2.pressTop);
+
+    say('== DONE ==');
+  } catch (e) {
+    say('ERROR: ' + (e && e.stack ? e.stack : e));
+  }
+})();
+</script>
+</body>
+</html>

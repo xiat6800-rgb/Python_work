@@ -1,0 +1,10 @@
+# テスト・性能計測用の依存関係。実行時だけなら requirements.txt で足ります。
+#   pip install -r requirements.txt -r requirements-dev.txt
+
+-r requirements.txt
+
+# tools/e2e（Selenium ブラウザテスト）
+selenium==4.38.0
+
+# tools/perf（負荷計測）
+requests==2.32.5

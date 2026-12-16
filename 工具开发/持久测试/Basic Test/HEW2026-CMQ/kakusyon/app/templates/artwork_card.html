@@ -1,0 +1,34 @@
+{% from 'remaining_time.html' import remaining_time %}
+{% macro artwork_card(artwork, related=false) %}
+<article class="artwork-card-shell">
+    <a class="artwork-card" href="{{ url_for('item_detail', id=artwork.id) }}">
+        {% if artwork.image_path %}
+            <div class="artwork-museum-frame artwork-watermark">
+                <img class="artwork-card-image" src="{{ url_for('get_drawing', filename=artwork.image_path) }}" alt="" loading="lazy">
+            </div>
+        {% endif %}
+        <div class="artwork-card-info">
+            {% if related %}<h3 class="artwork-card-title">{{ artwork.title }}</h3>{% else %}<h2 class="artwork-card-title">{{ artwork.title }}</h2>{% endif %}
+            <p class="artwork-card-artist">作者 <span class="artwork-card-artist-name">{{ artwork.artist_name }}</span></p>
+            <div class="artwork-card-footer">
+                <strong class="artwork-card-price">{{ '{:,}'.format(artwork.current_price) }}pt</strong>
+                {% if artwork.remaining_time is not none %}
+                    <span class="artwork-card-time">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6h5"/></svg>
+                        {% set seconds = artwork.remaining_time.total_seconds()|int %}
+                        <span data-remaining-seconds="{{ seconds }}">残り {{ remaining_time(seconds) }}</span>
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+    </a>
+    <form method="{{ 'post' if session.get('user_id') else 'get' }}" action="{{ url_for('remove_favorite' if artwork.favorite else 'favorite') if session.get('user_id') else url_for('login_page') }}">
+        <input type="hidden" name="art_id" value="{{ artwork.id }}">
+        <input type="hidden" name="action" value="{{ 'remove' if artwork.favorite else 'add' }}">
+        <button class="mobile-favorite" type="submit" aria-label="お気に入りを変更" aria-pressed="{{ 'true' if artwork.favorite else 'false' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M20.8 4.6a5.6 5.6 0 0 0-8 0L12 5.4l-.8-.8a5.6 5.6 0 0 0-8 8L12 22l8.8-9.4a5.6 5.6 0 0 0 0-8Z"/>
+        </svg>
+    </button></form>
+</article>
+{% endmacro %}

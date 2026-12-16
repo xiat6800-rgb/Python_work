@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="案头：一个离线运行的本地工作台，集合命令面板、任务清单、专注计时与常用开发工具。">
+<title>案头 · 本地工作台</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+
+  <header class="topbar">
+    <a class="brand" href="#/" aria-label="案头工作台首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">案头</span>
+      <span class="brand-sub">LOCAL WORKBENCH</span>
+    </a>
+    <div class="topbar-status">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>离线运行 · 数据只留在这台机器</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="topbar-btn" id="paletteBtn" type="button" aria-label="打开命令面板">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        <span>搜索命令</span><kbd>Ctrl K</kbd>
+      </button>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题"></button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="rail" id="rail" aria-label="工具导航"></nav>
+
+    <main class="main" id="main" tabindex="-1">
+      <div id="view"></div>
+    </main>
+
+    <aside class="side" aria-label="随身处">
+      <section class="side-block">
+        <div class="side-head">
+          <h2>今日待办</h2>
+          <span class="side-count" id="sideTaskCount">0 / 0</span>
+        </div>
+        <form class="quick-add" id="quickAddForm" autocomplete="off">
+          <input id="quickAddInput" type="text" maxlength="120" placeholder="写下一件事，回车添加" aria-label="添加待办">
+          <button type="submit" aria-label="添加待办">+</button>
+        </form>
+        <ul class="task-list side-tasks" id="sideTasks"></ul>
+        <a class="side-link" href="#/tasks">查看全部任务 <span aria-hidden="true">↗</span></a>
+      </section>
+
+      <section class="side-block">
+        <div class="side-head">
+          <h2>专注计时</h2>
+          <span class="side-count" id="sideModeLabel">专注</span>
+        </div>
+        <div class="mini-timer" id="miniTimer" data-timer-display>25:00</div>
+        <div class="mini-timer-bar"><span id="miniTimerBar" data-timer-bar></span></div>
+        <div class="mini-actions">
+          <button class="btn btn-solid btn-sm" type="button" data-timer-toggle id="sideTimerToggle">开始</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-timer-reset>重置</button>
+        </div>
+        <p class="side-hint">完成 <b id="sideSessions">0</b> 轮专注</p>
+      </section>
+
+      <section class="side-block side-recent">
+        <div class="side-head"><h2>最近用过</h2></div>
+        <ul id="recentList"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="footer">
+    <span>案头 / WORKBENCH</span>
+    <span id="footerHint">按 Ctrl K 打开命令面板，所有操作都在浏览器本地完成</span>
+    <span id="clockSmall">--:--</span>
+  </footer>
+</div>
+
+<div class="palette-overlay" id="palette" hidden>
+  <div class="palette-dialog" role="dialog" aria-modal="true" aria-label="命令面板">
+    <div class="palette-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="paletteInput" type="text" placeholder="输入工具名或命令…" autocomplete="off" spellcheck="false" aria-label="搜索命令">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="palette-results" id="paletteResults" role="listbox"></div>
+    <div class="palette-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>Enter</kbd> 执行</span>
+      <span class="palette-foot-right">本地命令面板</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+<script>
+/* 加 ?test=1 打开时自动运行 tests.js，正常访问不受影响 */
+if (/[?&]test=1(?:&|$)/.test(location.search)) {
+  var s = document.createElement('script');
+  s.src = 'tests.js';
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>

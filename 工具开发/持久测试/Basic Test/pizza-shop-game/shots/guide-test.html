@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>pizza guide test</title>
+<style>
+  html,body{margin:0;background:#1b1b1b;color:#eee;font:12px/1.5 monospace;}
+  #stage{position:relative;width:420px;height:900px;margin:0 auto;border:2px solid #0f0;overflow:hidden;}
+  iframe{width:420px;height:900px;border:0;display:block;}
+  #report{position:absolute;left:0;top:0;right:0;background:rgba(0,0,0,.9);padding:8px;white-space:pre-wrap;font-size:11px;max-height:900px;overflow:auto;z-index:9;color:#cfe;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="f" src="about:blank"></iframe>
+  <pre id="report">running…</pre>
+</div>
+<script>
+const f = document.getElementById('f');
+f.src = 'index.html?guide=1&t=' + Date.now();
+const rep = document.getElementById('report');
+const lines = [];
+function say(s){ lines.push(s); rep.textContent = lines.join('\n'); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function W(){ return f.contentWindow; }
+function D(){ return f.contentDocument; }
+
+function step(){ return W().__guideStep ? W().__guideStep() : '(no __guideStep)'; }
+function G(){ return W().__G; }
+function pat(){ const c = G().customers[0]; return c ? +c.ticket.pat.toFixed(2) : null; }
+function sel(){ return G().sel; }
+
+function rect(sel2){
+  const el = D().querySelector(sel2);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+}
+function overlap(a, b){
+  if (!a || !b) return false;
+  return a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
+}
+function guideBox(){ const el = D().getElementById('guide'); if (!el || !el.classList.contains('show')) return null; return rect('#guide'); }
+function ringBox(){ const el = D().getElementById('guideRing'); if (!el || !el.classList.contains('show')) return null; return rect('#guideRing'); }
+function txt(){ const el = D().getElementById('guideBody'); return el ? el.innerText.replace(/\n/g, ' ') : ''; }
+
+async function clickSt(id){
+  const b = D().querySelector('.st[data-st="' + id + '"]');
+  if (!b) { say('  !! 缺少工位按钮 ' + id); return false; }
+  b.click(); return true;
+}
+async function clickPop(sel2){
+  const b = D().querySelector('#popover ' + sel2);
+  if (!b) { say('  !! 弹出层缺少 ' + sel2); return false; }
+  b.click(); return true;
+}
+
+// 布局体检：气泡/高亮框不能压住小票、订单面板、工位栏、弹出层
+function layoutCheck(tag){
+  const g = guideBox(), rg = ringBox();
+  const bad = [];
+  const tks = Array.from(D().querySelectorAll('.ticket')).map((e, i) => ({ i, r: rect('.ticket:nth-of-type(' + (i + 1) + ')') }));
+  const tRects = Array.from(D().querySelectorAll('.ticket')).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
+  if (g) {
+    tRects.forEach((r, i) => { if (overlap(g, r)) bad.push('气泡压住小票#' + i); });
+    if (overlap(g, rect('#stations'))) bad.push('气泡压住工位栏');
+    if (overlap(g, rect('#current'))) bad.push('气泡压住订单面板');
+    if (D().getElementById('popover').classList.contains('show') && overlap(g, rect('#popover'))) bad.push('气泡压住弹出层');
+    if (overlap(g, rect('#topbar'))) bad.push('气泡压住顶栏');
+    if (g[0] < 0 || g[1] < 0 || g[0] + g[2] > W().innerWidth + 1 || g[1] + g[3] > W().innerHeight + 1) bad.push('气泡超出视口');
+  }
+  if (rg && !overlap(rg, [0, 0, 1, 1])) { /* ring 允许与目标重叠 */ }
+  say('  [' + tag + '] step=' + step() + ' 气泡=' + (g ? g.join(',') : '隐藏') + ' 高亮=' + (rg ? rg.join(',') : '隐藏') + ' 问题: ' + (bad.length ? bad.join('; ') : '无'));
+  return bad;
+}
+
+(async function run(){
+  try {
+    await new Promise(r => f.addEventListener('load', r, { once: true }));
+    await sleep(500);
+
+    // 开始面板
+    const bStart = D().getElementById('btnStart'), bSkip = D().getElementById('btnStartSkip');
+    say('== 开始面板 ==');
+    say('主按钮: "' + bStart.textContent + '" 次按钮: "' + bSkip.textContent + '"');
+    const pr = rect('#panelBox');
+    say('面板矩形=' + pr.join(',') + ' 视口=' + W().innerWidth + 'x' + W().innerHeight + (pr[0] + pr[2] > W().innerWidth + 1 ? ' ✗溢出' : ' OK'));
+    bStart.click();
+    await sleep(1500);
+
+    say('== 引导启动 ==');
+    say('guide.on=' + W().__guideOn() + ' step=' + step() + ' 提示="' + txt() + '"');
+    const p0 = pat();
+    await sleep(2000);
+    say('耐心冻结检查: ' + p0 + ' → ' + pat() + (p0 === pat() ? ' ✓ 未减少' : ' ✗ 减少了'));
+    layoutCheck('小票步骤');
+
+    // 阻塞检查：当前要选小票，点擀面应被拒
+    say('== 阻塞检查 ==');
+    await clickSt('dough');
+    await sleep(250);
+    say('小票步骤点擀面 → plate=' + JSON.stringify(G().plate) + '（应为 null）');
+    const tk = D().querySelector('.ticket');
+    tk.click();
+    await sleep(250);
+    say('点小票 → sel=' + sel() + ' step=' + step());
+    layoutCheck('擀面步骤');
+
+    // 擀面
+    await clickSt('dough'); await sleep(1300);
+    say('擀面后 step=' + step() + ' 提示="' + txt() + '"');
+    // 阻塞：这时点烤箱应被拒
+    await clickSt('oven'); await sleep(200);
+    say('擀面步骤点烤箱 → oven=' + JSON.stringify(G().oven) + '（应为空）');
+
+    // 酱料
+    await clickSt('sauce'); await sleep(900);
+    say('加酱后 step=' + step());
+
+    // 配料
+    await clickSt('toppings'); await sleep(300);
+    const need = G().customers[0].ticket.toppings;
+    say('需要配料: ' + need.join('+') + ' 弹出层: ' + Array.from(D().querySelectorAll('#popover [data-top]')).map(b => b.dataset.top).join(','));
+    layoutCheck('配料步骤');
+    // 故意点错一种（如果不在需要列表里）
+    const wrong = Array.from(D().querySelectorAll('#popover [data-top]')).map(b => b.dataset.top).filter(x => need.indexOf(x) < 0)[0];
+    if (wrong) {
+      await clickPop('[data-top="' + wrong + '"]'); await sleep(250);
+      say('点错配料「' + wrong + '」→ plate.tops=' + JSON.stringify(G().plate.toppings) + '（引导应放行，但下一步仍会要求补齐）');
+      await clickPop('[data-top="' + wrong + '"]'); await sleep(250);
+      say('撤销错配料 → ' + JSON.stringify(G().plate.toppings));
+    }
+    for (const tp of need) { await clickPop('[data-top="' + tp + '"]'); await sleep(220); }
+    say('配料放齐 → step=' + step());
+
+    // 进炉
+    await clickSt('oven'); await sleep(350);
+    say('进炉后 step=' + step() + ' 提示="' + txt() + '"');
+    layoutCheck('烤箱步骤');
+
+    // 等待期间：引导应引导去做小食/饮料（如果订单需要）
+    const t = G().customers[0].ticket;
+    say('订单需要: 小食=' + t.extra + ' 饮料=' + t.drink);
+    for (let i = 0; i < 140; i++) {
+      await sleep(250);
+      const s = step();
+      if (s === 'fry') {
+        await clickSt('fryer'); await sleep(250);
+        await clickPop('[data-fry="' + t.extra + '"]'); await sleep(250);
+        say('下锅 ' + t.extra + ' → step=' + step());
+      } else if (s === 'frytake') {
+        await clickSt('fryer'); await sleep(300);
+        say('出锅 → tray=' + JSON.stringify(G().tray.map(x => x.type)) + ' step=' + step());
+      } else if (s === 'drink') {
+        await clickSt('drink'); await sleep(250);
+        await clickPop('[data-drink="' + t.drink + '"]'); await sleep(1100);
+        say('倒 ' + t.drink + ' → tray=' + JSON.stringify(G().tray.map(x => x.type)) + ' step=' + step());
+      } else if (s === 'take') {
+        await clickSt('oven'); await sleep(400);
+        say('出炉 → shelf=' + JSON.stringify(G().shelf.map(p => p.toppings)) + ' step=' + step());
+      } else if (s === 'burnt') {
+        say('  !! 烤焦了（引导应指向烤箱）');
+        await clickSt('oven'); await sleep(400);
+      } else if (s === 'serve') {
+        break;
+      }
+      if (i % 8 === 0) layoutCheck('第' + i + '轮 ' + s);
+    }
+    layoutCheck('上餐前');
+    say('上餐前 step=' + step() + '（应为 serve）');
+
+    // 上餐
+    say('== 上餐 ==');
+    await clickSt('serve'); await sleep(700);
+    say('上餐后 served=' + G().served + ' guide.on=' + W().__guideOn() + ' step=' + step());
+    say('气泡显示=' + (guideBox() ? '仍显示 ✗' : '已隐藏 ✓') + ' localStorage=' + (function(){ try { return W().localStorage.getItem('pizzaShop.guideDone'); } catch(e){ return 'ERR'; } })());
+
+    // 耐心恢复
+    say('== 引导结束后 ==');
+    let c2 = null;
+    for (let i = 0; i < 60; i++) {
+      await sleep(300);
+      c2 = G().customers.find(c => c.ticket.state === 'waiting');
+      if (c2) break;
+    }
+    if (c2) {
+      const p1 = +c2.ticket.pat.toFixed(2);
+      await sleep(1500);
+      const p2 = +G().customers.find(c => c.id === c2.id).ticket.pat.toFixed(2);
+      say('第 2 波客人耐心应开始减少: ' + p1 + ' → ' + p2 + (p2 < p1 ? ' ✓' : ' ✗ 未减少'));
+      say('引导已关闭: guide.on=' + W().__guideOn() + ' 气泡=' + (guideBox() ? '仍显示 ✗' : '已隐藏 ✓'));
+    } else say('  !! 第 2 波客人没出现');
+
+    // 玩法速查
+    say('== 玩法速查 ==');
+    const help = D().getElementById('btnHelp');
+    say('❓ 按钮矩形=' + rect('#btnHelp').join(','));
+    help.click(); await sleep(300);
+    say('面板标题="' + (D().querySelector('#panelBox h2') || {}).textContent + '" paused=' + G().paused + ' 面板矩形=' + rect('#panelBox').join(','));
+    const hp = pat(); await sleep(1200);
+    say('暂停期间耐心: ' + hp + ' → ' + pat() + (hp === pat() ? ' ✓ 暂停生效' : ' ✗'));
+    D().getElementById('btnHelpClose').click(); await sleep(300);
+    say('关闭后 paused=' + G().paused + ' 遮罩隐藏=' + D().getElementById('overlay').classList.contains('hide'));
+
+    // 第二次开局：localStorage 已记录 → 主按钮不再带引导
+    say('== 第二次开局（已看过引导）==');
+    f.src = 'index.html?t=' + Date.now();
+    await new Promise(r => f.addEventListener('load', r, { once: true }));
+    await sleep(500);
+    say('主按钮: "' + D().getElementById('btnStart').textContent + '" 次按钮: "' + D().getElementById('btnStartSkip').textContent + '"');
+    D().getElementById('btnStart').click(); await sleep(1600);
+    say('点主按钮 → guide.on=' + W().__guideOn() + '（应为 false）');
+
+    // 重看引导 + 跳过
+    say('== 重看引导并跳过 ==');
+    f.src = 'index.html?t=' + Date.now();
+    await new Promise(r => f.addEventListener('load', r, { once: true }));
+    await sleep(500);
+    D().getElementById('btnStartSkip').click(); await sleep(1600);
+    say('点「重看新手引导」→ guide.on=' + W().__guideOn() + ' step=' + step());
+    const skipBtn = D().getElementById('guideSkip');
+    say('跳过按钮矩形=' + rect('#guideSkip').join(','));
+    skipBtn.click(); await sleep(300);
+    say('点跳过 → guide.on=' + W().__guideOn() + ' 气泡=' + (guideBox() ? '仍显示 ✗' : '已隐藏 ✓')
+      + ' toast="' + D().getElementById('toast').textContent + '"');
+
+    say('== DONE ==');
+  } catch (e) {
+    say('ERROR: ' + (e && e.stack ? e.stack : e));
+  }
+})();
+</script>
+</body>
+</html>

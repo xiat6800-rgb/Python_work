@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>方块世界 · VoxelCraft</title>
+<style>
+  :root {
+    --green: #7ec850;
+    --green-dark: #4f8f2f;
+    --panel: rgba(14, 18, 24, 0.86);
+    --panel-border: rgba(126, 200, 80, 0.35);
+    --text: #e8eef2;
+    --muted: #9fb0bd;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #0b1016; color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+  .hidden { display: none !important; }
+
+  /* ---------------- HUD ---------------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #weatherFx {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 5;
+  }
+  #weatherTint {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4;
+    background: rgba(18, 28, 44, 0);
+    transition: background 0.8s ease;
+  }
+  #crosshair {
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px;
+    transform: translate(-50%, -50%);
+    opacity: 0.8;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ""; position: absolute; background: rgba(255,255,255,0.9);
+    box-shadow: 0 0 2px rgba(0,0,0,0.9);
+  }
+  #crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); }
+  #crosshair::after { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); }
+
+  #status {
+    position: absolute; left: 12px; top: 10px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px; line-height: 1.6;
+    padding: 5px 10px; border-radius: 8px;
+    background: rgba(8, 12, 18, 0.5);
+    text-shadow: 0 1px 2px #000;
+    color: #d9e6ee;
+  }
+
+  #toast {
+    position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%) translateY(8px);
+    background: rgba(12, 16, 22, 0.88); border: 1px solid var(--panel-border);
+    padding: 8px 18px; border-radius: 10px; font-size: 14px;
+    opacity: 0; transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #hint {
+    position: absolute; left: 50%; bottom: 130px; transform: translateX(-50%);
+    font-size: 12px; color: rgba(235, 245, 250, 0.55);
+    text-shadow: 0 1px 2px #000; white-space: nowrap;
+  }
+
+  #hotbar {
+    position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; gap: 6px; padding: 6px;
+    background: rgba(8, 12, 18, 0.55); border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.10);
+    pointer-events: auto;
+  }
+  #hotbar .slot {
+    position: relative; width: 52px; height: 52px;
+    border-radius: 8px; border: 2px solid rgba(255,255,255,0.13);
+    background: rgba(30, 38, 48, 0.6);
+    display: flex; align-items: center; justify-content: center;
+    transition: border-color 0.12s ease, transform 0.12s ease;
+    cursor: pointer;
+  }
+  #hotbar .slot.selected {
+    border-color: var(--green);
+    box-shadow: 0 0 12px rgba(126, 200, 80, 0.45), inset 0 0 8px rgba(126, 200, 80, 0.2);
+    transform: translateY(-2px);
+  }
+  #hotbar .slot canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+  #hotbar .slot .num {
+    position: absolute; left: 3px; top: 1px; font-size: 10px;
+    color: rgba(255,255,255,0.65); font-family: Consolas, monospace;
+    text-shadow: 0 1px 2px #000;
+  }
+
+  #underwater {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(24, 78, 140, 0.18) 0%, rgba(10, 40, 90, 0.45) 100%);
+    mix-blend-mode: multiply;
+  }
+
+  #debug {
+    position: fixed; left: 12px; top: 48px; z-index: 20;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 12px; line-height: 1.65;
+    background: rgba(6, 10, 14, 0.82); border: 1px solid rgba(255,255,255,0.15);
+    padding: 10px 14px; border-radius: 10px; white-space: pre;
+    color: #cfe6d8; pointer-events: none;
+  }
+
+  /* ---------------- 界面 ---------------- */
+  .screen {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: center;
+    padding: 24px;
+    background: radial-gradient(ellipse at 50% 25%, rgba(30, 70, 40, 0.35), rgba(4, 8, 12, 0.78) 70%, rgba(2, 4, 6, 0.92));
+    backdrop-filter: blur(3px);
+    overflow-y: auto;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+    padding: 28px 32px;
+    width: 100%; max-width: 660px;
+    margin: auto;
+  }
+  .start-panel { max-width: 680px; }
+  .logo {
+    font-size: 46px; font-weight: 800; letter-spacing: 8px; text-align: center;
+    background: linear-gradient(180deg, #d9f5b6 0%, #8fd35a 55%, #4f8f2f 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    text-shadow: 0 4px 22px rgba(80, 170, 60, 0.35);
+    margin: 2px 0 4px;
+  }
+  .start-panel .sub {
+    text-align: center; color: var(--muted); font-size: 13px; letter-spacing: 2px;
+    margin-bottom: 22px;
+  }
+  .seed-row {
+    display: flex; align-items: center; gap: 10px; justify-content: center;
+    margin-bottom: 16px; font-size: 14px; color: var(--muted);
+  }
+  .seed-row input {
+    width: 190px; padding: 9px 12px; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.18); background: rgba(0,0,0,0.35);
+    color: var(--text); font-size: 14px; outline: none; font-family: Consolas, monospace;
+  }
+  .seed-row input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(126,200,80,0.15); }
+  .button-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 22px; }
+  button {
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    padding: 11px 22px; border-radius: 11px; cursor: pointer;
+    color: var(--text); background: rgba(48, 60, 72, 0.75);
+    border: 1px solid rgba(255,255,255,0.16);
+    transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover { filter: brightness(1.18); transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: linear-gradient(180deg, #82cc55, #4f8f2f);
+    border-color: #9cdf72; color: #10240a;
+    box-shadow: 0 6px 18px rgba(90, 170, 60, 0.35);
+  }
+  button:disabled { opacity: 0.45; cursor: not-allowed; filter: none; transform: none; }
+  .controls {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px 18px; font-size: 13px; color: var(--muted);
+    background: rgba(0,0,0,0.22); border-radius: 12px; padding: 14px 18px;
+    margin-bottom: 18px;
+  }
+  .controls b { color: #cfe8b8; font-weight: 600; }
+  .controls span { white-space: nowrap; }
+  .settings { display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--muted); }
+  .settings label { display: flex; align-items: center; gap: 12px; }
+  .settings input[type=range] { flex: 1; accent-color: var(--green); height: 4px; cursor: pointer; }
+  .settings span { width: 44px; text-align: right; font-family: Consolas, monospace; color: #cfe8b8; }
+  .hint { text-align: center; color: rgba(160, 178, 190, 0.65); font-size: 12px; margin-top: 18px; }
+
+  .pause-panel { max-width: 420px; text-align: center; }
+  .pause-panel h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: 3px; }
+  .pause-info {
+    display: flex; justify-content: center; gap: 18px;
+    color: var(--muted); font-size: 12px; font-family: Consolas, monospace;
+    margin-bottom: 20px; min-height: 16px;
+  }
+  .button-col { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .settings.compact { text-align: left; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 16px; }
+
+  .inv-panel { max-width: 760px; }
+  .inv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .inv-head h2 { margin: 0; font-size: 24px; letter-spacing: 2px; }
+  .inv-head span { color: var(--muted); font-size: 12px; }
+  #invGrid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+    gap: 10px; max-height: 58vh; overflow-y: auto; padding-right: 6px;
+  }
+  .inv-item {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    padding: 8px 4px 6px; border-radius: 10px; cursor: pointer;
+    border: 2px solid rgba(255,255,255,0.08); background: rgba(30, 38, 48, 0.55);
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .inv-item:hover { border-color: rgba(126,200,80,0.7); background: rgba(50, 66, 48, 0.6); }
+  .inv-item.active { border-color: var(--green); box-shadow: 0 0 12px rgba(126,200,80,0.3); }
+  .inv-item canvas { width: 42px; height: 42px; image-rendering: pixelated; }
+  .inv-item span { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 80px; }
+
+  .loading-panel {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    max-width: 340px; font-size: 15px; color: var(--muted);
+  }
+  .spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 3px solid rgba(126,200,80,0.25); border-top-color: var(--green);
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #fatal {
+    position: fixed; inset: 0; z-index: 100; display: flex;
+    align-items: center; justify-content: center; padding: 40px;
+    background: rgba(20, 4, 4, 0.94); color: #ffb4b4;
+    font-family: Consolas, monospace; font-size: 13px; white-space: pre-wrap;
+    line-height: 1.6; text-align: left;
+  }
+
+  @media (max-width: 640px) {
+    .panel { padding: 20px; }
+    .logo { font-size: 34px; letter-spacing: 4px; }
+    .controls { grid-template-columns: 1fr; }
+    #hotbar .slot { width: 42px; height: 42px; }
+    #hotbar .slot canvas { width: 32px; height: 32px; }
+    #hint { display: none; }
+  }
+
+  /* ---------------- 生存模式 HUD ---------------- */
+  #hurt {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(255, 30, 20, 0.12) 0%, rgba(180, 0, 0, 0.55) 100%);
+    transition: opacity 0.12s ease;
+  }
+  #hurt.show { opacity: 1; transition: opacity 0.04s ease; }
+
+  #stats {
+    position: absolute; bottom: 82px; left: 50%; transform: translateX(-50%);
+    width: 520px; max-width: 94vw;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    pointer-events: none;
+  }
+  .stat-group { display: flex; gap: 1px; align-items: flex-end; }
+  #leftStats { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  #armorBar { min-height: 19px; }
+  #armorBar canvas { width: 19px; height: 19px; }
+  #rightStats { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .stat-group canvas { width: 19px; height: 19px; image-rendering: pixelated; }
+  #air { margin-bottom: 1px; }
+
+  #minebar {
+    position: absolute; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+    width: 72px; height: 6px; border-radius: 4px;
+    background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.35);
+    overflow: hidden;
+  }
+  #minefill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, #d9e6ee, #8fd35a);
+    transition: width 0.04s linear;
+  }
+
+  #itemname {
+    position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%);
+    font-size: 14px; color: #fff; text-shadow: 0 2px 4px #000;
+    opacity: 0; transition: opacity 0.25s ease; pointer-events: none;
+    white-space: nowrap;
+  }
+  #itemname.show { opacity: 1; }
+  #playerlist { position: absolute; top: 14px; right: 16px; padding: 6px 10px; background: rgba(10, 14, 20, 0.55); border-radius: 6px; font-size: 12px; color: #dff1ff; text-shadow: 0 1px 2px #000; text-align: right; }
+  #playerlist .ptitle { color: #8ad0ff; font-size: 11px; margin-bottom: 3px; letter-spacing: 1px; }
+  #toolhud { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); padding: 4px 10px; background: rgba(10, 14, 20, 0.6); border-radius: 6px; font-size: 12px; color: #e8f4ff; text-shadow: 0 1px 2px #000; }
+  #chatlog { position: absolute; left: 16px; bottom: 120px; width: 420px; max-height: 150px; overflow: hidden; font-size: 12px; line-height: 1.5; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  #chatlog .chatline { background: rgba(10, 14, 20, 0.55); padding: 2px 6px; border-radius: 4px; margin-top: 3px; }
+  #chatlog .chatname { color: #8ad0ff; margin-right: 6px; }
+  #chatinput { position: absolute; left: 16px; bottom: 96px; width: 420px; padding: 6px 8px; background: rgba(10, 14, 20, 0.85); border: 1px solid rgba(140, 200, 255, 0.55); border-radius: 4px; color: #fff; font-size: 13px; outline: none; }
+  #bossbar { position: absolute; left: 50%; top: 38px; transform: translateX(-50%); width: 440px; padding: 6px 10px; background: rgba(10, 6, 16, 0.72); border: 1px solid rgba(200, 160, 255, 0.4); border-radius: 8px; text-align: center; }
+  #bossname { display: block; font-size: 12px; color: #e8d6ff; margin-bottom: 4px; letter-spacing: 2px; }
+  #bosstrack { height: 8px; background: rgba(255,255,255,0.12); border-radius: 4px; overflow: hidden; }
+  #bossfill { height: 100%; width: 100%; background: linear-gradient(90deg, #b04aff, #ff5a8a); transition: width 0.15s linear; }
+  #effects { position: absolute; left: 16px; top: 64px; font-size: 12px; color: #ffd28a; text-shadow: 0 1px 3px #000; font-family: Consolas, monospace; }
+
+  #hotbar .slot .count {
+    position: absolute; right: 4px; bottom: 1px;
+    font-size: 12px; color: #fff; font-family: Consolas, monospace;
+    text-shadow: 0 1px 2px #000; pointer-events: none;
+  }
+  #hotbar .slot.empty canvas { opacity: 0.25; }
+
+  /* ---------------- 经验与附魔 ---------------- */
+  #xpbar {
+    position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%);
+    width: 260px; height: 8px; border-radius: 5px; overflow: visible;
+    background: rgba(8, 12, 18, 0.65); border: 1px solid rgba(160, 255, 150, 0.25);
+  }
+  #xpfill { height: 100%; width: 0%; border-radius: 4px; background: linear-gradient(90deg, #6ee34e, #b8ff7a); transition: width 0.15s linear; }
+  #xplevel { position: absolute; right: -42px; top: -7px; font-size: 11px; color: #c8ffb0; font-family: Consolas, monospace; text-shadow: 0 1px 2px #000; }
+  .ench-held { text-align: center; color: #e8ddff; font-size: 14px; margin: 8px 0 2px; }
+  .ench-held b { color: #ffd98a; }
+  .ench-options { display: flex; gap: 12px; justify-content: center; margin: 16px 0 6px; flex-wrap: wrap; }
+  .ench-card { width: 180px; padding: 12px; border: 1px solid rgba(180, 140, 255, 0.35); border-radius: 10px; background: rgba(40, 24, 64, 0.55); text-align: center; }
+  .ench-card .ename { font-size: 16px; color: #ff9a7a; margin-bottom: 4px; }
+  .ench-card .ecost { font-size: 12px; color: #cbb6ff; margin-bottom: 10px; }
+  .ench-card button { padding: 6px 18px; }
+  .ench-card.disabled { opacity: 0.45; }
+
+  /* ---------------- 物品栏 / 合成 ---------------- */
+  .inv-panel-v2 { max-width: 720px; }
+  .inv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .inv-head h2 { margin: 0; font-size: 22px; letter-spacing: 2px; }
+  .inv-head span { color: var(--muted); font-size: 12px; }
+  .craft-row { display: flex; align-items: center; gap: 22px; margin-bottom: 14px; justify-content: flex-start; }
+  .craft-grid { display: grid; grid-template-columns: repeat(3, 48px); gap: 4px; }
+  .craft-arrow { color: var(--muted); font-size: 26px; }
+  .inv-slot {
+    position: relative; width: 48px; height: 48px; border-radius: 8px;
+    background: rgba(30, 38, 48, 0.72); border: 2px solid rgba(255, 255, 255, 0.10);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: border-color 0.1s ease, background 0.1s ease;
+  }
+  .inv-slot:hover { border-color: rgba(126, 200, 80, 0.65); }
+  .inv-slot.hot { border-color: rgba(255, 255, 255, 0.10); }
+  .inv-slot.selected { border-color: var(--green); box-shadow: 0 0 10px rgba(126, 200, 80, 0.35); }
+  .inv-slot canvas { width: 38px; height: 38px; image-rendering: pixelated; pointer-events: none; }
+  .inv-slot .count {
+    position: absolute; right: 3px; bottom: 1px; font-family: Consolas, monospace;
+    font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none;
+  }
+  .out-slot { width: 56px; height: 56px; border-color: rgba(126, 200, 80, 0.55); }
+  .out-slot canvas { width: 44px; height: 44px; }
+  .inv-sub { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+  .creative-row { margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px 12px; }
+  .creative-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+    gap: 5px; max-height: 250px; overflow-y: auto; padding-right: 4px;
+  }
+  .creative-item {
+    width: 100%; aspect-ratio: 1; border-radius: 7px; cursor: pointer;
+    background: rgba(30, 38, 48, 0.7); border: 2px solid rgba(255,255,255,0.08);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .creative-item:hover { border-color: rgba(126,200,80,0.7); }
+  .creative-item canvas { width: 34px; height: 34px; image-rendering: pixelated; pointer-events: none; }
+  .inv-storage { display: grid; grid-template-columns: repeat(9, 48px); gap: 4px; justify-content: center; margin-bottom: 12px; }
+  .inv-hotbar { display: grid; grid-template-columns: repeat(9, 48px); gap: 4px; justify-content: center; border-top: 1px solid rgba(255,255,255,0.10); padding-top: 12px; }
+  .armor-row { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+  .armor-row .inv-slot { border-color: rgba(168, 200, 255, 0.32); }
+  .armor-row .inv-slot::after {
+    content: ''; position: absolute; inset: 3px; border-radius: 6px;
+    box-shadow: inset 0 0 0 1px rgba(168, 200, 255, 0.12); pointer-events: none;
+  }
+  .inv-cursor {
+    position: fixed; z-index: 60; pointer-events: none;
+    transform: translate(-50%, -50%);
+  }
+  .inv-cursor canvas { width: 42px; height: 42px; image-rendering: pixelated; }
+  .inv-cursor span {
+    position: absolute; right: 0; bottom: -4px; font-family: Consolas, monospace;
+    font-size: 12px; color: #fff; text-shadow: 0 1px 2px #000;
+  }
+
+  /* 熔炉界面 */
+  .furnace-row { display: flex; align-items: center; justify-content: center; gap: 28px; margin: 4px 0 16px; }
+  .furnace-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .furnace-flame {
+    width: 24px; height: 30px; border-radius: 6px; position: relative; overflow: hidden;
+    background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  #furnaceFlameFill {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 0%;
+    background: linear-gradient(0deg, #ff8a1e, #ffd866);
+    transition: height 0.1s linear;
+  }
+  .furnace-arrow { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .furnace-arrow i { font-style: normal; color: var(--muted); font-size: 22px; }
+  .furnace-progress {
+    width: 96px; height: 8px; border-radius: 4px; overflow: hidden;
+    background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+  #furnaceProgressFill {
+    width: 0%; height: 100%;
+    background: linear-gradient(90deg, #8fd35a, #d9f5b6);
+    transition: width 0.1s linear;
+  }
+  .furnace-tip { text-align: center; color: var(--muted); font-size: 12px; margin-bottom: 12px; }
+
+  /* 箱子界面 */
+  .chest-grid { display: grid; grid-template-columns: repeat(9, 48px); gap: 4px; justify-content: center; margin-bottom: 14px; }
+
+  /* 睡觉淡入淡出 */
+  #sleepFade {
+    position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none;
+    transition: opacity 0.55s ease; z-index: 85;
+  }
+  #sleepFade.show { opacity: 1; }
+
+  /* 村民交易界面 */
+  .villager-panel { width: min(560px, 92vw); }
+  .trade-list { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 14px; }
+  .trade-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    border-radius: 10px; background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .trade-row.disabled { opacity: 0.42; }
+  .trade-icon { width: 44px; height: 44px; image-rendering: pixelated; }
+  .trade-item { display: flex; align-items: center; gap: 6px; min-width: 118px; }
+  .trade-item span { font-size: 14px; color: #e9eef4; }
+  .trade-arrow { font-size: 20px; color: var(--muted); }
+  .trade-name { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .trade-btn {
+    padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid rgba(126, 200, 80, 0.55); background: rgba(96, 160, 60, 0.28);
+    color: #efffe4; font-size: 13px;
+  }
+  .trade-btn:disabled { opacity: 0.35; cursor: default; }
+
+  .death-panel { max-width: 420px; text-align: center; }  .death-panel h2 { margin: 0 0 8px; font-size: 30px; letter-spacing: 4px; color: #ff7a6a; }
+  .death-panel p { color: var(--muted); font-size: 13px; margin: 0 0 22px; }
+  .death-panel .button-col { display: flex; flex-direction: column; gap: 10px; }
+
+  @media (max-width: 640px) {
+    .inv-storage, .inv-hotbar, .chest-grid { grid-template-columns: repeat(9, 38px); }
+    .inv-slot { width: 38px; height: 38px; }
+    .inv-slot canvas { width: 30px; height: 30px; }
+    .craft-grid { grid-template-columns: repeat(3, 38px); }
+    #stats { width: 400px; bottom: 72px; }
+    #stats canvas { width: 16px; height: 16px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="weatherFx"></canvas>
+<div id="weatherTint"></div>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="minebar" class="hidden"><div id="minefill"></div></div>
+  <div id="status"></div>
+  <div id="effects"></div>
+  <div id="playerlist" class="hidden"></div>
+  <div id="toolhud" class="hidden"></div>
+  <div id="chatlog"></div>
+  <input id="chatinput" class="hidden" maxlength="100" autocomplete="off" />
+  <div id="bossbar" class="hidden"><span id="bossname">末影龙</span><div id="bosstrack"><div id="bossfill"></div></div></div>
+  <div id="underwater" class="hidden"></div>
+  <div id="hurt"></div>
+  <div id="toast"></div>
+  <div id="itemname"></div>
+  <div id="stats">
+    <div id="leftStats">
+      <div id="armorBar" class="stat-group hidden"></div>
+      <div id="hearts" class="stat-group"></div>
+    </div>
+    <div id="rightStats">
+      <div id="air" class="stat-group hidden"></div>
+      <div id="hunger" class="stat-group"></div>
+    </div>
+  </div>
+  <div id="hint">左键挖掘 · 右键使用/放置 · 1-9 / 滚轮选择 · E 背包 · 空格跳跃 · Esc 暂停</div>
+  <div id="xpbar"><div id="xpfill"></div><span id="xplevel">Lv.0</span></div>
+  <div id="hotbar"></div>
+</div>
+
+<div id="debug" class="hidden"></div>
+<div id="sleepFade"></div>
+
+<div id="start" class="screen">
+  <div class="panel start-panel">
+    <div class="logo">方块世界</div>
+    <div class="sub">VOXELCRAFT · 浏览器里的无限沙盒</div>
+    <div class="seed-row">
+      <label for="seedInput">世界种子</label>
+      <input id="seedInput" type="text" maxlength="24" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="button-row">
+      <button id="btnNewSurvival" class="primary">生存模式</button>
+      <button id="btnNewCreative">创造模式</button>
+    </div>
+    <div class="button-row">
+      <button id="btnContinue" style="flex:1; max-width: 340px;">继续上次的世界</button>
+    </div>
+    <div class="controls">
+      <span><b>WASD</b> 移动</span><span><b>空格</b> 跳跃 / 双击飞行(创造)</span>
+      <span><b>左键</b> 挖掘方块</span><span><b>右键</b> 使用物品 / 放置</span>
+      <span><b>1-9 / 滚轮</b> 选择物品</span><span><b>E</b> 背包与合成</span>
+      <span><b>F3</b> 调试信息</span><span><b>Esc</b> 暂停</span>
+    </div>
+    <div class="settings">
+      <label>视距 <input id="setDist" type="range" min="3" max="10" step="1" value="6"><span id="setDistVal">6</span></label>
+      <label>鼠标灵敏度 <input id="setSens" type="range" min="0.3" max="2.5" step="0.1" value="1"><span id="setSensVal">1.0</span></label>
+      <label>音量 <input id="setVol" type="range" min="0" max="1" step="0.05" value="0.6"><span id="setVolVal">60%</span></label>
+    </div>
+    <div class="hint">世界会生成无限地形 · 存档保存在浏览器本地 · 完全离线可玩</div>
+  </div>
+</div>
+
+<div id="pause" class="screen hidden">
+  <div class="panel pause-panel">
+    <h2>游戏暂停</h2>
+    <div class="pause-info"><span id="pausePos"></span><span id="pauseTime"></span></div>
+    <div class="button-col">
+      <button id="btnResume" class="primary">继续游戏</button>
+      <button id="btnSave">保存游戏</button>
+      <button id="btnQuit">回到主菜单</button>
+    </div>
+    <div class="settings compact">
+      <label>视距 <input id="setDist2" type="range" min="3" max="10" step="1" value="6"><span id="setDist2Val">6</span></label>
+      <label>鼠标灵敏度 <input id="setSens2" type="range" min="0.3" max="2.5" step="0.1" value="1"><span id="setSens2Val">1.0</span></label>
+      <label>音量 <input id="setVol2" type="range" min="0" max="1" step="0.05" value="0.6"><span id="setVol2Val">60%</span></label>
+    </div>
+  </div>
+</div>
+
+<div id="inventory" class="screen hidden">
+  <div class="panel inv-panel-v2">
+    <div class="inv-head">
+      <h2 id="invTitle">物品栏</h2>
+      <span id="invHint">左键拿起/放下 · 右键放下一个 · E / Esc 关闭</span>
+    </div>
+    <div class="craft-row" id="craftRow">
+      <div class="craft-grid" id="craftGrid"></div>
+      <div class="craft-arrow">➜</div>
+      <div class="out-slot inv-slot" id="craftOut" data-kind="out" data-index="0"></div>
+    </div>
+    <div class="creative-row hidden" id="creativeRow">
+      <div class="inv-sub">方块与物品 (点击放入当前选中的快捷栏格)</div>
+      <div class="creative-grid" id="creativeGrid"></div>
+    </div>
+    <div class="armor-row" id="armorRow"></div>
+    <div class="inv-storage" id="invStorage"></div>
+    <div class="inv-hotbar" id="invHotbar"></div>
+    <div class="inv-cursor hidden" id="invCursor"><canvas width="48" height="48"></canvas><span></span></div>
+  </div>
+</div>
+
+<div id="furnaceScreen" class="screen hidden">
+  <div class="panel inv-panel-v2">
+    <div class="inv-head">
+      <h2>熔炉</h2>
+      <span>输入矿石/食物 · 燃料：煤炭 / 木炭 / 木板 / 原木 / 木棍 · E / Esc 关闭</span>
+    </div>
+    <div class="furnace-row">
+      <div class="furnace-col">
+        <div id="furnaceInput" class="inv-slot" data-kind="furnace" data-index="0"></div>
+        <div class="furnace-flame"><div id="furnaceFlameFill"></div></div>
+        <div id="furnaceFuel" class="inv-slot" data-kind="furnace" data-index="1"></div>
+      </div>
+      <div class="furnace-arrow">
+        <i>➜</i>
+        <div class="inv-slot out-slot" id="furnaceOutput" data-kind="furnace" data-index="2"></div>
+        <div class="furnace-progress"><div id="furnaceProgressFill"></div></div>
+      </div>
+    </div>
+    <div class="furnace-tip">火焰 = 燃料剩余 · 绿色进度条 = 冶炼进度</div>
+    <div class="inv-storage" id="furnaceStorage"></div>
+    <div class="inv-hotbar" id="furnaceHotbar"></div>
+    <div class="inv-cursor hidden" id="furnaceCursor"><canvas width="48" height="48"></canvas><span></span></div>
+  </div>
+</div>
+
+<div id="chestScreen" class="screen hidden">
+  <div class="panel inv-panel-v2">
+    <div class="inv-head">
+      <h2 id="chestTitle">箱子</h2>
+      <span>左键拿起/放下 · 右键放下一个 · Shift+点击快速移动 · E / Esc 关闭</span>
+    </div>
+    <div class="chest-grid" id="chestGrid"></div>
+    <div class="inv-storage" id="chestStorage"></div>
+    <div class="inv-hotbar" id="chestHotbar"></div>
+    <div class="inv-cursor hidden" id="chestCursor"><canvas width="48" height="48"></canvas><span></span></div>
+  </div>
+</div>
+
+<div id="hopperScreen" class="screen hidden">
+  <div class="panel inv-panel-v2">
+    <div class="inv-head">
+      <h2>漏斗</h2>
+      <span>左键拿起/放下 · 右键放下一个 · Shift+点击快速移动 · E / Esc 关闭</span>
+    </div>
+    <div class="chest-grid" id="hopperGrid"></div>
+    <div class="furnace-tip">漏斗每 0.5 秒从上方容器抽取物品，并向下方容器推送</div>
+    <div class="inv-storage" id="hopperStorage"></div>
+    <div class="inv-hotbar" id="hopperHotbar"></div>
+    <div class="inv-cursor hidden" id="hopperCursor"><canvas width="48" height="48"></canvas><span></span></div>
+  </div>
+</div>
+
+<div id="villagerScreen" class="screen hidden">
+  <div class="panel villager-panel">
+    <div class="inv-head">
+      <h2 id="villagerTitle">村民交易</h2>
+      <span>点击「交易」用材料换取物品 · 材料不足时按钮禁用 · E / Esc 关闭</span>
+    </div>
+    <div class="trade-list" id="tradeList"></div>
+    <div class="furnace-tip">村民报价固定，可以反复交易</div>
+  </div>
+</div>
+
+<div id="enchantScreen" class="screen hidden">
+  <div class="panel inv-panel-v2">
+    <div class="inv-head">
+      <h2>附魔台</h2>
+      <span>选择一项附魔，消耗经验等级 · E / Esc 关闭</span>
+    </div>
+    <div class="ench-held" id="enchantHeld"></div>
+    <div class="ench-options" id="enchantOptions"></div>
+    <div class="furnace-tip">锋利 +攻击 · 击退 · 火焰附加 · 抢夺 · 效率 +挖掘 · 时运 · 保护 +减伤 · 落地缓冲 · 耐久 概率不磨损</div>
+  </div>
+</div>
+
+<div id="death" class="screen hidden">
+  <div class="panel death-panel">
+    <h2>你死了！</h2>
+    <p id="deathReason"></p>
+    <div class="button-col">
+      <button id="btnRespawn" class="primary">重生</button>
+      <button id="btnDeathMenu">回到主菜单</button>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="hidden">
+  <div class="panel loading-panel">
+    <div class="spinner"></div>
+    <span id="loadingText">正在生成世界…</span>
+  </div>
+</div>
+
+<div id="fatal" class="hidden"></div>
+
+<script src="js/util.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/items.js"></script>
+<script src="js/smelting.js"></script>
+<script src="js/hopper.js"></script>
+<script src="js/redstone.js"></script>
+<script src="js/trading.js"></script>
+<script src="js/enchant.js"></script>
+<script src="js/anvil.js"></script>
+<script src="js/world.js"></script>
+<script src="js/mesher.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/save.js"></script>
+<script src="js/player.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/mobs.js"></script>
+<script src="js/light.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/net.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

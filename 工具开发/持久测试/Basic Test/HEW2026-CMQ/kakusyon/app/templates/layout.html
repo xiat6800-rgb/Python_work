@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} | ART OAK</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+    {% block page_styles %}{% endblock %}
+    <link rel="icon" type="image/svg+xml" href="/static/img/artoak-icon.svg">
+{% if not session.get('user_id') and not auth_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/login-dialog.css') }}">{% endif %}
+</head>
+<body data-authenticated="{{ 'true' if session.get('user_id') else 'false' }}" class="{{ 'auth-page' if auth_page or account_view else 'home-page' }}{% if account_view %} account-page {{ account_class }}{% endif %}">
+    <header class="site-header">
+        <a class="brand" aria-label="ART OAK ホーム" href="{{ url_for('index') }}">
+            <picture>
+                <source media="(max-width: 760px)" srcset="{{ url_for('static', filename='img/artoak-stacked.svg') }}">
+                <img src="{{ url_for('static', filename='img/artoak-wordmark.svg') }}" alt="">
+            </picture>
+        </a>
+        <form class="search" action="{{ url_for('index') }}" method="get" role="search">
+            {% for name in ['category', 'duration'] %}
+                {% for value in request.args.getlist(name) if value %}
+                    <input type="hidden" name="{{ name }}" value="{{ value }}">
+                {% endfor %}
+            {% endfor %}
+            <input type="search" name="search" aria-label="作品名・作家名から検索"
+                   placeholder="作品名・作家名から検索" value="{{ request.args.get('search', '') }}">
+        </form>
+        <nav class="account-links" aria-label="アカウント">
+            {% if log_in or session.get('user_id') %}
+                <a class="button mypage-link" href="{{ url_for('index', view='mypage') }}" aria-label="マイページ" title="マイページ">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <circle cx="12" cy="7" r="4" />
+                        <path d="M4 22v-3a8 8 0 0 1 16 0v3Z" />
+                    </svg>
+                </a>
+                <span>{{ disp_name or session.get('disp_name') or username or session.get('username') }}</span>
+            {% else %}
+                <a class="button" href="{{ url_for('login_page') }}">ログイン</a>
+                <a class="button primary" href="{{ url_for('signup_page') }}">新規登録</a>
+            {% endif %}
+        </nav>
+    </header>
+    {% if auth_page or account_view %}
+        <header class="mobile-heading">
+            <a href="{{ url_for('index', view='mypage') if (account_view and account_view != 'mypage') or auth_page else url_for('index') }}" aria-label="{{ 'マイページ' if (account_view and account_view != 'mypage') or auth_page else 'ホーム' }}へ戻る">←</a>
+            <strong>{{ page_title }}</strong>
+        </header>
+    {% endif %}
+    <aside class="sidebar">
+        <nav aria-label="カテゴリー">
+            <strong>カテゴリー</strong>
+            {% for value, label in [('','全商品'), ('free','free'), ('vehicle','乗り物'), ('animal','動物'), ('insect','昆虫'), ('plant','植物'), ('food','食べ物'), ('chara','キャラクター'), ('domae','堂前和希')] %}
+                <a href="{{ url_for('index', category=value, search=request.args.get('search'), duration=request.args.get('duration')) }}"
+                   {% if request.args.get('category', '') == value %}aria-current="true"{% endif %}>{{ label }}<span class="category-chevron" aria-hidden="true">›</span></a>
+            {% endfor %}
+        </nav>
+    </aside>
+    <main class="site-main">
+        {% block notices %}{% if not auth_page %}{% include 'flash_messages.html' %}{% endif %}{% endblock %}
+        {% block content %}{% endblock %}
+    </main>
+    {% include 'mobile_navigation.html' %}
+    <a class="draw-start" data-member-link href="{{ url_for('setup') }}"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="10" r=".6"/><circle cx="10" cy="6.5" r=".6"/><circle cx="15" cy="7" r=".6"/><circle cx="17" cy="11" r=".6"/></svg><span>お絵描き<br>スタート</span></a>
+{% if not session.get('user_id') and not auth_page %}{% include 'login_dialog.html' %}{% endif %}
+</body>
+</html>

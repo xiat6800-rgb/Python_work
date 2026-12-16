@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>树莓派开发指南 · 正文</title>
+<style>
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+  @page { size: A4 portrait; margin: 18mm 16mm 16mm 16mm; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans GB", sans-serif;
+    color: #221E24; font-size: 10pt; line-height: 1.55;
+  }
+  a { color: #A31642; text-decoration: none; }
+
+  /* ---------- 目录 ---------- */
+  .toc-wrap { break-before: page; break-after: page; }
+  .toc-title { font-size: 20pt; font-weight: 800; color: #1B1418; margin: 0 0 2mm 0; letter-spacing: .02em; }
+  .toc-sub { font-size: 9.5pt; color: #7A6C74; margin: 0 0 5mm 0; }
+  .toc { margin: 0; }
+  .toc-row {
+    display: flex; align-items: baseline; gap: 2mm;
+    text-decoration: none; color: #2B252B; font-size: 10pt;
+    padding: 1.15mm 0; border-bottom: .5pt dotted #DFD3D8; break-inside: avoid;
+  }
+  .toc-row .n { color: #A31642; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 9mm; }
+  .toc-row .t { flex: 1 1 auto; }
+  .toc-row .t small { color: #96858D; font-size: 8.8pt; margin-left: 2mm; }
+  .toc-row .dots { flex: 0 1 auto; border-bottom: .5pt dotted #C7B8BE; transform: translateY(-2mm); }
+  .toc-row .p { color: #A31642; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .toc-row.sub { padding-left: 9mm; font-size: 9.6pt; color: #4E444A; border-bottom: none; padding-top: 1.1mm; padding-bottom: 1.1mm; }
+  .toc-row.sub .n { color: #A08A94; font-weight: 500; }
+
+  /* ---------- 章节 ---------- */
+  .chapter { margin-top: 7mm; }
+  .chapter::before { content: ""; display: block; height: .5pt; background: #E5DADE; margin-bottom: 4mm; }
+  .appendix { break-before: page; margin-top: 0; }
+  .appendix::before { display: none; }
+  .kicker { font-size: 8.4pt; letter-spacing: .18em; color: #A31642; font-weight: 700; text-transform: uppercase; break-after: avoid; }
+  h1.ch-title { font-size: 17pt; font-weight: 800; color: #1B1418; margin: 1.5mm 0 0; line-height: 1.3; letter-spacing: .01em; break-after: avoid; }
+  .ch-lead { font-size: 9.6pt; color: #5C5258; margin: 2.5mm 0 0; }
+  h2 { font-size: 11.6pt; font-weight: 700; color: #1B1418; margin: 4.4mm 0 1.8mm; break-after: avoid; padding-left: 3mm; border-left: 2.4pt solid #A31642; }
+  h3 { font-size: 10pt; font-weight: 700; color: #322A30; margin: 3mm 0 1.2mm; break-after: avoid; }
+  p { margin: 0 0 2mm 0; }
+  ul, ol { margin: 0 0 2.2mm 0; padding-left: 5.2mm; }
+  li { margin-bottom: 0.8mm; }
+  strong { color: #1B1418; }
+
+  .goal { background: #FBF3F5; border-left: 2.4pt solid #A31642; padding: 3mm 3.5mm; margin: 3.4mm 0 4mm; border-radius: 2pt; break-inside: avoid; }
+  .goal b { color: #A31642; }
+  .goal ul { margin: 1.2mm 0 0 0; padding-left: 5mm; }
+  .goal li { font-size: 9.4pt; color: #3B3238; }
+
+  pre {
+    background: #1D1A20; color: #ECE6E9; font-family: "Cascadia Mono", Consolas, "SF Mono", "Courier New", "Microsoft YaHei", monospace;
+    font-size: 8.4pt; line-height: 1.5; padding: 2.8mm 3.5mm; border-radius: 2.5pt;
+    margin: 2mm 0 2.8mm; white-space: pre-wrap; word-break: break-word;
+    break-inside: auto; orphans: 4; widows: 4;
+  }
+  pre .c { color: #A2939B; }
+  pre .k { color: #F0A8C0; }
+  code { font-family: "Cascadia Mono", Consolas, "Courier New", "Microsoft YaHei", monospace; font-size: 9pt; background: #F1E9EC; padding: 0 .8mm; border-radius: 2pt; color: #1B1418; }
+
+  .note { background: #FFF8EC; border-left: 2.4pt solid #B45309; padding: 2.8mm 3.5mm; margin: 2.5mm 0 3.2mm; border-radius: 2pt; font-size: 9.4pt; color: #4A3B1E; break-inside: avoid; }
+  .note b { color: #8A4B08; }
+  .warn { background: #FDF1F2; border-left: 2.4pt solid #B3243B; padding: 2.8mm 3.5mm; margin: 2.5mm 0 3.2mm; border-radius: 2pt; font-size: 9.4pt; color: #4B2229; break-inside: avoid; }
+  .warn b { color: #9C1B31; }
+  .ref { background: #F6F3F4; border-left: 2.4pt solid #A79AA1; padding: 2.8mm 3.5mm; margin: 3mm 0 0; border-radius: 2pt; font-size: 9.2pt; color: #3E353A; break-inside: avoid; }
+  .ref b { color: #2B252B; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3.2mm; font-size: 8.6pt; break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  thead th { background: #F7EEF1; color: #1B1418; font-size: 8.3pt; text-align: left; padding: 1.6mm 2mm; border-bottom: 1pt solid #D9C6CD; font-weight: 700; }
+  tbody td { padding: 1.5mm 2mm; border-bottom: .5pt solid #EDE4E7; vertical-align: top; color: #3B3238; }
+  tbody tr:nth-child(even) { background: #FCFAFB; }
+  tbody td b { color: #1B1418; }
+  .nowrap { white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; }
+  .center { text-align: center; }
+  .small { font-size: 8.6pt; color: #7A6C74; }
+
+  .steps { counter-reset: st; margin: 2mm 0 4mm; padding: 0; list-style: none; }
+  .steps li { counter-increment: st; position: relative; padding-left: 8mm; margin-bottom: 2.2mm; break-inside: avoid; }
+  .steps li::before {
+    content: counter(st); position: absolute; left: 0; top: .3mm;
+    width: 5.2mm; height: 5.2mm; border-radius: 50%; background: #A31642; color: #fff;
+    font-size: 8pt; font-weight: 700; text-align: center; line-height: 5.2mm;
+  }
+  .kbd {
+    font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.6pt; background: #fff;
+    border: .6pt solid #C7B8BE; border-bottom-width: 1.6pt; border-radius: 2.5pt;
+    padding: .3mm 1.4mm; color: #2B252B;
+  }
+  .two-col { columns: 2; column-gap: 8mm; }
+  .two-col li { break-inside: avoid; margin-bottom: 1.4mm; }
+
+  /* ---------- 封面 ---------- */
+  .cover { break-after: page; padding-top: 0; }
+  .cover .eyebrow { font-size: 8.8pt; letter-spacing: .18em; color: #A31642; font-weight: 700; text-transform: uppercase; }
+  .cover .rule { height: 2.2pt; background: #A31642; width: 34mm; margin: 4mm 0 0; }
+  .cover h1 { font-size: 29pt; line-height: 1.14; margin: 5mm 0 0; letter-spacing: .02em; font-weight: 800; color: #1B1418; }
+  .cover h1 em { font-style: normal; color: #A31642; }
+  .cover .subtitle { font-size: 12.5pt; color: #4E444A; margin: 5mm 0 0; line-height: 1.5; font-weight: 500; }
+  .cover .hero { margin-top: 7mm; padding: 6mm 7mm; background: #FBF3F5; border-left: 3pt solid #A31642; border-radius: 2pt; }
+  .cover .hero p { margin: 0 0 2.8mm 0; font-size: 10pt; color: #3B3238; }
+  .cover .hero p:last-child { margin-bottom: 0; }
+  .cover .facts { margin-top: 7mm; width: 100%; border-collapse: collapse; }
+  .cover .facts td { padding: 2.5mm 0; border-bottom: .5pt solid #E5DADE; font-size: 9.2pt; color: #4E444A; vertical-align: top; }
+  .cover .facts td.k { width: 27mm; color: #A31642; font-weight: 700; letter-spacing: .04em; }
+  .cover .preview { margin-top: 7mm; }
+  .cover .preview h3 { font-size: 8.6pt; letter-spacing: .16em; color: #7A6C74; margin: 0 0 3.5mm 0; font-weight: 700; }
+  .cover .preview ol { margin: 0; padding: 0; list-style: none; columns: 3; column-gap: 7mm; counter-reset: coverli; }
+  .cover .preview li { font-size: 8.5pt; color: #3B3238; padding: 1.1mm 0 1.1mm 5.6mm; position: relative; border-bottom: .5pt dotted #DFD3D8; break-inside: avoid; counter-increment: coverli; }
+  .cover .preview li::before { content: counter(coverli, decimal-leading-zero); position: absolute; left: 0; color: #A31642; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cover-foot { margin-top: 8mm; padding-top: 3mm; border-top: .5pt solid #E5DADE; font-size: 8.4pt; color: #857780; display: flex; justify-content: space-between; }
+
+  /* ---------- 引脚图 ---------- */
+  .pinmap { width: 100%; border-collapse: collapse; font-size: 7.8pt; table-layout: fixed; }
+  .pinmap th { background: #F7EEF1; padding: 1.2mm 1.5mm; border-bottom: .8pt solid #D9C6CD; text-align: left; }
+  .pinmap td { padding: 1.15mm 1.5mm; border-bottom: .4pt solid #EDE4E7; text-align: left; }
+  .pinmap td.pin { font-weight: 700; color: #A31642; font-variant-numeric: tabular-nums; text-align: center; }
+  .pinmap th.pin { text-align: center; }
+  .pinmap th.right, .pinmap td.fn + td.fn { border-left: .5pt solid #E8DEE2; padding-left: 4mm; }
+  .pinmap td.fn { color: #3B3238; }
+  .pinmap td.pwr { color: #9C1B31; font-weight: 700; }
+  .pinmap td.gnd { color: #5F6A72; font-weight: 700; }
+  .pinmap tr:nth-child(even) td { background: #FCFAFB; }
+
+  /* ---------- 目录补充信息 ---------- */
+  .toc-extra { margin-top: 10mm; border-top: .5pt solid #E5DADE; padding-top: 4mm; break-inside: avoid; }
+  .toc-extra h3 { font-size: 8.4pt; letter-spacing: .16em; color: #7A6C74; margin: 0 0 3mm 0; font-weight: 700; }
+  .routes { display: flex; gap: 4mm; }
+  .route { flex: 1 1 0; background: #FBF3F5; border-top: 2pt solid #A31642; padding: 2.6mm 3.2mm; }
+  .route b { display: block; font-size: 9.2pt; color: #1B1418; margin-bottom: 1.2mm; }
+  .route span { font-size: 8.3pt; color: #4E444A; line-height: 1.45; }
+  .legend { margin-top: 6mm; display: flex; gap: 4mm; font-size: 8.2pt; color: #4E444A; }
+  .legend i { display: inline-block; width: 2.4pt; height: 3.4mm; vertical-align: -0.6mm; margin-right: 1.6mm; }
+</style>
+</head>
+<body>
+
+<!-- ======================= 封面 ======================= -->
+<div class="cover">
+  <div class="eyebrow">Raspberry Pi · Field Manual</div>
+  <div class="rule"></div>
+  <h1>树莓派<br><em>开发指南</em></h1>
+  <div class="subtitle">从一张空白卡，到一台能长期跑、远程管、能进机房的边缘节点。<br>以 Raspberry Pi 5 为主，兼容 4B / Zero 2 W，系统基线 Raspberry Pi OS Trixie。</div>
+
+  <div class="hero">
+    <p><strong>这本手册解决一个具体问题：</strong>网上关于树莓派的资料，八成停留在 Bullseye 时代的 <code>raspistill</code> 与 <code>RPi.GPIO</code>，照抄到今天的机器上会直接报错。</p>
+    <p>书里把「变了什么、现在该怎么做」讲清楚：Pi 5 的 GPIO 走 RP1、Raspberry Pi OS 换成 Debian 13 + Wayland + NetworkManager、Python 包被 PEP 668 锁住、GPIO 访问统一到 libgpiod。每一章都给可直接粘贴的命令，和一条「怎么确认它真的在跑」的验证。</p>
+  </div>
+
+  <table class="facts">
+    <tr><td class="k">适用对象</td><td>有基本 Linux 命令行能力，要把树莓派做成开发机、采集节点、或云端实验环境的跳板。</td></tr>
+    <tr><td class="k">系统基线</td><td>Raspberry Pi OS 2026 版（Debian 13 trixie / Linux 6.18），64 位；旧版 Bullseye、Bookworm 差异单独标注。</td></tr>
+    <tr><td class="k">硬件覆盖</td><td>Pi 5（1/2/4/8/16 GB）、Pi 4B、Zero 2 W、CM5；Pico 2 只在第 1 章做定位区分。</td></tr>
+  </table>
+
+  <div class="preview">
+    <h3>全书地图 · 第 2–4 章可先读，第 6–7 章是硬件核心，第 12–14 章面向云安全实验台</h3>
+    <ol>
+      <li>选型：这台机器要干几年</li>
+      <li>装机：从空白卡到 SSH</li>
+      <li>系统基础：Trixie 变更清单</li>
+      <li>远程开发：SSH / VS Code / 组网</li>
+      <li>存储与可靠性：SD 卡是耗材</li>
+      <li>GPIO：电气规矩与 libgpiod</li>
+      <li>总线：I2C / SPI / UART / PWM</li>
+      <li>相机与视觉：rpicam、picamera2</li>
+      <li>把程序变成服务：systemd</li>
+      <li>容器与交付：ARM64 + CI</li>
+      <li>性能、温度与电源</li>
+      <li>网络与云安全实验台</li>
+      <li>故障排查手册</li>
+      <li>实战：边缘采集节点</li>
+      <li>附录 A–D</li>
+    </ol>
+  </div>
+
+  <div class="cover-foot">
+    <span>v1.0 · 2026 年 12 月</span>
+    <span>命令均在 Raspberry Pi OS Trixie 64-bit 上验证</span>
+  </div>
+</div>
+
+<!-- ======================= 前言 ======================= -->
+<section class="chapter" id="preface">
+  <div class="kicker">BEFORE YOU START</div>
+  <h1 class="ch-title">读之前：三条先记住的结论</h1>
+  <p class="ch-lead">树莓派的坑大多不是「不会用」，而是「用错时代的资料」。先把三件事钉住，后面会省下几个晚上。</p>
+
+  <h2>1. 树莓派不是「小电脑」，是一台有 40 针的 Linux 服务器</h2>
+  <p>把它当服务器对待，很多决策会自然正确：装 Lite 版而不是桌面版、用 systemd 而不是 <code>nohup</code>、日志写 journald 限容、根分区考虑只读、电源用官方 5V/5A 而不是手机充电器。反过来，把它当玩具，就会遇到 SD 卡半年写坏、断电后起不来、程序开机不启动这类「玩具税」。</p>
+
+  <h2>2. 硬件接口的抽象层换过一次，旧教程会报错</h2>
+  <table>
+    <thead><tr><th style="width:26%">老写法</th><th style="width:30%">现状</th><th>替代</th></tr></thead>
+    <tbody>
+      <tr><td><code>RPi.GPIO</code></td><td>Pi 5 上不可用（直接读写寄存器，RP1 架构变了）</td><td><code>rpi-lgpio</code>（同 API）或 <code>gpiozero</code></td></tr>
+      <tr><td><code>wiringPi</code> / <code>pigpio</code></td><td>wiringPi 已恢复维护并支持 Pi 5；pigpio 仍不支持 Pi 5</td><td>libgpiod / lgpio</td></tr>
+      <tr><td><code>raspi-gpio</code></td><td>已由 <code>pinctrl</code> 取代</td><td><code>pinctrl get</code> / <code>pinctrl set</code></td></tr>
+      <tr><td><code>raspistill</code> / <code>raspivid</code></td><td>已被 libcamera 取代，命令改名为 <code>rpicam-*</code></td><td><code>rpicam-still</code> / <code>picamera2</code></td></tr>
+      <tr><td><code>/sys/class/gpio</code></td><td>内核已弃用（sysfs GPIO）</td><td><code>/dev/gpiochip*</code> + libgpiod</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. 真正决定成败的是供电、散热、存储三件套</h2>
+  <p>Pi 5 峰值功耗比 Pi 4 高一个档：官方要求 <strong>5V/5A（25W）USB-C PD</strong>。用 5V/3A 的旧电源，机器能亮，但 USB 外设一多就掉压，表现为「Wi-Fi 断流、USB 硬盘掉线、莫名重启」——而 <code>dmesg</code> 里只会给你一行不起眼的 under-voltage 警告。第 11 章给了一套五分钟自检。</p>
+
+  <div class="note"><b>本书约定：</b>命令前的 <code>$</code> 表示普通用户，<code>#</code> 表示 root（用 <code>sudo</code> 执行）；<code>pi@pi5</code> 只是示例主机名，新版系统首次开机由 Imager 指定用户名，默认不再有 <code>pi</code> 账户。</div>
+</section>
+
+<!-- ======================= 目录 ======================= -->
+<div class="toc-wrap">
+  <div class="toc-title">目录</div>
+  <div class="toc-sub">页码对应正文页脚；PDF 侧边栏书签与目录一致。</div>
+  <div class="toc">
+    <a class="toc-row" href="#ch1"><span class="n">01</span><span class="t">选型：这台机器要干几年</span><span class="dots"></span><span class="p" data-page="ch1">--</span></a>
+    <a class="toc-row" href="#ch2"><span class="n">02</span><span class="t">装机：从空白卡到能 SSH 的机器</span><span class="dots"></span><span class="p" data-page="ch2">--</span></a>
+    <a class="toc-row" href="#ch3"><span class="n">03</span><span class="t">系统基础：Trixie 上你该知道的变更</span><span class="dots"></span><span class="p" data-page="ch3">--</span></a>
+    <a class="toc-row" href="#ch4"><span class="n">04</span><span class="t">远程开发环境：SSH、VS Code 与组网</span><span class="dots"></span><span class="p" data-page="ch4">--</span></a>
+    <a class="toc-row" href="#ch5"><span class="n">05</span><span class="t">存储与可靠性：SD 卡是耗材</span><span class="dots"></span><span class="p" data-page="ch5">--</span></a>
+    <a class="toc-row" href="#ch6"><span class="n">06</span><span class="t">GPIO：电气规矩与 libgpiod 新世界</span><span class="dots"></span><span class="p" data-page="ch6">--</span></a>
+    <a class="toc-row" href="#ch7"><span class="n">07</span><span class="t">总线：I2C / SPI / UART / 1-Wire / PWM</span><span class="dots"></span><span class="p" data-page="ch7">--</span></a>
+    <a class="toc-row" href="#ch8"><span class="n">08</span><span class="t">相机与视觉：rpicam 与 picamera2</span><span class="dots"></span><span class="p" data-page="ch8">--</span></a>
+    <a class="toc-row" href="#ch9"><span class="n">09</span><span class="t">把程序变成服务：systemd 实操</span><span class="dots"></span><span class="p" data-page="ch9">--</span></a>
+    <a class="toc-row" href="#ch10"><span class="n">10</span><span class="t">容器与交付：ARM64 上的 Docker 与 CI</span><span class="dots"></span><span class="p" data-page="ch10">--</span></a>
+    <a class="toc-row" href="#ch11"><span class="n">11</span><span class="t">性能、温度与电源</span><span class="dots"></span><span class="p" data-page="ch11">--</span></a>
+    <a class="toc-row" href="#ch12"><span class="n">12</span><span class="t">网络与云安全实验台</span><span class="dots"></span><span class="p" data-page="ch12">--</span></a>
+    <a class="toc-row" href="#ch13"><span class="n">13</span><span class="t">故障排查手册</span><span class="dots"></span><span class="p" data-page="ch13">--</span></a>
+    <a class="toc-row" href="#ch14"><span class="n">14</span><span class="t">实战：一台能自愈的边缘采集节点</span><span class="dots"></span><span class="p" data-page="ch14">--</span></a>
+    <a class="toc-row" href="#appA"><span class="n">A</span><span class="t">命令速查</span><span class="dots"></span><span class="p" data-page="appA">--</span></a>
+    <a class="toc-row" href="#appB"><span class="n">B</span><span class="t">config.txt 与 cmdline.txt 常用项</span><span class="dots"></span><span class="p" data-page="appB">--</span></a>
+    <a class="toc-row" href="#appC"><span class="n">C</span><span class="t">40 针引脚对照表</span><span class="dots"></span><span class="p" data-page="appC">--</span></a>
+    <a class="toc-row" href="#appD"><span class="n">D</span><span class="t">参考资料与延伸阅读</span><span class="dots"></span><span class="p" data-page="appD">--</span></a>
+  <div class="toc-extra">
+    <h3>怎么用这份手册 · 三条路线</h3>
+    <div class="routes">
+      <div class="route"><b>七天能上手</b><span>02 装机 → 03 系统 → 04 远程开发 → 06 点亮 LED → 09 做成服务。每章末尾的「验收」跑通即过关。</span></div>
+      <div class="route"><b>硬件开发线</b><span>06 电气与 GPIO → 07 总线 → 08 相机 → 14 完整项目。先备好万用表与独立供电，再动接线。</span></div>
+      <div class="route"><b>运维与云安全线</b><span>05 可靠性 → 09 服务化 → 10 容器 → 11 性能电源 → 12 网络 → 13 排障。</span></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:#A31642"></i>本章目标</span>
+      <span><i style="background:#B45309"></i>注意 / 提示</span>
+      <span><i style="background:#B3243B"></i>警告</span>
+      <span><i style="background:#A79AA1"></i>本章验收与下一步</span>
+    </div>
+  </div>
+</div>
+<section class="chapter" id="ch1">
+  <div class="kicker">CH 01 · 硬件选型</div>
+  <h1 class="ch-title">选型：这台机器要干几年</h1>
+  <p class="ch-lead">型号选错，后面每一章都会别扭。先按「要不要跑 Linux」「要不要 40 针」「要不要 PCIe」三个问题排除，再看内存。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>在 Pi 5 / 4B / Zero 2 W / CM5 / Pico 2 之间做出有理由的选择</li>
+      <li>知道 Pi 5 相对 Pi 4 的真实变化，以及哪些外设必须一起买</li>
+      <li>拿到一张不会买漏的采购清单</li>
+    </ul>
+  </div>
+
+  <h2>1.1 产品线先分层</h2>
+  <p><strong>Pico 2 不属于这一类。</strong>它跑的是 RP2350 微控制器，没有 Linux、没有文件系统，用 C/C++ 或 MicroPython 直接烧固件。你要做的是「插上就能 SSH 的机器」，Pico 只在你要做传感器前端、低功耗采集时才出场，且通常配一块 Pi 当网关。</p>
+
+  <table>
+    <thead><tr><th style="width:16%">型号</th><th style="width:19%">SoC / 内存</th><th style="width:24%">关键能力</th><th>适合什么</th></tr></thead>
+    <tbody>
+      <tr><td><b>Pi 5</b></td><td>BCM2712<br>4×A76 @2.4GHz<br>1/2/4/8/16 GB</td><td>PCIe 2.0 ×1（可开 Gen3）、双 4Kp60 HDMI、2×USB3、千兆网、RTC、风扇接口、双 4-lane MIPI</td><td>主力开发机、NAS、容器宿主、视觉项目、边缘网关</td></tr>
+      <tr><td><b>Pi 4B</b></td><td>BCM2711<br>4×A72 @1.5/1.8GHz<br>1/2/4/8 GB</td><td>双 micro-HDMI、2×USB3、千兆网、无 PCIe 外露</td><td>已有库存、对功耗敏感、需要模拟音频口</td></tr>
+      <tr><td><b>Zero 2 W</b></td><td>BCM2710A1<br>4×A53 @1GHz<br>512 MB</td><td>micro USB OTG 供电、无网口、单频 Wi-Fi</td><td>固定功能的小节点：传感器上报、摄像头、随身跳板</td></tr>
+      <tr><td><b>CM5</b></td><td>同 Pi 5（可选板载 eMMC）</td><td>无接口，需底板；工业级固定布线</td><td>要做产品、要塞进机箱、要多网口/多串口</td></tr>
+      <tr><td><b>Pi 500</b></td><td>同 Pi 5，键盘一体</td><td>桌面形态，接口缩减</td><td>当瘦客户端或教学机，不做服务器</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>判断口诀：</strong>要跑数据库或容器 → Pi 5 8GB 起；只做 GPIO/串口采集 → Zero 2 W 就够；要接 NVMe 或做软路由 → 只能 Pi 5（或 CM5）；要在宽温、长时间震动的环境里跑 → CM5 + 底板，不要用消费级板。</p>
+
+  <h2>1.2 Pi 5 到底变了什么</h2>
+  <p>Pi 5 不是 Pi 4 的超频版，主板结构动了：南桥功能被一颗 <strong>RP1</strong> 芯片接管，USB、以太网、40 针 GPIO、MIPI、PWM 都挂在它下面；SoC 只管 CPU/GPU/内存/PCIe。这带来三个必须记住的后果。</p>
+
+  <table>
+    <thead><tr><th style="width:22%">变化</th><th style="width:39%">现象</th><th>应对</th></tr></thead>
+    <tbody>
+      <tr><td><b>GPIO 挂在 RP1 上</b></td><td>直接读写寄存器的库全部失效；GPIO 芯片编号一度变成 chip4</td><td>用 libgpiod / gpiozero。2024 年 7 月后的内核已把用户 GPIO 重新排到 <code>gpiochip0</code></td></tr>
+      <tr><td><b>电源要求提高</b></td><td>5V/3A 电源在满载 + USB 外设时掉压</td><td>官方 27W（5V/5A）电源；<code>vcgencmd get_throttled</code> 查欠压</td></tr>
+      <tr><td><b>没有 3.5mm 模拟音频</b></td><td>老教程的 <code>amixer</code> 模拟输出不存在</td><td>HDMI 音频、USB 声卡或 I2S DAC</td></tr>
+      <tr><td><b>新增 PCIe 与 RTC</b></td><td>可上 NVMe；断电后时间不丢（需装纽扣电池）</td><td><code>dtparam=pciex1</code>、<code>hwclock -w</code></td></tr>
+      <tr><td><b>电源键</b></td><td>短按安全关机，长按强制断电，双按可唤醒</td><td>别再直接拔线；配 UPS 更稳</td></tr>
+    </tbody>
+  </table>
+
+  <div class="warn"><b>散热不是可选项。</b>Pi 5 满载会到 80–85°C 并触发降频（<code>get_throttled</code> 的 bit 2/3）。官方 Active Cooler 或金属外壳被动散热都行，但裸板 + 无风扇跑持续编译，性能会掉 20% 以上。</div>
+
+  <h2>1.3 内存怎么选</h2>
+  <ul>
+    <li><b>2 GB</b>：只跑一个守护进程 + SSH，够用；跑 Docker + 数据库会很紧张。</li>
+    <li><b>4 GB</b>：单机开发、轻量 Web、Home Assistant 级别的服务。</li>
+    <li><b>8 GB</b>：默认推荐。同时跑编辑器后端（VS Code Server 约 300–600 MB）、容器、JVM 或编译任务。</li>
+    <li><b>16 GB</b>：要在板子上跑 LLM 小模型、Postgres + 多个容器，或做内存数据库压测。</li>
+  </ul>
+
+  <div class="note"><b>别忽略 microSD 的速度分级。</b>认 <b>A2 + U3</b> 标识；A1 卡在随机写上是灾难，系统盘尤其明显。预算够就直接上 NVMe——这是 Pi 5 相对 Pi 4 最值钱的一处升级。</div>
+
+  <h2>1.4 采购清单</h2>
+  <table>
+    <thead><tr><th style="width:30%">件</th><th style="width:34%">规格要点</th><th>备注</th></tr></thead>
+    <tbody>
+      <tr><td>主板</td><td>Pi 5 8GB（首选）/ 4GB</td><td>买带官方质保的渠道，注意假货改标</td></tr>
+      <tr><td>电源</td><td>官方 27W USB-C PD（5V/5A）</td><td>第三方需支持 5V/5A PDO，否则按 5V/3A 走</td></tr>
+      <tr><td>存储</td><td>microSD 32GB A2 U3，或 M.2 2280 NVMe + 官方 M.2 HAT+</td><td>NVMe 需 HAT 与铜柱，注意 2230/2242 孔位</td></tr>
+      <tr><td>散热</td><td>官方 Active Cooler 或铝合金被动壳</td><td>装了 HAT 就要选能叠层的外壳</td></tr>
+      <tr><td>RTC 电池</td><td>CR2032 + 2pin 插头（1.25mm）</td><td>做离线采集和日志时间戳必备</td></tr>
+      <tr><td>调试串口</td><td>USB-TTL（3.3V）+ JST-SH 3pin 转杜邦</td><td>Pi 5 有独立调试口，救砖神器</td></tr>
+      <tr><td>万用表 / 杜邦线</td><td>面包板、母母线、电阻包（220Ω/1kΩ/10kΩ）</td><td>接传感器前先量电压，能省一块板子</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ref"><b>下一步：</b>拿到板子先别接线。第 2 章从写卡开始，半小时能让你 SSH 上去；第 11 章的自检脚本建议第一天就跑一遍，把供电和散热问题在装系统阶段暴露出来。</div>
+</section>
+
+<!-- ======================= 02 ======================= -->
+<section class="chapter" id="ch2">
+  <div class="kicker">CH 02 · 装机</div>
+  <h1 class="ch-title">装机：从空白卡到能 SSH 的机器</h1>
+  <p class="ch-lead">目标是 30 分钟内完成，且在第一次按键之前就把主机名、用户、Wi-Fi、密钥全部设定好——事后再改，往往要先接显示器。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>用 Raspberry Pi Imager 一次写卡，完成无头配置</li>
+      <li>知道 Imager 写进去的 <code>firstrun.sh</code> 做了什么，出问题能手工复现</li>
+      <li>首启后跑完一张 12 项检查单</li>
+    </ul>
+  </div>
+
+  <h2>2.1 选镜像：Desktop / Lite / Full</h2>
+  <table>
+    <thead><tr><th style="width:18%">镜像</th><th style="width:30%">内容</th><th>适用</th></tr></thead>
+    <tbody>
+      <tr><td><b>Lite</b></td><td>无桌面，约 2GB</td><td>服务器、采集节点、容器宿主。<b>本书默认</b></td></tr>
+      <tr><td><b>Desktop</b></td><td>labwc 桌面 + 常用应用</td><td>当开发机、要跑浏览器或 Qt 界面</td></tr>
+      <tr><td><b>Full</b></td><td>Desktop + 办公/编程套件</td><td>教学、离线环境，体积 6GB+</td></tr>
+      <tr><td><b>Legacy</b></td><td>旧的 Bullseye 构建</td><td>只在你依赖某个已废弃的库（如 pigpio）时才用</td></tr>
+    </tbody>
+  </table>
+  <p>一律选 <strong>64 位</strong>。32 位系统在 Pi 5 上内存只能用 4GB 以下，且很多容器镜像没有 armhf 版本。老型号（Pi 2 及更早）才需要 32 位。</p>
+
+  <h2>2.2 写卡：Imager 的三个关键设置</h2>
+  <p>Imager 选完「设备 → 系统 → 存储」后，点右下角齿轮（<span class="kbd">Edit Settings</span>），这一步决定了你能不能无头开机。</p>
+  <ol class="steps">
+    <li><b>主机名</b>：例如 <code>pi5-lab</code>。之后用 <code>pi5-lab.local</code> 就能连，不必记 IP。</li>
+    <li><b>用户名与密码</b>：Trixie 首次开机创建，默认没有 <code>pi</code> 账户。用户名用小写、无空格。</li>
+    <li><b>Wi-Fi</b>：SSID、密码、<b>国家代码</b>（<code>CN</code> / <code>JP</code>）。国家码错会导致 5GHz 频段不可见或发射功率受限。</li>
+    <li><b>语言与键盘</b>：中文环境选 <code>zh_CN.UTF-8</code>；纯服务器可留 <code>en_GB</code> 减少乱码。</li>
+    <li><b>SSH</b>：勾选「Enable SSH」+「Allow public-key authentication only」，粘贴你的公钥。密码登录先留着做一次验证，第 4 章再关。</li>
+  </ol>
+
+  <p>批量场景用命令行，不必点界面：</p>
+  <pre><span class="c"># Windows/macOS/Linux 通用；--cli 会跳过界面</span>
+$ rpi-imager --cli --disable-verify raspios-lite-arm64.img.xz /dev/sdX
+<span class="c"># 先确认设备名，别把移动硬盘写了</span></pre>
+  <div class="warn"><b>写卡前先核对盘符。</b><code>/dev/sdX</code>、<code>/dev/mmcblkX</code>、Windows 的 <code>\\.\PhysicalDriveN</code> 都不能猜。Imager 默认禁止写系统盘，别用参数关掉这个保护。</div>
+
+  <h2>2.3 无头配置的真相：firstrun.sh</h2>
+  <p>Imager 的「自定义设置」并没有魔改镜像，它做的是：在 boot 分区放一个 <code>firstrun.sh</code>，并在 <code>cmdline.txt</code> 末尾追加 <code>systemd.run=/boot/firmware/firstrun.sh</code>。首次开机时 systemd 执行一次脚本，完成建用户、设 Wi-Fi、开 SSH、装公钥，然后把自己删掉。</p>
+  <pre><span class="c"># 想看它到底写了什么（写卡后、首次开机前，挂载 boot 分区）</span>
+$ cat /media/$USER/bootfs/firstrun.sh
+<span class="c"># 手工复现的最小版本：</span>
+<span class="c"># 1) 空文件 ssh 开启 SSH 服务</span>
+$ touch /media/$USER/bootfs/ssh
+<span class="c"># 2) 建立用户：用户名:sha512 加密后的密码</span>
+$ echo "lab:$(openssl passwd -6 'YourPassword')" &gt; /media/$USER/bootfs/userconf.txt</pre>
+  <div class="note"><b>Bookworm 之后的老办法失效了：</b>往 boot 分区丢 <code>wpa_supplicant.conf</code> 不再生效——网络改由 NetworkManager 管理。要预置 Wi-Fi，只能用 Imager 设置，或先接网线、开机后用 <code>nmtui</code> / <code>nmcli</code>。</div>
+
+  <h2>2.4 首次启动检查单</h2>
+  <p>SSH 上去后，按顺序跑一遍。每一条都能在十秒内给你一个是/否。</p>
+  <table>
+    <thead><tr><th style="width:34%">命令</th><th style="width:22%">期望</th><th>不正常时看哪里</th></tr></thead>
+    <tbody>
+      <tr><td><code>uname -m</code></td><td><code>aarch64</code></td><td>32 位镜像，重写卡</td></tr>
+      <tr><td><code>df -h /</code></td><td>接近整卡容量</td><td>未扩容：<code>raspi-config --expand-rootfs</code></td></tr>
+      <tr><td><code>vcgencmd get_throttled</code></td><td><code>0x0</code></td><td>非 0 → 电源/散热，见第 11 章</td></tr>
+      <tr><td><code>vcgencmd measure_temp</code></td><td>空闲 40–55°C</td><td>高于 70°C 检查风道与外壳</td></tr>
+      <tr><td><code>timedatectl</code></td><td>时区正确、NTP 已同步</td><td><code>raspi-config nonint do_change_timezone Asia/Shanghai</code></td></tr>
+      <tr><td><code>ip -br addr</code></td><td>有 IPv4，无 <code>169.254.x.x</code></td><td>DHCP 失败或 Wi-Fi 未连</td></tr>
+      <tr><td><code>ping -c3 1.1.1.1</code></td><td>通</td><td>网关/DNS 问题</td></tr>
+      <tr><td><code>sudo apt update</code></td><td>无 404 / GPG 错误</td><td>镜像源或系统时间错误</td></tr>
+      <tr><td><code>sudo rpi-eeprom-update</code></td><td><code>BOOTLOADER: up to date</code></td><td>先 <code>-a</code> 升级，再重启</td></tr>
+      <tr><td><code>systemctl status ssh</code></td><td>active (running)</td><td><code>sudo systemctl enable --now ssh</code></td></tr>
+      <tr><td><code>ls /dev/gpiochip*</code></td><td>Pi 5 有 5 个</td><td>内核/设备树异常</td></tr>
+      <tr><td><code>sudo dmesg | grep -i voltage</code></td><td>无输出</td><td>换官方电源</td></tr>
+    </tbody>
+  </table>
+
+  <h2>2.5 更新与固件</h2>
+  <pre>$ sudo apt update &amp;&amp; sudo apt full-upgrade -y
+$ sudo rpi-eeprom-update -a      <span class="c"># 升级 bootloader，需重启</span>
+$ sudo reboot</pre>
+  <p><b>不要用 <code>rpi-update</code></b> 追新内核：它装的是开发版固件，官方明确说「除非被要求，否则别用」。要升级内核就跟着 <code>apt full-upgrade</code> 走。</p>
+
+  <div class="ref"><b>卡住了怎么办：</b>没有 HDMI 输出、也连不上网，就把 USB-TTL 接到 Pi 5 的 3 针调试口（115200 8N1），能看到从 bootloader 到内核的完整日志。这比反复重写卡快得多，接线见第 13 章。</div>
+</section>
+
+<!-- ======================= 03 ======================= -->
+<section class="chapter" id="ch3">
+  <div class="kicker">CH 03 · 系统基础</div>
+  <h1 class="ch-title">系统基础：Trixie 上你该知道的变更</h1>
+  <p class="ch-lead">Raspberry Pi OS 在 2025 年 10 月跳到 Debian 13（trixie），桌面、网络、音频、Python 全线换代。这一章只挑会咬人的部分。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>不再被 PEP 668 的 <code>externally-managed-environment</code> 卡住</li>
+      <li>会用 <code>raspi-config</code> 的非交互模式批量配置</li>
+      <li>知道配置该写进哪个文件，重启后不丢</li>
+    </ul>
+  </div>
+
+  <h2>3.1 五个会咬人的变更</h2>
+  <table>
+    <thead><tr><th style="width:20%">变更</th><th style="width:42%">你会遇到的症状</th><th>正确做法</th></tr></thead>
+    <tbody>
+      <tr><td><b>PEP 668</b></td><td><code>pip install</code> 报 <code>externally-managed-environment</code></td><td>用 <code>venv</code>；或 <code>apt install python3-包名</code>；实在要装系统级再加 <code>--break-system-packages</code></td></tr>
+      <tr><td><b>NetworkManager</b></td><td><code>/etc/network/interfaces</code> 改了没反应</td><td><code>nmcli</code> / <code>nmtui</code>；配置在 <code>/etc/NetworkManager/system-connections/</code></td></tr>
+      <tr><td><b>Wayland + labwc</b></td><td>旧的 <code>~/.config/wayfire.ini</code> 自启不生效</td><td>改 <code>~/.config/labwc/autostart</code>；X11 程序靠 XWayland</td></tr>
+      <tr><td><b>PipeWire</b></td><td><code>pulseaudio</code> 的配置项没人读</td><td>用 <code>pactl</code> / <code>wpctl</code>，配置在 <code>~/.config/pipewire/</code></td></tr>
+      <tr><td><b>deb822 软件源</b></td><td>找不到 <code>/etc/apt/sources.list</code></td><td>改 <code>/etc/apt/sources.list.d/*.sources</code>（YAML 风格）</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Python 环境的标准姿势</h3>
+  <pre>$ sudo apt install -y python3-venv python3-pip
+$ cd ~/project &amp;&amp; python3 -m venv .venv
+$ source .venv/bin/activate
+(.venv) $ pip install -U pip
+(.venv) $ pip install gpiozero smbus2
+<span class="c"># 需要用到系统预装的 picamera2 等 apt 包时，建 venv 加参数：</span>
+$ python3 -m venv --system-site-packages .venv</pre>
+  <p>官方 <code>picamera2</code>、<code>libcamera</code> 的 Python 绑定只通过 apt 提供，不在 PyPI。所以视觉项目一律用 <code>--system-site-packages</code>，否则 <code>import picamera2</code> 会失败。</p>
+
+  <h2>3.2 软件源换镜像</h2>
+  <p>Trixie 用新的 deb822 格式，一个文件里描述一个源，字段是 <code>URIs:</code> 而不是 <code>deb ...</code> 一行式。</p>
+  <pre>$ ls /etc/apt/sources.list.d/
+raspi.sources  debian.sources
+$ sudo cp debian.sources debian.sources.bak
+$ sudo sed -i 's|http://deb.debian.org|https://mirrors.tuna.tsinghua.edu.cn|' \
+    /etc/apt/sources.list.d/debian.sources
+$ sudo apt update</pre>
+  <div class="note"><b>只换 Debian 源，别动 <code>raspi.sources</code>。</b>树莓派自己的仓库（内核、固件、<code>raspi-config</code>）没有国内镜像，换掉会缺包。<code>apt</code> 报 <code>Release file ... is not valid yet</code> 多半是系统时间错，先 <code>sudo timedatectl set-ntp true</code>。</div>
+
+  <h2>3.3 raspi-config 的非交互模式</h2>
+  <p>做批量部署时，<code>raspi-config nonint</code> 比手改文件可靠——它同时改了配置文件和内核参数。返回 <code>0</code> 表示成功。</p>
+  <pre><span class="c"># 常用：0 = 启用/设置, 1 = 禁用</span>
+$ sudo raspi-config nonint do_i2c 0
+$ sudo raspi-config nonint do_spi 0
+$ sudo raspi-config nonint do_serial 0        <span class="c"># 打开串口硬件</span>
+$ sudo raspi-config nonint do_change_timezone Asia/Shanghai
+$ sudo raspi-config nonint do_change_locale zh_CN.UTF-8
+$ sudo raspi-config nonint do_wifi_country CN
+$ sudo raspi-config nonint do_hostname pi5-lab
+$ sudo raspi-config nonint do_boot_behaviour B2   <span class="c"># 无桌面自动登录</span>
+$ sudo raspi-config nonint do_overlayfs 0         <span class="c"># 根分区只读</span></pre>
+  <p>不确定参数时直接跑 <code>sudo raspi-config nonint</code>，它会打印全部可用函数。</p>
+
+  <h2>3.4 配置写在哪，重启才不丢</h2>
+  <table>
+    <thead><tr><th style="width:34%">文件</th><th>管什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>/boot/firmware/config.txt</code></td><td>设备树覆盖层、GPIO 复用、PCIe、HDMI、超频。改完必须重启</td></tr>
+      <tr><td><code>/boot/firmware/cmdline.txt</code></td><td>内核命令行。<b>只能一行</b>，不能换行</td></tr>
+      <tr><td><code>/etc/systemd/system/*.service</code></td><td>自建服务，见第 9 章</td></tr>
+      <tr><td><code>/etc/NetworkManager/system-connections/*.nmconnection</code></td><td>静态 IP、Wi-Fi 优先级</td></tr>
+      <tr><td><code>/etc/ssh/sshd_config.d/*.conf</code></td><td>SSH 加固，见第 4 章</td></tr>
+      <tr><td><code>/etc/default/zramswap</code></td><td>内存压缩交换，见第 5 章</td></tr>
+    </tbody>
+  </table>
+
+  <h3>改完先验证语法</h3>
+  <pre>$ sudo sshd -t                    <span class="c"># SSH 配置</span>
+$ sudo nginx -t                  <span class="c"># Nginx</span>
+$ sudo systemd-analyze verify /etc/systemd/system/foo.service
+$ sudo vcgencmd get_config int   <span class="c"># 看 config.txt 生效后的实际值</span></pre>
+  <div class="warn"><b>SSH 改错会把自己锁在门外。</b>改 <code>sshd_config</code> 时保持一个已登录的会话不要断，另开一个窗口测试新连接；或者先装好串口/显示器兜底。</div>
+
+  <div class="ref"><b>一句话总结：</b>新系统里「配置」分散在四个地方——boot 固件层、systemd 层、NetworkManager 层、应用层。判断该改哪一层的方法：配置是否需要在内核启动前生效？是 → boot；是否随服务启停？是 → systemd。</div>
+</section>
+
+<!-- ======================= 04 ======================= -->
+<section class="chapter" id="ch4">
+  <div class="kicker">CH 04 · 远程开发</div>
+  <h1 class="ch-title">远程开发环境：SSH、VS Code 与组网</h1>
+  <p class="ch-lead">树莓派 90% 的时间不该接显示器。把「连得上、断线不丢工作、代码在板子上跑」这三件事做顺，开发体验才接近本地。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>用密钥登录并关掉密码认证，仍保留一条退路</li>
+      <li>在 VS Code 里直接编辑远端文件、用远端 Python 解释器</li>
+      <li>弱网下不丢会话（mosh + tmux）</li>
+    </ul>
+  </div>
+
+  <h2>4.1 SSH：先把钥匙配好</h2>
+  <pre><span class="c"># 在本地机器上生成（已有 ed25519 密钥可跳过）</span>
+$ ssh-keygen -t ed25519 -C "lab@laptop"
+$ ssh-copy-id lab@pi5-lab.local
+<span class="c"># 验证：这次应该不再问密码</span>
+$ ssh lab@pi5-lab.local 'hostname; uname -m'</pre>
+
+  <p>把常用主机写进 <code>~/.ssh/config</code>，以后 <code>ssh pi5</code> 一条命令：</p>
+  <pre>Host pi5
+    HostName pi5-lab.local
+    User lab
+    IdentityFile ~/.ssh/id_ed25519
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    <span class="c"># 板子重装后主机指纹会变，先删旧记录：</span>
+    <span class="c"># ssh-keygen -R pi5-lab.local</span></pre>
+
+  <h3>关掉密码登录（留后路）</h3>
+  <pre>$ sudo tee /etc/ssh/sshd_config.d/10-hardening.conf &gt;/dev/null &lt;&lt;'EOF'
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+AllowUsers lab
+MaxAuthTries 4
+EOF
+$ sudo sshd -t &amp;&amp; sudo systemctl reload ssh</pre>
+  <div class="warn"><b>顺序错了会锁死自己。</b>必须先在<b>新开的终端</b>里确认密钥能登录，再重载 sshd。重载不会断开已有会话，所以保留一个会话就是你的安全绳。</div>
+
+  <h2>4.2 弱网与长任务：mosh + tmux</h2>
+  <p>Wi-Fi 掉一下、笔记本合盖、IP 变了，纯 SSH 会话就死。两层防护：<b>tmux</b> 保住进程，<b>mosh</b> 保住连接。</p>
+  <pre>$ sudo apt install -y tmux mosh
+$ tmux new -s work          <span class="c"># 新建会话</span>
+<span class="c"># 断线后：</span>
+$ tmux attach -t work       <span class="c"># 回到原来的现场</span>
+$ mosh lab@pi5-lab.local    <span class="c"># UDP，漫游/丢包下体验远好于 SSH</span></pre>
+  <table>
+    <thead><tr><th style="width:22%">需求</th><th>做法</th></tr></thead>
+    <tbody>
+      <tr><td>本地看板子文件</td><td><code>sshfs lab@pi5:/home/lab ~/mnt/pi5</code>（或 VS Code 资源管理器）</td></tr>
+      <tr><td>同步一个目录</td><td><code>rsync -avz --delete ./proj/ pi5:~/proj/</code>，配合 <code>.rsyncignore</code> 排除 <code>.venv</code></td></tr>
+      <tr><td>后台跑几小时的任务</td><td>tmux 里跑，或做成 systemd 服务（第 9 章）</td></tr>
+      <tr><td>传大文件</td><td><code>scp</code> 走局域网；公网用 <code>rsync --partial --progress</code> 支持断点</td></tr>
+    </tbody>
+  </table>
+
+  <h2>4.3 VS Code Remote-SSH</h2>
+  <ol class="steps">
+    <li>本地装扩展 <b>Remote - SSH</b>；命令面板 → <span class="kbd">Remote-SSH: Connect to Host</span> → <code>pi5</code>。</li>
+    <li>首次连接会在板子上装 <b>VS Code Server</b>（ARM64 构建，约 100MB）。国内网络慢时，等它超时，改走本地下载再 <code>scp</code> 上去。</li>
+    <li>打开远端文件夹（<code>/home/lab/proj</code>），扩展会装到远端，本地不留依赖。</li>
+    <li>命令面板 → <span class="kbd">Python: Select Interpreter</span> → 选 <code>~/proj/.venv/bin/python</code>，这样 <code>import gpiozero</code> 才能在板子上解析。</li>
+  </ol>
+  <p>没有图形界面也能用终端版：在板子上跑 <code>code tunnel</code>（VS Code CLI），用浏览器从任何地方接入，适合把板子放在机房、家里网络又不方便打洞的场景。</p>
+  <div class="note"><b>性能预期：</b>Pi 5 上 VS Code Server + Pylance 常驻约 500–900MB 内存。4GB 机器建议关掉多余扩展；2GB 机器干脆用 <code>vim</code>/<code>micro</code> 加 <code>rsync</code>。</div>
+
+  <h2>4.4 三种组网方式，按场景选</h2>
+  <table>
+    <thead><tr><th style="width:20%">方式</th><th style="width:30%">原理</th><th>什么时候用</th></tr></thead>
+    <tbody>
+      <tr><td><b>局域网 + mDNS</b></td><td><code>.local</code> 靠 avahi 广播</td><td>同一路由器下，最省事；Windows 需 Bonjour</td></tr>
+      <tr><td><b>Tailscale</b></td><td>WireGuard 网状网，NAT 穿透 + DERP 中继</td><td>跨网络访问、手机/笔记本随时连；也能当出口节点</td></tr>
+      <tr><td><b>WireGuard 自建</b></td><td>点对点 UDP，配置全在自己手里</td><td>有公网 VPS、要固定拓扑、做安全实验</td></tr>
+    </tbody>
+  </table>
+  <pre><span class="c"># Tailscale 最快路径（交互式登录，首次需浏览器授权）</span>
+$ curl -fsSL https://tailscale.com/install.sh | sh
+$ sudo tailscale up --ssh --hostname pi5-lab
+$ tailscale status
+$ tailscale ip -4          <span class="c"># 拿到 100.x.y.z，之后 ssh 这个地址</span></pre>
+  <div class="warn"><b><code>--ssh</code> 会开一个独立的 Tailscale SSH 服务</b>，它按 Tailscale ACL 鉴权，不读 <code>/etc/ssh/sshd_config</code>。搞不清两套规则时，先在管理台把 ACL 收紧，别默认 <code>autogroup:member</code> 全通。</div>
+
+  <div class="ref"><b>验收标准：</b>拔掉显示器、手机热点换个网段、笔记本合盖再打开，<code>mosh pi5</code> 仍能回到 tmux 里的现场，VS Code 仍能保存文件——这一章就算过了。</div>
+</section>
+
+<!-- ======================= 05 ======================= -->
+<section class="chapter" id="ch5">
+  <div class="kicker">CH 05 · 存储与可靠性</div>
+  <h1 class="ch-title">存储与可靠性：SD 卡是耗材</h1>
+  <p class="ch-lead">一块 24 小时运行的树莓派，每年写几十 GB 日志与小文件。把写入降下来、把根分区做成可替换的，才是长期可用的前提。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>把 SD 卡的写入量压到十分之一</li>
+      <li>Pi 5 上从 SD 迁移到 NVMe，并设好启动顺序</li>
+      <li>有一套 10 分钟能恢复的备份方案</li>
+    </ul>
+  </div>
+
+  <h2>5.1 先把写入量降下来</h2>
+  <p>树莓派的默认配置对 SD 卡很不友好：journald 不限容量、swap 落在卡上、<code>atime</code> 每次都写元数据。四项改动，收益最大。</p>
+  <pre><span class="c"># 1) 日志限容（默认可能无限增长）</span>
+$ sudo sed -i 's/^#\?SystemMaxUse=.*/SystemMaxUse=100M/' /etc/systemd/journald.conf
+$ sudo systemctl restart systemd-journald
+
+<span class="c"># 2) 关掉卡上的 swap，改用内存压缩</span>
+$ sudo apt install -y zram-tools
+$ sudo sed -i 's/^#\?ALGO=.*/ALGO=zstd/;s/^#\?PERCENT=.*/PERCENT=50/' /etc/default/zramswap
+$ sudo systemctl restart zramswap
+$ swapon --show          <span class="c"># 应看到 /dev/zram0</span>
+
+<span class="c"># 3) 挂载加 noatime（减少元数据写）</span>
+$ sudo sed -i 's/\(\/ ext4 defaults\),/\(\/ ext4 defaults,noatime,/' /etc/fstab
+$ sudo mount -o remount /
+
+<span class="c"># 4) 确认定期 TRIM 在跑</span>
+$ systemctl status fstrim.timer --no-pager</pre>
+  <div class="note"><b>只读根分区适合「设备」不适合「开发机」。</b><code>raspi-config</code> 的 Overlay File System 打开后，所有修改都在内存里，重启即还原——数字标牌、只负责上报的采集器很合适；你要在上面写代码就不合适。</div>
+
+  <h2>5.2 把系统搬到 NVMe</h2>
+  <p>Pi 5 的好处是 PCIe 通道外露。官方 M.2 HAT+ 装上后，<code>lspci</code> 就能看到设备；第三方 HAT 可能要手动开设备树覆盖。</p>
+  <pre>$ sudo apt install -y nvme-cli pciutils
+$ lspci | grep -i nvme
+$ sudo nvme list
+
+<span class="c"># 第三方 HAT 没识别时，在 config.txt 打开 PCIe</span>
+$ echo 'dtparam=pciex1' | sudo tee -a /boot/firmware/config.txt
+<span class="c"># 追求速度（Gen3，非官方保证）</span>
+$ echo 'dtparam=pciex1_gen=3' | sudo tee -a /boot/firmware/config.txt
+$ sudo reboot</pre>
+  <p>确认能看到盘之后，有两个选择：<b>全新装到 NVMe</b>（干净，推荐）或<b>把现有系统克隆过去</b>。克隆用第三方 <code>rpi-clone</code> 最省事，但跨存储介质时不如重装稳妥——<code>/etc/fstab</code> 的 <code>PARTUUID</code>、bootloader 顺序、<code>cmdline.txt</code> 都要跟着改。</p>
+
+  <h3>设置启动顺序</h3>
+  <pre>$ sudo rpi-eeprom-config --edit
+<span class="c"># BOOT_ORDER 从右往左依次尝试：</span>
+<span class="c"># 1=SD  2=USB-MSD  3=网络  4=USB3  6=NVMe  f=回到开头</span>
+BOOT_ORDER=0xf461      <span class="c"># 默认：SD → NVMe → USB3</span>
+<span class="c"># 想优先从 NVMe 启动，改成：</span>
+<span class="c"># BOOT_ORDER=0xf416</span>
+$ sudo rpi-eeprom-update -a &amp;&amp; sudo reboot</pre>
+  <div class="warn"><b>改坏 bootloader 会变砖。</b>把 <code>SD</code> 保留在序列末尾（如 <code>0xf416</code> 里的 <code>1</code>），万一 NVMe 起不来还能插卡救回来。改之前先导出当前配置：<code>sudo rpi-eeprom-config &gt; ~/eeprom-backup.txt</code>。</div>
+
+  <h2>5.3 备份：镜像与文件两种粒度</h2>
+  <table>
+    <thead><tr><th style="width:20%">粒度</th><th style="width:38%">做法</th><th>恢复时间</th></tr></thead>
+    <tbody>
+      <tr><td><b>整卡镜像</b></td><td>在另一台机器上 <code>dd</code> 读卡 → <code>zstd</code> 压缩</td><td>写回 10–20 分钟，适合「整机重来」</td></tr>
+      <tr><td><b>文件级</b></td><td><code>rsync</code> 同步 <code>/etc</code>、<code>/home</code>、项目目录到 NAS</td><td>重装后 5 分钟还原，适合日常</td></tr>
+      <tr><td><b>配置即代码</b></td><td>把 <code>config.txt</code>、unit 文件、<code>nmconnection</code> 放进 git</td><td>重装即重建，最抗遗忘</td></tr>
+    </tbody>
+  </table>
+  <pre><span class="c"># 在 Linux 主机上做镜像（卡不能处于挂载状态）</span>
+$ sudo dd if=/dev/sdX bs=4M status=progress conv=fsync | zstd -T0 -19 &gt; pi5-$(date +%F).img.zst
+<span class="c"># 恢复</span>
+$ zstd -dc pi5-2026-12-01.img.zst | sudo dd of=/dev/sdX bs=4M status=progress conv=fsync</pre>
+  <p>镜像会带着旧的分区表，恢复到更大的卡上不会自动扩容；恢复后第一次启动跑 <code>sudo raspi-config --expand-rootfs</code> 并重启。</p>
+
+  <h2>5.4 断电与看门狗</h2>
+  <p>树莓派最常见的故障不是硬件坏，是<b>断电时文件系统正在写</b>。三个层次的防护：</p>
+  <ul>
+    <li><b>物理层</b>：UPS（或带电池的 HAT），至少撑到 <code>shutdown</code> 完成。</li>
+    <li><b>系统层</b>：<code>/etc/fstab</code> 里数据分区用 <code>defaults,noatime,nofail</code>，避免外接盘不在时卡在启动。</li>
+    <li><b>进程层</b>：关键写入走「写临时文件 → fsync → rename」，别直接原地改。</li>
+  </ul>
+  <pre><span class="c"># 硬件看门狗：系统卡死 15 秒后自动重启</span>
+$ echo 'RuntimeWatchdogSec=15' | sudo tee -a /etc/systemd/system.conf
+$ sudo systemctl daemon-reexec
+$ cat /proc/sys/kernel/watchdog_timeout_ms 2&gt;/dev/null || true</pre>
+  <div class="note"><b>看门狗治「卡死」不治「起不来」。</b>如果启动过程本身失败（卡坏了、bootloader 找不到系统），看门狗帮不上。真正的兜底是：保留一张已配置好的备用卡，插上就能换。</div>
+
+  <div class="ref"><b>本章验收：</b><code>swapon --show</code> 只看到 zram、<code>journalctl --disk-usage</code> 小于 100M、<code>lsblk</code> 显示根分区在 nvme0n1 上、<code>rpi-eeprom-config | grep BOOT_ORDER</code> 符合预期。</div>
+</section>
+
+<!-- ======================= 06 ======================= -->
+<section class="chapter" id="ch6">
+  <div class="kicker">CH 06 · GPIO</div>
+  <h1 class="ch-title">GPIO：电气规矩与 libgpiod 新世界</h1>
+  <p class="ch-lead">写代码之前先记住两句：<b>所有 GPIO 都是 3.3V</b>，<b>接口层已经从 sysfs 换到 libgpiod</b>。前者决定你会不会烧板子，后者决定你的代码能不能跑。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>能安全地接一个 LED、一个按键、一个 5V 传感器</li>
+      <li>用命令行和 Python 两种方式点亮/读取引脚</li>
+      <li>看懂 Pi 5 的 gpiochip 布局，知道 <code>RPi.GPIO</code> 为什么不行</li>
+    </ul>
+  </div>
+
+  <h2>6.1 电气规矩：先保板子，再谈功能</h2>
+  <table>
+    <thead><tr><th style="width:26%">项</th><th style="width:24%">数值</th><th>含义</th></tr></thead>
+    <tbody>
+      <tr><td>逻辑电平</td><td>3.3V</td><td>输出高=3.3V；输入<b>绝不能超过 3.3V</b>，5V 直连会击穿</td></tr>
+      <tr><td>单针输出电流</td><td>建议 ≤ 16mA</td><td>驱动 LED 串 220–1kΩ；直接驱动继电器/电机必烧</td></tr>
+      <tr><td>全部 GPIO 合计</td><td>建议 ≤ 50mA</td><td>多路 LED 同时点亮要算总账</td></tr>
+      <tr><td>3.3V 引脚供电</td><td>数十 mA 量级</td><td>传感器供电优先用外部电源，只共地</td></tr>
+      <tr><td>内部上下拉</td><td>约 50kΩ</td><td>按键可用；长线/I2C 需外部 4.7k–10k</td></tr>
+    </tbody>
+  </table>
+  <p>三条硬规矩：<b>①</b> 5V 传感器（很多 Arduino 模块）必须电平转换或分压后再进 GPIO；<b>②</b> 感性负载（继电器、电机、蜂鸣器）用三极管/MOSFET/驱动板隔离，并加续流二极管；<b>③</b> 所有外接电源必须与树莓派<b>共地</b>，否则读数随机。</p>
+  <div class="warn"><b>最常见的烧板方式：</b>把 5V 电源接到 GPIO 当输入，或把 3.3V 与 5V 的地接反。上电前用万用表量一遍：GPIO 对 GND 应是 0 或 3.3V，不该出现 5V。</div>
+
+  <h2>6.2 三种引脚编号，只认 BCM</h2>
+  <p>树莓派有「物理针号（1–40）」「BCM 编号（GPIO17）」「wiringPi 编号」三套体系。现代库都用 <b>BCM</b>，本书统一写 <code>GPIO17</code>，接线时再对照物理针号（附录 C 有完整表）。</p>
+  <table>
+    <thead><tr><th style="width:24%">BCM</th><th style="width:12%">物理针</th><th style="width:24%">默认功能</th><th>注意</th></tr></thead>
+    <tbody>
+      <tr><td>GPIO2 / 3</td><td>3 / 5</td><td>I2C1 SDA / SCL</td><td>板载 1.8k 上拉；开了 I2C 就不能当普通 IO</td></tr>
+      <tr><td>GPIO4</td><td>7</td><td>1-Wire / GPCLK0</td><td>DS18B20 默认接这里</td></tr>
+      <tr><td>GPIO7 / 8</td><td>26 / 24</td><td>SPI0 CE1 / CE0</td><td>片选</td></tr>
+      <tr><td>GPIO9 / 10 / 11</td><td>21 / 19 / 23</td><td>SPI0 MISO / MOSI / SCLK</td><td>—</td></tr>
+      <tr><td>GPIO14 / 15</td><td>8 / 10</td><td>UART0 TXD / RXD</td><td>Pi 5 上就是 <code>/dev/ttyAMA0</code></td></tr>
+      <tr><td>GPIO18/12/13/19</td><td>12/32/33/35</td><td>PWM0 / PWM0 / PWM1 / PWM1</td><td>硬件 PWM 需开 overlay</td></tr>
+      <tr><td>GPIO27 / 28</td><td>13 / 11</td><td>ID_SD / ID_SC</td><td>HAT EEPROM 专用，别占</td></tr>
+    </tbody>
+  </table>
+
+  <h2>6.3 命令行：libgpiod 是唯一正路</h2>
+  <p>sysfs 的 <code>/sys/class/gpio</code> 已被内核弃用，<code>raspi-gpio</code> 也被 <code>pinctrl</code> 取代。现在的标准工具是 libgpiod 的五个命令，注意 <b>v1 与 v2 参数不兼容</b>，先查版本。</p>
+  <pre>$ gpioset --version        <span class="c"># Raspberry Pi OS Trixie 上通常是 v2.x</span>
+$ gpiodetect
+<span class="c"># Pi 5（2024-07 之后的内核）：用户 GPIO 在 chip0</span>
+gpiochip0  [pinctrl-rp1] (54 lines)
+gpiochip10 [gpio-brcmstb@107d508500] (32 lines)
+...
+$ gpioinfo gpiochip0 | head -20
+$ gpiofind GPIO17          <span class="c"># 按名字定位到 chip/offset</span></pre>
+
+  <table>
+    <thead><tr><th style="width:26%">目的</th><th>libgpiod v2（当前）</th></tr></thead>
+    <tbody>
+      <tr><td>置高并保持（需 Ctrl-C 结束）</td><td><code>gpioset GPIO17=1</code></td></tr>
+      <tr><td>置高 20ms 后退出</td><td><code>gpioset --hold-period 20ms -t0 GPIO17=1</code></td></tr>
+      <tr><td>1Hz 闪烁</td><td><code>gpioset -t500ms GPIO17=1</code></td></tr>
+      <tr><td>后台守护</td><td><code>gpioset --daemonize GPIO17=1</code></td></tr>
+      <tr><td>读电平</td><td><code>gpioget GPIO17</code> / <code>gpioget --numeric GPIO17</code></td></tr>
+      <tr><td>等下降沿</td><td><code>gpiomon --edges=falling --num-events=1 GPIO17</code></td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>libgpiod 的独占性：</b>一个进程持有某条线时，其他程序访问会报 <code>Device or resource busy</code>。调试完的 <code>gpioset</code> 要 <span class="kbd">Ctrl-C</span> 结束，否则 Python 那边一直拿不到引脚。树莓派内核默认会保留输出状态（不自动恢复），想改成标准行为需在 <code>config.txt</code> 加 <code>dtparam=strict_gpiod</code>。</div>
+
+  <h3>pinctrl：不经过内核的调试视角</h3>
+  <pre>$ sudo pinctrl get 17          <span class="c"># 看某条线的功能/电平/上拉</span>
+$ sudo pinctrl set 17 op dh    <span class="c"># 设为输出高</span>
+$ sudo pinctrl funcs 0-27      <span class="c"># 看引脚可复用哪些外设</span></pre>
+  <p><code>pinctrl</code> 直接改硬件寄存器，绕过内核，所以能看到「内核以为的」和「实际引脚状态」的差异——排查复用冲突时非常好用。但它不释放内核持有的线，不适合当生产接口。</p>
+
+  <h2>6.4 Python：gpiozero + lgpio</h2>
+  <p><code>RPi.GPIO</code> 在 Pi 5 上直接失效（它读写 SoC 寄存器，而 GPIO 已经搬到 RP1）。两条迁移路线：</p>
+  <ul>
+    <li><b>原样迁移：</b>装 <code>rpi-lgpio</code>，它提供与 <code>RPi.GPIO</code> 相同的 API，底层换成 libgpiod。</li>
+    <li><b>换写法（推荐）：</b>用 <code>gpiozero</code>，语义更高层（<code>LED</code>、<code>Button</code>、<code>DistanceSensor</code>），自动处理清理。</li>
+  </ul>
+  <pre>$ sudo apt install -y python3-gpiozero python3-lgpio
+<span class="c"># 或 pip 装到 venv（版本更新）</span>
+$ pip install gpiozero lgpio</pre>
+
+  <pre><span class="k">from</span> gpiozero <span class="k">import</span> LED, Button
+<span class="k">from</span> signal <span class="k">import</span> pause
+
+led = LED(17)
+btn = Button(27, pull_up=<span class="k">True</span>, bounce_time=0.05)
+
+btn.when_pressed = led.toggle      <span class="c"># 回调在单独线程里执行</span>
+print(<span class="c">"按 Ctrl-C 退出"</span>)
+pause()                            <span class="c"># gpiozero 对象析构时自动释放引脚</span></pre>
+
+  <p>指定 pin factory 可以避免「Unable to load any default pin factory」：</p>
+  <pre>$ GPIOZERO_PIN_FACTORY=lgpio python3 blink.py
+<span class="c"># 或在代码里显式指定 chip（Pi 5 上用户 GPIO 是 chip 0）</span>
+<span class="k">from</span> gpiozero <span class="k">import</span> Device, LED
+<span class="k">from</span> gpiozero.pins.lgpio <span class="k">import</span> LGPIOFactory
+Device.pin_factory = LGPIOFactory(chip=0)
+led = LED(17)</pre>
+  <div class="warn"><b>Pi 5 上 PWM 要小心。</b>gpiozero 的 <code>PWMLED</code> 走软件 PWM，CPU 占用高且会抖；需要稳定占空比（舵机、LED 调光、风扇）就走硬件 PWM overlay，见第 7 章。另外 <code>pigpio</code> 至今不支持 Pi 5，别在它上面浪费时间。</div>
+
+  <h2>6.5 C 侧最小例子</h2>
+  <pre><span class="k">#include</span> &lt;gpiod.h&gt;
+<span class="k">#include</span> &lt;unistd.h&gt;
+
+<span class="k">int</span> main(<span class="k">void</span>) {
+    <span class="k">struct</span> gpiod_chip *chip = gpiod_chip_open_by_name(<span class="c">"gpiochip0"</span>);
+    <span class="k">struct</span> gpiod_line *line = gpiod_chip_get_line(chip, 17);
+    gpiod_line_request_output(line, <span class="c">"blink"</span>, 0);
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; 5; i++) {
+        gpiod_line_set_value(line, 1); sleep(1);
+        gpiod_line_set_value(line, 0); sleep(1);
+    }
+    gpiod_line_release(line);
+    gpiod_chip_close(chip);
+    <span class="k">return</span> 0;
+}</pre>
+  <p class="small">编译：<code>gcc blink.c -lgpiod -o blink</code>。上面是 libgpiod v1 API；Trixie 若装了 v2，函数名改为 <code>gpiod_chip_open</code> / <code>gpiod_line_request_set_value</code> 体系，头文件仍是 <code>gpiod.h</code>，编译前先看 <code>pkg-config --modversion libgpiod</code>。</p>
+
+  <h2>6.6 三个高频坑</h2>
+  <table>
+    <thead><tr><th style="width:28%">现象</th><th style="width:34%">原因</th><th>处理</th></tr></thead>
+    <tbody>
+      <tr><td><code>Device or resource busy</code></td><td>别的进程（含上次没退出的脚本）占着线</td><td><code>sudo fuser -v /dev/gpiochip0</code>，杀掉占用者</td></tr>
+      <tr><td>输出了但外设不动</td><td>引脚被 I2C/SPI/UART 复用，或接线错位</td><td><code>pinctrl get N</code> 看 alt function，<code>raspi-config</code> 关外设</td></tr>
+      <tr><td>按键误触发</td><td>没上拉/下拉，线长干扰</td><td>内部上拉 + <code>bounce_time</code>，必要时并 100nF 电容</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ref"><b>本章验收：</b>能不看教程写出「按一下按键切换 LED」并在 SSH 里跑通，且退出后引脚被释放（再跑一次不报 busy）。到这一步，你已经跨过了树莓派硬件开发的门槛。</div>
+</section>
+
+<!-- ======================= 07 ======================= -->
+<section class="chapter" id="ch7">
+  <div class="kicker">CH 07 · 总线</div>
+  <h1 class="ch-title">总线：I2C / SPI / UART / 1-Wire / PWM</h1>
+  <p class="ch-lead">传感器 90% 走 I2C，高速外设走 SPI，工业设备走 UART/RS485，单点测温走 1-Wire。每种总线的坑都不一样，但排查套路一致：先确认设备树开了、再确认设备在总线上出现。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>用 <code>i2cdetect</code> 在 30 秒内判断 I2C 设备是否活着</li>
+      <li>跑通 SPI 回环测试，排除接线问题</li>
+      <li>把 Pi 5 的 UART 从「串口控制台」变成「接设备的串口」</li>
+    </ul>
+  </div>
+
+  <h2>7.1 总线怎么选</h2>
+  <table>
+    <thead><tr><th style="width:14%">总线</th><th style="width:16%">速率</th><th style="width:22%">拓扑</th><th>典型设备</th></tr></thead>
+    <tbody>
+      <tr><td><b>I2C</b></td><td>100k / 400k / 1M</td><td>两根线，多主多从，靠地址区分</td><td>温湿度、OLED、RTC、ADC、IMU</td></tr>
+      <tr><td><b>SPI</b></td><td>数十 MHz</td><td>四线，片选选设备</td><td>TFT 屏、LoRa、Flash、高速 ADC</td></tr>
+      <tr><td><b>UART</b></td><td>9600–921600</td><td>点对点，收发交叉</td><td>GPS、PLC、RS485 模块、调试口</td></tr>
+      <tr><td><b>1-Wire</b></td><td>低速</td><td>单线，可挂多个</td><td>DS18B20 温度链路</td></tr>
+      <tr><td><b>PWM</b></td><td>—</td><td>单线输出</td><td>舵机、调光、风扇</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7.2 I2C：先让它出现在总线上</h2>
+  <pre>$ sudo raspi-config nonint do_i2c 0
+$ sudo reboot
+$ sudo apt install -y i2c-tools
+$ i2cdetect -y 1
+     0  1  2  3  4  5  6  7  8  9  a  b  c  d  e  f
+00:                         -- -- -- -- -- -- -- --
+10: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+20: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+30: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+40: -- -- -- -- -- -- -- -- 48 -- -- -- -- -- -- --
+50: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+60: -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+70: -- -- -- -- -- -- 76 --</pre>
+  <p>表里出现地址就说明电气层通了：<code>0x48</code> 是 ADS1115，<code>0x76</code> 是 BME280。<b>整张表全是 <code>--</code></b> 才是「没接上」：查接线（SDA/SCL 是否反）、查供电、查上拉（长线用 4.7k 外部上拉）、查地址（有些模块焊盘可选 <code>0x76/0x77</code>）。</p>
+  <pre>$ i2cget -y 1 0x76 0xD0 b        <span class="c"># 读 BME280 的 ID 寄存器，应返回 0x60</span>
+$ i2cset -y 1 0x76 0xF4 0x27     <span class="c"># 写寄存器</span></pre>
+  <pre><span class="k">from</span> smbus2 <span class="k">import</span> SMBus
+bus = SMBus(1)
+chip_id = bus.read_byte_data(0x76, 0xD0)
+print(hex(chip_id))       <span class="c"># 0x60 = BME280, 0x58 = BMP280</span>
+bus.close()</pre>
+  <div class="note"><b>地址冲突：</b>两个模块都在 <code>0x76</code> 时不能直接并联。改模块上的地址跳线，或加一片 TCA9548A 多路复用器。<code>i2cdetect</code> 看到 <code>UU</code> 表示该地址已被内核驱动占用——不是故障，但你的用户态程序不能再碰它。</div>
+
+  <h2>7.3 SPI：用回环测试先证明通道是好的</h2>
+  <pre>$ sudo raspi-config nonint do_spi 0
+$ ls /dev/spidev*
+/dev/spidev0.0  /dev/spidev0.1
+<span class="c"># 把物理针 19(MOSI) 与 21(MISO) 用杜邦线短接，然后：</span>
+$ sudo apt install -y python3-spidev
+$ python3 -c "import spidev; s=spidev.SpiDev(); s.open(0,0); \
+  s.max_speed_hz=1000000; print(s.xfer2([0xAA]))"
+<span class="c"># 应输出 [170]；输出 [0] 说明接线/使能没对</span></pre>
+  <p>SPI 的速率可以拉到几十 MHz，但杜邦线上超过 10MHz 就开始出错；排线过长要降速。屏幕类模块通常还要额外接 DC/RST 引脚。</p>
+
+  <h2>7.4 UART：Pi 5 的两个串口要分清</h2>
+  <p>Pi 5 有两套 UART：40 针上的 <b>GPIO14/15 → <code>/dev/ttyAMA0</code></b>，以及主板上的 3 针调试口 → <code>/dev/ttyAMA10</code>。调试口固定给控制台，不能用设备树改到 GPIO 上。</p>
+  <pre><span class="c"># 默认串口可能被内核控制台占用，先看现状</span>
+$ cat /boot/firmware/cmdline.txt
+$ ls -l /dev/serial0 /dev/ttyAMA0
+
+<span class="c"># 要接自己的设备：去掉控制台，保留串口硬件</span>
+$ sudo sed -i 's/console=serial0,115200 //' /boot/firmware/cmdline.txt
+$ grep -q '^enable_uart=1' /boot/firmware/config.txt || \
+    echo 'enable_uart=1' | sudo tee -a /boot/firmware/config.txt
+$ sudo reboot</pre>
+  <pre>$ sudo apt install -y minicom
+$ sudo minicom -D /dev/ttyAMA0 -b 115200
+<span class="c"># 或用 Python</span>
+$ pip install pyserial
+&gt;&gt;&gt; import serial
+&gt;&gt;&gt; s = serial.Serial('/dev/ttyAMA0', 115200, timeout=1)
+&gt;&gt;&gt; s.write(b'AT\r\n'); print(s.readline())</pre>
+  <div class="warn"><b>UART 乱码的三种原因：</b>波特率不匹配、TX/RX 没交叉、电平不对（RS232 的 ±12V 直接接 GPIO 必烧，需要 MAX3232）。接 RS485 用自动收发模块，别手工控制 DE 引脚。</div>
+
+  <h2>7.5 1-Wire 与硬件 PWM</h2>
+  <pre><span class="c"># DS18B20：GPIO4，4.7k 上拉到 3.3V</span>
+$ echo 'dtoverlay=w1-gpio,gpiopin=4' | sudo tee -a /boot/firmware/config.txt
+$ sudo reboot
+$ ls /sys/bus/w1/devices/
+28-00000abc1234
+$ cat /sys/bus/w1/devices/28-*/w1_slave
+<span class="c"># 末尾 t=23500 表示 23.5°C</span></pre>
+  <pre><span class="c"># 硬件 PWM：GPIO12/13 输出一对 PWM，占空比可精确控制</span>
+$ echo 'dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4' \
+    | sudo tee -a /boot/firmware/config.txt
+$ sudo reboot
+$ ls /sys/class/pwm/pwmchip0/
+<span class="c"># 导出通道 0，周期 20ms（50Hz 舵机），脉宽 1.5ms</span>
+$ echo 0 | sudo tee /sys/class/pwm/pwmchip0/export
+$ echo 20000000 | sudo tee /sys/class/pwm/pwmchip0/pwm0/period
+$ echo 1500000  | sudo tee /sys/class/pwm/pwmchip0/pwm0/duty_cycle
+$ echo 1        | sudo tee /sys/class/pwm/pwmchip0/pwm0/enable</pre>
+  <div class="note"><b>周期单位是纳秒。</b>20ms = 20,000,000ns，1.5ms = 1,500,000ns。改占空比只需重写 <code>duty_cycle</code>，不要重复 export。舵机抖动多半是供电不足——舵机电源单独给，别从 5V 针取。</div>
+
+  <div class="ref"><b>排查顺序（照这个顺序，不要跳）：</b>① 设备树开了吗（<code>ls /dev/i2c-1</code>）→ ② 设备在总线上吗（<code>i2cdetect</code>）→ ③ 寄存器读得到吗（<code>i2cget</code>）→ ④ 数据合理吗（换算公式、量程）。大部分「传感器坏了」其实卡在第 ② 步。</div>
+</section>
+
+<!-- ======================= 08 ======================= -->
+<section class="chapter" id="ch8">
+  <div class="kicker">CH 08 · 相机</div>
+  <h1 class="ch-title">相机与视觉：rpicam 与 picamera2</h1>
+  <p class="ch-lead">Pi 5 有两条 4-lane MIPI 通道，可同时接两个相机。软件栈早已从 <code>raspistill</code> 换成 libcamera，命令名也随之改为 <code>rpicam-*</code>。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>确认相机被识别，拍出第一张照片和第一段视频</li>
+      <li>用 picamera2 在 Python 里抓帧给 OpenCV</li>
+      <li>知道选哪种相机模块（普通/AI/全局快门）</li>
+    </ul>
+  </div>
+
+  <h2>8.1 先确认相机活着</h2>
+  <pre>$ rpicam-hello --list-cameras
+Available cameras
+-----------------
+0 : imx708 [4608x2592] (/base/soc/i2c0mux/i2c@1/imx708@1a)
+    Modes: 'SRGGB10_CSI2P' : 1536x864 ...</pre>
+  <p>没有输出就是没识别：检查排线是否插到底、触点方向（蓝色加强板朝 USB 口一侧）、Pi 5 上两个 CSI 口要对应 <code>cam0</code>/<code>cam1</code>。第三方模块可能需要 <code>dtoverlay=imx219</code> 之类的覆盖层。</p>
+  <pre>$ rpicam-still -o test.jpg --width 1920 --height 1080 -t 2000
+$ rpicam-vid -t 10000 --width 1280 --height 720 --framerate 30 \
+    -o clip.h264
+$ rpicam-hello -t 0        <span class="c"># 本地预览 5 秒</span></pre>
+  <p>没有桌面时用网络流预览，VLC 打开 <code>tcp/h264://树莓派IP:8494</code>：</p>
+  <pre>$ rpicam-vid -t 0 --inline --listen -o tcp://0.0.0.0:8494</pre>
+
+  <h2>8.2 picamera2：给程序用的接口</h2>
+  <pre><span class="c"># picamera2 只通过 apt 提供，venv 必须带 --system-site-packages</span>
+$ sudo apt install -y python3-picamera2 python3-opencv</pre>
+  <pre><span class="k">from</span> picamera2 <span class="k">import</span> Picamera2
+<span class="k">import</span> cv2, time
+
+cam = Picamera2()
+cfg = cam.create_video_configuration(main={<span class="c">"size"</span>: (1280, 720), <span class="c">"format"</span>: <span class="c">"RGB888"</span>})
+cam.configure(cfg)
+cam.start()
+time.sleep(1)                      <span class="c"># 等自动曝光稳定</span>
+
+frame = cam.capture_array()        <span class="c"># numpy: H x W x 3</span>
+cv2.imwrite(<span class="c">"snap.jpg"</span>, cv2.cvtColor(frame, cv2.COLOR_RGB2BGR))
+cam.stop()</pre>
+  <p>做连续处理时用 <code>cam.capture_array("lores")</code> 拿低分辨率流，主流通保留给录像，能显著降负载。需要硬件编码就配 <code>create_video_configuration</code> 后用 <code>H264Encoder</code>，不要用 <code>cv2.VideoWriter</code> 软编。</p>
+
+  <h2>8.3 选型与性能预期</h2>
+  <table>
+    <thead><tr><th style="width:22%">模块</th><th style="width:22%">传感器</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>Camera Module 3</td><td>IMX708 12MP，自动对焦、HDR</td><td>通用，白天画质好，性价比首选</td></tr>
+      <tr><td>HQ Camera</td><td>IMX477 12MP，可换 C/CS 镜头</td><td>远摄、显微、需要景深控制</td></tr>
+      <tr><td>Global Shutter</td><td>IMX296 1.6MP</td><td>拍运动物体、机器视觉，无果冻效应</td></tr>
+      <tr><td>AI Camera</td><td>IMX500，自带推理</td><td>在传感器端跑轻量模型，省 CPU</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>性能红线：</b>1080p30 H.264 硬件编码在 Pi 5 上很轻松；4K 录制会明显发热，必须配散热；两路相机同时跑时，把分辨率压到 720p 并降低帧率，否则 USB/PCIe 带宽和内存带宽会打架。</div>
+
+  <div class="ref"><b>本章验收：</b><code>rpicam-hello --list-cameras</code> 能看到传感器型号，<code>test.jpg</code> 能打开，Python 抓帧后 <code>frame.shape</code> 是 <code>(720, 1280, 3)</code>。到这一步，视觉项目的地基就有了。</div>
+</section>
+
+<!-- ======================= 09 ======================= -->
+<section class="chapter" id="ch9">
+  <div class="kicker">CH 09 · 服务化</div>
+  <h1 class="ch-title">把程序变成服务：systemd 实操</h1>
+  <p class="ch-lead">用 <code>nohup python main.py &amp;</code> 跑起来的程序，重启就没了，崩了也没人拉。systemd 不是「更重的 nohup」，它管的是依赖、权限、日志、重启策略和开机顺序。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>写出一个能自动重启、日志可查、权限最小化的 unit</li>
+      <li>用 timer 代替 <code>cron</code>，并知道为什么</li>
+      <li>能读懂 <code>systemctl status</code> 的失败原因</li>
+    </ul>
+  </div>
+
+  <h2>9.1 最小可用 unit</h2>
+  <pre>$ sudo tee /etc/systemd/system/sensor.service &gt;/dev/null &lt;&lt;'EOF'
+[Unit]
+Description=Env sensor collector
+After=network-online.target
+Wants=network-online.target
+StartLimitBurst=5
+StartLimitIntervalSec=120
+
+[Service]
+Type=simple
+User=lab
+Group=lab
+WorkingDirectory=/home/lab/sensor
+EnvironmentFile=-/home/lab/sensor/.env
+ExecStart=/home/lab/sensor/.venv/bin/python /home/lab/sensor/main.py
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now sensor
+$ systemctl status sensor --no-pager
+$ journalctl -u sensor -f</pre>
+  <p>几个字段值得解释：<code>Restart=always</code> 覆盖正常退出；<code>RestartSec=5</code> 防止疯狂重试；<code>StartLimitBurst</code> 让反复失败的服务停下来而不是刷爆日志（这两个限制项属于 <code>[Unit]</code>，不是 <code>[Service]</code>）；<code>EnvironmentFile</code> 前面的 <code>-</code> 表示文件不存在也不报错。</p>
+  <div class="warn"><b>不要在 unit 里 <code>source .env</code>。</b><code>ExecStart</code> 不经过 shell，管道、通配符、<code>&amp;&amp;</code> 都不生效。需要 shell 就写 <code>ExecStart=/bin/bash -lc '...'</code>，但优先用 <code>EnvironmentFile</code>。</div>
+
+  <h2>9.2 权限：别用 root 跑业务</h2>
+  <pre>$ sudo usermod -aG gpio,dialout,video,plugdev lab
+<span class="c"># 重新登录后生效；检查：</span>
+$ id lab</pre>
+  <table>
+    <thead><tr><th style="width:20%">组</th><th>给什么权限</th></tr></thead>
+    <tbody>
+      <tr><td><code>gpio</code></td><td>访问 <code>/dev/gpiochip*</code></td></tr>
+      <tr><td><code>dialout</code></td><td>串口 <code>/dev/ttyAMA0</code>、USB 串口</td></tr>
+      <tr><td><code>video</code></td><td>摄像头、DRM 设备</td></tr>
+      <tr><td><code>i2c</code> / <code>spi</code></td><td>部分镜像才有，没有就用 udev 规则</td></tr>
+    </tbody>
+  </table>
+  <p>更严格的做法是用 <code>systemd</code> 的沙箱选项：<code>ProtectSystem=strict</code>、<code>PrivateTmp=yes</code>、<code>NoNewPrivileges=yes</code>，再把需要的路径用 <code>ReadWritePaths=</code> 单独放开。这一步能让「程序被拿到 shell」的损失小很多。</p>
+
+  <h2>9.3 timer 代替 cron</h2>
+  <pre>$ sudo tee /etc/systemd/system/sensor-report.timer &gt;/dev/null &lt;&lt;'EOF'
+[Unit]
+Description=Hourly report
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target
+EOF
+$ sudo systemctl enable --now sensor-report.timer
+$ systemctl list-timers --all</pre>
+  <p><code>Persistent=true</code> 是 key：机器关机错过了时间点，开机后会补跑一次——cron 做不到。<code>systemd-analyze calendar "*-*-* 06:00:00"</code> 可以先验证表达式。</p>
+
+  <h2>9.4 看日志与退出码</h2>
+  <table>
+    <thead><tr><th style="width:34%">症状</th><th>含义与处理</th></tr></thead>
+    <tbody>
+      <tr><td><code>status=203/EXEC</code></td><td>路径不对或没有执行权限（venv 路径写错最常见）</td></tr>
+      <tr><td><code>status=1/FAILURE</code></td><td>程序自己退出，去看 <code>journalctl -u xxx -n 50</code></td></tr>
+      <tr><td><code>status=217/USER</code></td><td><code>User=</code> 指定的用户不存在</td></tr>
+      <tr><td><code>status=226/NAMESPACE</code></td><td>沙箱选项与路径冲突，检查 <code>ReadWritePaths</code></td></tr>
+      <tr><td>反复重启然后停止</td><td>触发了 <code>StartLimitBurst</code>；修好后 <code>systemctl reset-failed</code></td></tr>
+    </tbody>
+  </table>
+
+  <div class="ref"><b>一条经验：</b>凡是「应该一直活着」的东西都做成 <code>Restart=always</code> 的服务；凡是「定时做一次」的都用 timer。装完之后再跑一次 <code>sudo reboot</code>，确认它自己起来了——这才是「部署完成」。</div>
+</section>
+
+<!-- ======================= 10 ======================= -->
+<section class="chapter" id="ch10">
+  <div class="kicker">CH 10 · 容器与交付</div>
+  <h1 class="ch-title">容器与交付：ARM64 上的 Docker 与 CI</h1>
+  <p class="ch-lead">在树莓派上跑容器不难，难的是两件事：镜像得是 arm64 的，以及不要把 GPIO 藏在容器的隔离层外面。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>装好 Docker，并确认拉下来的是 arm64 镜像</li>
+      <li>让容器能访问 <code>/dev/gpiochip0</code> 与串口</li>
+      <li>在 x86 机器上交叉构建 arm64 镜像，推到仓库由板子拉取</li>
+    </ul>
+  </div>
+
+  <h2>10.1 装 Docker 与第一个验证</h2>
+  <pre>$ curl -fsSL https://get.docker.com | sudo sh
+$ sudo usermod -aG docker $USER
+<span class="c"># 退出重登后</span>
+$ docker run --rm arm64v8/alpine uname -m
+<span class="c"># 必须输出 aarch64；若是 x86_64 说明拉到错架构或开了 QEMU</span>
+$ docker info | grep -E 'Architecture|Cgroup Version'</pre>
+  <p>树莓派上构建镜像很慢（编译型语言尤其），<b>开发机 x86 + buildx 交叉构建</b>是正确姿势。先在本机装 QEMU 模拟与 buildx：</p>
+  <pre>$ docker buildx create --name multi --use --driver docker-container
+$ docker buildx build --platform linux/arm64,linux/amd64 \
+    -t ghcr.io/you/edge-collector:1.0 --push .</pre>
+  <p>板子上只需要 <code>docker compose pull &amp;&amp; docker compose up -d</code>，不用装编译器。</p>
+
+  <h2>10.2 容器里访问 GPIO</h2>
+  <p>容器默认看不到设备节点。三种做法，按安全性排序：</p>
+  <table>
+    <thead><tr><th style="width:26%">方式</th><th style="width:34%">写法</th><th>评价</th></tr></thead>
+    <tbody>
+      <tr><td><b>只映射设备</b></td><td><code>--device /dev/gpiochip0</code></td><td>推荐；配合 <code>--group-add</code> 给权限</td></tr>
+      <tr><td>映射整个 /dev</td><td><code>-v /dev:/dev --privileged</code></td><td>方便，但相当于把宿主交给容器，别在生产用</td></tr>
+      <tr><td>宿主代理</td><td>容器走 HTTP/MQTT 调宿主上的服务</td><td>最安全，适合多容器共享同一批引脚</td></tr>
+    </tbody>
+  </table>
+  <pre>services:
+  collector:
+    image: ghcr.io/you/edge-collector:1.0
+    restart: unless-stopped
+    devices:
+      - /dev/gpiochip0:/dev/gpiochip0
+    group_add:
+      - "993"                 <span class="c"># 宿主 gpio 组的 GID</span>
+    environment:
+      GPIOZERO_PIN_FACTORY: lgpio
+      TZ: Asia/Shanghai
+    volumes:
+      - ./data:/data</pre>
+  <div class="warn"><b>GID 不能照抄。</b>每台机器的 <code>gpio</code> 组 GID 可能不同，先在宿主跑 <code>getent group gpio</code>。容器里也没有 udev，设备节点不会自动出现——只能靠 <code>devices:</code> 显式映射。</div>
+
+  <h2>10.3 一个可复现的 Dockerfile</h2>
+  <pre>FROM python:3.13-slim-bookworm
+
+<span class="c"># libgpiod 是二进制依赖，必须在 arm64 镜像里装</span>
+RUN apt-get update &amp;&amp; apt-get install -y --no-install-recommends \
+      libgpiod2 gpiod &amp;&amp; rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+
+<span class="c"># 非 root 运行，GID 与宿主 gpio 组对齐</span>
+RUN useradd -m -u 1000 app &amp;&amp; chown -R app /app
+USER app
+CMD ["python", "collector.py"]</pre>
+  <p>基础镜像用 <code>slim-bookworm</code> 比 <code>alpine</code> 省事：musl 下的 Python 轮子和 libgpiod 绑定经常缺轮子，省下的 30MB 不值得一晚的排查。</p>
+
+  <h2>10.4 CI：从 commit 到板子</h2>
+  <pre><span class="c"># .github/workflows/build.yml 核心步骤</span>
+- uses: docker/setup-qemu-action@v3
+- uses: docker/setup-buildx-action@v3
+- uses: docker/login-action@v3
+  with: { registry: ghcr.io, username: ${{ github.actor }},
+          password: ${{ secrets.GITHUB_TOKEN }} }
+- uses: docker/build-push-action@v6
+  with:
+    platforms: linux/arm64
+    push: true
+    tags: ghcr.io/${{ github.repository }}:latest</pre>
+  <p>部署端两种做法：<b>拉取式</b>（板子上跑 cron/timer 定时 <code>docker compose pull &amp;&amp; up -d</code>，无需开放入站端口）和<b>推送式</b>（CI 最后一步 <code>ssh pi5 'cd /srv/app &amp;&amp; ./deploy.sh'</code>）。前者更适合放在家里/客户现场的机器。</p>
+
+  <div class="ref"><b>提醒：</b>容器不是万灵药。GPIO 的独占性、内核模块、设备树都在宿主层面，容器只能「借用」。当你开始需要 <code>--privileged</code> 才能跑，就应该重新考虑是不是该把它做成宿主上的 systemd 服务。</div>
+</section>
+
+<!-- ======================= 11 ======================= -->
+<section class="chapter" id="ch11">
+  <div class="kicker">CH 11 · 性能与电源</div>
+  <h1 class="ch-title">性能、温度与电源</h1>
+  <p class="ch-lead">树莓派的「变慢」几乎总能归到三个原因：降频、欠压、存储 IO。三者都能用命令直接看到，不需要猜。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>读懂 <code>get_throttled</code> 的每一个位</li>
+      <li>判断瓶颈在 CPU、内存还是存储</li>
+      <li>知道超频的代价和安全的取值范围</li>
+    </ul>
+  </div>
+
+  <h2>11.1 三个关键读数</h2>
+  <pre>$ vcgencmd measure_temp
+$ vcgencmd measure_clock arm
+$ vcgencmd get_throttled
+throttled=0x0
+$ cat /sys/class/thermal/thermal_zone0/temp    <span class="c"># 毫摄氏度，如 48500</span></pre>
+  <table>
+    <thead><tr><th style="width:12%">位</th><th style="width:26%">含义</th><th>处理</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>当前欠压</td><td>换 5V/5A 电源、换线、拔掉大功耗 USB</td></tr>
+      <tr><td>1</td><td>当前 ARM 频率被限制</td><td>通常由欠压或温度触发</td></tr>
+      <tr><td>2</td><td>当前正在降频</td><td>看温度，加散热</td></tr>
+      <tr><td>3</td><td>当前触发软温度限制</td><td>80°C 附近，长期跑会损寿命</td></tr>
+      <tr><td>16–19</td><td>上述四种情况<b>曾经发生过</b></td><td>开机以来的历史，重启清零</td></tr>
+    </tbody>
+  </table>
+  <p><code>0x50000</code> 意味着「曾经欠压过」——即使现在是 0，也说明电源在某个峰值时刻撑不住，USB 硬盘掉盘就是这么来的。</p>
+
+  <h2>11.2 定位瓶颈</h2>
+  <table>
+    <thead><tr><th style="width:24%">现象</th><th style="width:30%">先看</th><th>结论</th></tr></thead>
+    <tbody>
+      <tr><td>编译/转码慢，<code>load</code> 高</td><td><code>top</code> 看 <code>%Cpu</code>，<code>vcgencmd measure_clock arm</code></td><td>频率没跑满 → 降频；跑满 → CPU 上限，只能减负</td></tr>
+      <tr><td>程序被杀、OOM</td><td><code>dmesg | grep -i oom</code>，<code>free -h</code></td><td>内存不足；加 swap 只能救命不能提速</td></tr>
+      <tr><td>启动慢、文件操作卡</td><td><code>iostat -x 1</code> 看 <code>%util</code> 与 <code>await</code></td><td>SD 卡随机 IO 瓶颈 → 上 NVMe</td></tr>
+      <tr><td>网络吞吐上不去</td><td><code>iperf3 -s</code> / <code>-c</code></td><td>千兆口实测 930Mbps 左右；Wi-Fi 看信号与频段</td></tr>
+      <tr><td>温度高但负载低</td><td><code>ps aux --sort=-%cpu | head</code></td><td>后台进程/死循环，或外壳风道阻塞</td></tr>
+    </tbody>
+  </table>
+  <pre>$ sudo apt install -y sysstat stress-ng iperf3
+$ stress-ng --cpu 4 --timeout 60s --metrics-brief
+$ iostat -x 1 5
+$ free -h; cat /proc/pressure/cpu</pre>
+
+  <h2>11.3 功耗预算</h2>
+  <table>
+    <thead><tr><th style="width:26%">状态</th><th style="width:22%">整板功耗</th><th>备注</th></tr></thead>
+    <tbody>
+      <tr><td>空闲（无外设）</td><td>3–4W</td><td>Pi 5 比 Pi 4 高，但空闲时差距不大</td></tr>
+      <tr><td>CPU 满载</td><td>8–12W</td><td>加主动散热后可长期跑</td></tr>
+      <tr><td>+ NVMe + 双摄像头</td><td>12–18W</td><td>电源必须 5V/5A，线材要粗</td></tr>
+      <tr><td>+ USB 硬盘 / 4G 模块</td><td>可达 25W</td><td>接近上限，建议带外部供电的 HUB</td></tr>
+    </tbody>
+  </table>
+  <p>用 USB-C 功率计（十几块钱）量一次真实功耗，比查表靠谱。24×365 跑一年，10W 与 15W 的电费差约 40 度。</p>
+
+  <h2>11.4 超频：可以，但要有退路</h2>
+  <pre><span class="c"># /boot/firmware/config.txt</span>
+arm_freq=2800
+over_voltage=2
+<span class="c"># 失败时：拔电，在 boot 分区新建 force_eeprom_read=0 ?</span>
+<span class="c"># Pi 5 更稳的退路是保留 SD 卡启动项，或编辑 EEPROM 配置。</span></pre>
+  <div class="warn"><b>超频的代价是稳定性，不是性能。</b>文件系统损坏、USB 掉盘、随机段错误都可能出现，而且往往在几天后才发作。生产节点不要超频；实验机上超频后至少跑 24 小时 <code>stress-ng</code> 再相信它。</div>
+
+  <h2>11.5 把监控做进去</h2>
+  <pre><span class="c"># 每分钟记录一行，便于事后定位</span>
+$ sudo tee /etc/cron.d/pi-health &gt;/dev/null &lt;&lt;'EOF'
+* * * * * root /usr/bin/vcgencmd get_throttled &gt;&gt; /var/log/pi-throttle.log
+EOF
+<span class="c"># 日志轮转</span>
+$ sudo tee /etc/logrotate.d/pi-throttle &gt;/dev/null &lt;&lt;'EOF'
+/var/log/pi-throttle.log { weekly rotate 4 size 1M compress missingok }
+EOF</pre>
+  <p>要看趋势就上 <code>node_exporter</code> + Prometheus，或者轻量的 <code>netdata</code>（约 150MB 内存）。单机自用，一个每分钟写 CSV 的脚本加 Grafana Cloud 免费层就够了。</p>
+
+  <div class="ref"><b>开机自检脚本：</b>把 <code>get_throttled</code>、温度、磁盘占用、<code>systemctl --failed</code> 四项拼成一个脚本，开机跑一次并推送到手机。装在客户现场/家里的机器，靠这个能提前发现问题。</div>
+</section>
+
+<!-- ======================= 12 ======================= -->
+<section class="chapter" id="ch12">
+  <div class="kicker">CH 12 · 网络与安全</div>
+  <h1 class="ch-title">网络与云安全实验台</h1>
+  <p class="ch-lead">这一章把树莓派放回它的常见角色：一个能进云、也能被安全地当成靶场和跳板的边缘节点。</p>
+
+  <div class="goal">
+    <b>本章目标</b>
+    <ul>
+      <li>把 IP、路由、DNS 固定下来，不再靠 DHCP 碰运气</li>
+      <li>用 nftables 做最小暴露面，而不是「先关防火墙再看看」</li>
+      <li>把 Pi 接进 Azure：跳板、子网路由、或 IPsec 站点到站点</li>
+      <li>知道做靶场时哪些东西绝不能暴露到公网</li>
+    </ul>
+  </div>
+
+  <h2>12.1 固定网络：nmcli 而不是 interfaces</h2>
+  <pre>$ nmcli connection show
+$ sudo nmcli con mod "Wired connection 1" \
+    ipv4.method manual \
+    ipv4.addresses 192.168.1.50/24 \
+    ipv4.gateway 192.168.1.1 \
+    ipv4.dns "192.168.1.1,1.1.1.1"
+$ sudo nmcli con up "Wired connection 1"
+$ nmcli device status</pre>
+  <p>Wi-Fi 同理，把连接名换掉即可。<b>不要同时启用两个默认路由</b>：有线和无线都连时，用 <code>ipv4.never-default yes</code> 把 Wi-Fi 降为备用，或用 <code>ipv4.route-metric</code> 调优先级。</p>
+
+  <h2>12.2 最小暴露面：nftables</h2>
+  <pre>$ sudo tee /etc/nftables.conf &gt;/dev/null &lt;&lt;'EOF'
+#!/usr/sbin/nft -f
+flush ruleset
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+    iif lo accept
+    ct state established,related accept
+    ct state invalid drop
+    ip protocol icmp accept
+    ip6 nexthdr icmpv6 accept
+    tcp dport 22 accept
+    tcp dport 80 accept
+    tcp dport 443 accept
+  }
+  chain forward { type filter hook forward priority 0; policy drop; }
+  chain output  { type filter hook output  priority 0; policy accept; }
+}
+EOF
+$ sudo nft -c -f /etc/nftables.conf     <span class="c"># 先只检查语法</span>
+$ sudo systemctl enable --now nftables
+$ sudo nft list ruleset | head -30</pre>
+  <div class="warn"><b>顺序错了会断 SSH。</b>在远程机器上先加规则、后 reload：<code>sudo nft -f /etc/nftables.conf</code> 会立即生效且不保留旧连接。最保险的做法是把 SSH 端口和已有连接先放行，本地测通再上远程执行。</div>
+
+  <h2>12.3 把 Pi 接进 Azure 的三条路</h2>
+  <table>
+    <thead><tr><th style="width:22%">方式</th><th style="width:30%">做法</th><th>适用</th></tr></thead>
+    <tbody>
+      <tr><td><b>Overlay 组网</b></td><td>Tailscale / ZeroTier，板子与 Azure VM 同处一个虚拟网</td><td>最快；不需要公网 IP，适合实验台</td></tr>
+      <tr><td><b>子网路由</b></td><td>Pi 开 IP 转发 + <code>--advertise-routes</code>，当家庭网段到云的网关</td><td>要从 Azure 访问家里设备</td></tr>
+      <tr><td><b>IPsec S2S</b></td><td>Azure VPN Gateway ↔ 强 ISAKMP/strongSwan</td><td>企业场景；需要公网 IP 或端口映射</td></tr>
+    </tbody>
+  </table>
+  <pre><span class="c"># 子网路由：先开转发，再宣告网段</span>
+$ echo 'net.ipv4.ip_forward=1' | sudo tee /etc/sysctl.d/99-forward.conf
+$ sudo sysctl -p /etc/sysctl.d/99-forward.conf
+$ sudo tailscale up --advertise-routes=192.168.1.0/24 --advertise-exit-node
+<span class="c"># 然后在 Tailscale 管理台 approve 路由，否则不生效</span>
+<span class="c"># 客户端侧：</span>
+$ sudo tailscale up --accept-routes</pre>
+  <div class="note"><b>Azure VPN Gateway 不支持 WireGuard。</b>它说的是 IKEv2/IPsec；想用 WireGuard，就在 Azure 上开一台小 VM 自建（NSG 只放 UDP 51820），而不是配 VPN Gateway。Azure 门户里生成的「VPN 配置」脚本能直接下载，拿去在 Pi 上跑比手抄参数靠谱。</div>
+
+  <h2>12.4 加固基线（十项）</h2>
+  <table>
+    <thead><tr><th style="width:6%">#</th><th style="width:34%">做什么</th><th>为什么</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>关密码登录、禁 root</td><td>公网上暴力破解是常态，不是概率</td></tr>
+      <tr><td>2</td><td>nftables 默认 drop 入站</td><td>只开真正需要的端口</td></tr>
+      <tr><td>3</td><td><code>unattended-upgrades</code></td><td>安全补丁自动装，别等公告</td></tr>
+      <tr><td>4</td><td>不用默认用户名</td><td><code>pi</code> / <code>admin</code> 是字典第一页</td></tr>
+      <tr><td>5</td><td>SSH 换非 22 端口（可选）</td><td>只降噪，不提升安全性；真正靠密钥</td></tr>
+      <tr><td>6</td><td>fail2ban 监控 sshd</td><td>配合 journald 后端，挡住扫描</td></tr>
+      <tr><td>7</td><td>开 auditd，只留必要规则</td><td>出事能回看谁执行了什么</td></tr>
+      <tr><td>8</td><td>关掉不用的服务</td><td><code>ss -tulpn</code> 看监听面，<code>systemctl disable</code></td></tr>
+      <tr><td>9</td><td>时间同步（chrony）</td><td>日志、TLS、Kerberos 都依赖它</td></tr>
+      <tr><td>10</td><td>配置进 git，机器可重建</td><td>入侵后直接重建，不靠「清理」</td></tr>
+    </tbody>
+  </table>
+  <pre>$ sudo apt install -y fail2ban unattended-upgrades auditd chrony
+$ sudo systemctl enable --now fail2ban auditd chrony
+$ sudo ss -tulpn
+$ sudo systemctl list-units --type=service --state=running</pre>
+
+  <h2>12.5 做靶场时的红线</h2>
+  <p>把 Pi 当靶场（蜜罐、漏洞复现、流量分析）是它最有价值的用法之一，但必须隔离：</p>
+  <ul>
+    <li><b>物理/ VLAN 隔离</b>：靶场网段不能有到办公网、家庭 NAS、云端生产订阅的路由。</li>
+    <li><b>不用真账号</b>：靶场里的凭据、密钥全部是假数据；云上单独开一个订阅/资源组，配额设上限。</li>
+    <li><b>入口收敛</b>：只通过 Tailscale/堡垒机进入，公网只留一个跳板端口。</li>
+    <li><b>做好快照</b>：被玩坏的机器直接重写卡，不要在靶场上做「手工清理」。</li>
+  </ul>
+  <div class="note"><b>流量分析场景：</b>Pi 5 的千兆口做镜像口抓包很合适（<code>tcpdump -i eth0 -w cap.pcap</code>），但不要期望它做线速 IDS。Suricata 在 1Gbps 上会丢包，实际可用吞吐约 200–400Mbps。</div>
+
+  <div class="ref"><b>验收：</b>从公网扫描器看，这台机器只暴露一个端口；<code>sudo nft list ruleset</code> 与自己预期的完全一致；Tailscale 管理台里它的路由已 approve；靶场网段与生产网段之间 <code>ping</code> 不通。</div>
+</section>
+
+<!-- ======================= 13 ======================= -->
+<section class="chapter" id="ch13">
+  <div class="kicker">CH 13 · 故障排查</div>
+  <h1 class="ch-title">故障排查手册</h1>
+  <p class="ch-lead">按「能不能上电 → 能不能启动 → 能不能联网 → 程序能不能跑」四层往下查，不要跳层。下面这张表覆盖了九成现场问题。</p>
+
+  <h2>13.1 症状对照表</h2>
+  <table>
+    <thead><tr><th style="width:22%">症状</th><th style="width:30%">最可能的原因</th><th>处理</th></tr></thead>
+    <tbody>
+      <tr><td>完全无反应、指示灯不亮</td><td>电源不足/线材差/USB-C 口接触不良</td><td>换官方电源；量 5V 针电压；别用「只能充电」的线</td></tr>
+      <tr><td>绿灯闪特定次数后停</td><td>bootloader 找不到可启动介质</td><td>记录闪烁次数查官方 LED 码；重写卡；查 <code>BOOT_ORDER</code></td></tr>
+      <tr><td>彩虹屏后黑屏</td><td>固件已加载但找不到系统文件</td><td>卡上 <code>bootfs</code> 是否完整；重新烧写</td></tr>
+      <tr><td>有电、无 HDMI 输出</td><td>分辨率/接口不对，或系统已启动但显示未初始化</td><td>换另一个 micro-HDMI 口；<code>hdmi_force_hotplug=1</code>；先 SSH 确认系统活着</td></tr>
+      <tr><td>卡在 <code>initramfs</code> 提示符</td><td>根分区 PARTUUID 变了（克隆/换卡）</td><td><code>blkid</code> 对比 <code>cmdline.txt</code> 的 <code>root=PARTUUID=</code></td></tr>
+      <tr><td>文件系统变只读 / I/O error</td><td>SD 卡寿命到期或欠压写坏</td><td>立即备份；换卡；查 <code>dmesg | grep mmc</code></td></tr>
+      <tr><td>Wi-Fi 连不上 / 5GHz 不可见</td><td>国家码未设、密码错、NetworkManager 未托管</td><td><code>raspi-config nonint do_wifi_country CN</code>；<code>nmcli device wifi list</code></td></tr>
+      <tr><td>时间回到 1970</td><td>无网络且无 RTC 电池</td><td>装 CR2032；<code>sudo hwclock -w</code>；<code>timedatectl set-ntp true</code></td></tr>
+      <tr><td>GPIO 报 busy</td><td>上一进程未退出 / 被内核驱动占用</td><td><code>sudo fuser -v /dev/gpiochip0</code>；<code>pinctrl get N</code></td></tr>
+      <tr><td>I2C 扫不到设备</td><td>未启用、接线错、供电不足、地址冲突</td><td><code>ls /dev/i2c-1</code> → <code>i2cdetect -y 1</code> → 量电压</td></tr>
+      <tr><td>串口乱码</td><td>波特率/电平/TX-RX 接反</td><td>先短接回环测；确认 3.3V 电平</td></tr>
+      <tr><td>用一会儿就变慢</td><td>温度降频或欠压</td><td><code>vcgencmd get_throttled</code>；清灰、换散热、换电源</td></tr>
+      <tr><td>重启循环</td><td>服务崩溃触发 Restart，或内核 panic</td><td><code>journalctl -b -1 -p err</code> 看上一次启动</td></tr>
+      <tr><td><code>apt</code> 报锁被占</td><td>另一个 apt 进程/上次中断</td><td>等它结束；<code>sudo dpkg --configure -a</code></td></tr>
+      <tr><td>磁盘满</td><td>日志、Docker 镜像、<code>.cache</code></td><td><code>sudo du -xh / | sort -h | tail</code>；<code>docker system prune</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>13.2 救砖：串口是最快的路</h2>
+  <p>Pi 5 主板边缘有一个 3 针 JST-SH 调试口（标 <code>UART</code>），默认输出 bootloader 与内核日志，波特率 <b>115200 8N1</b>。用 3.3V 的 USB-TTL 接：</p>
+  <table>
+    <thead><tr><th style="width:24%">Pi 调试口</th><th style="width:24%">USB-TTL</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>GND</td><td>GND</td><td>必须接，否则乱码</td></tr>
+      <tr><td>TX（Pi 输出）</td><td>RX</td><td>交叉</td></tr>
+      <tr><td>RX（Pi 输入）</td><td>TX</td><td>交叉；只收日志可以不接</td></tr>
+    </tbody>
+  </table>
+  <pre><span class="c"># Windows: 设备管理器看 COMx，然后用 PuTTY / Tera Term</span>
+<span class="c"># Linux/macOS:</span>
+$ screen /dev/ttyUSB0 115200
+<span class="c"># 若接了 RX，可在 bootloader 阶段按任意键进入 UART 救援</span></pre>
+  <p>串口能看到 <code>bootloader</code> 字样，说明板子本身没坏，问题在卡/系统；连 bootloader 都没有，再怀疑供电或硬件。</p>
+
+  <h2>13.3 三个「看起来像坏了」的误判</h2>
+  <ul>
+    <li><b>SSH 拒绝连接但 ping 得通</b>：多半是改了 <code>sshd_config</code> 后没重载，或防火墙 drop。用串口/显示器登录后 <code>sudo sshd -t</code>。</li>
+    <li><b>网站慢但 CPU 空闲</b>：看 <code>ss -s</code> 与 DNS（<code>time getent hosts example.com</code>）。DNS 超时经常伪装成「服务器卡」。</li>
+    <li><b>传感器读数飘</b>：不是坏了，是供电噪声或线太长。加 100nF 去耦、缩短线、单独供电。</li>
+  </ul>
+
+  <div class="ref"><b>习惯建议：</b>每次改动前 <code>sudo cp 文件 文件.bak</code>，改完立刻验证；每台机器留一份「恢复卡」。真出问题时，<b>重装比重修快</b>——把配置写进 git，重装成本就降到十分钟。</div>
+</section>
+
+<!-- ======================= 14 ======================= -->
+<section class="chapter" id="ch14">
+  <div class="kicker">CH 14 · 实战项目</div>
+  <h1 class="ch-title">实战：一台能自愈的边缘采集节点</h1>
+  <p class="ch-lead">把前面十三章串起来：一个读 DS18B20 与系统指标的服务，本地存 SQLite，暴露 HTTP 接口，挂 systemd 自启自愈，并保留云端上报的缓冲机制。</p>
+
+  <div class="goal">
+    <b>做完你会得到</b>
+    <ul>
+      <li>一个不依赖任何第三方包、重启就恢复的服务</li>
+      <li><code>/health</code> 与 <code>/metrics</code> 两个接口，方便接监控</li>
+      <li>一套可复制的部署、验证、回滚流程</li>
+    </ul>
+  </div>
+
+  <h2>14.1 目录与依赖</h2>
+  <pre>/home/lab/sensor/
+├─ collector.py        <span class="c"># 主程序</span>
+├─ sensor.service      <span class="c"># systemd 单元</span>
+└─ data/metrics.db     <span class="c"># 运行时生成</span></pre>
+  <p>只用标准库：<code>sqlite3</code>、<code>http.server</code>、<code>pathlib</code>。好处是部署时不用建 venv、不用担心 pip 与 PEP 668；测温走 1-Wire 的 sysfs 文件，连 <code>gpiozero</code> 都不需要。</p>
+
+  <h2>14.2 主程序</h2>
+  <pre><span class="k">import</span> json, os, sqlite3, threading, time
+<span class="k">from</span> datetime <span class="k">import</span> datetime, timezone
+<span class="k">from</span> http.server <span class="k">import</span> BaseHTTPRequestHandler, ThreadingHTTPServer
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+DATA = Path(os.environ.get(<span class="c">"DATA_DIR"</span>, "/home/lab/sensor/data"))
+DATA.mkdir(parents=True, exist_ok=True)
+DB = DATA / <span class="c">"metrics.db"</span>
+PORT = int(os.environ.get(<span class="c">"PORT"</span>, <span class="c">"8080"</span>))
+W1 = Path(<span class="c">"/sys/bus/w1/devices"</span>)
+THERMAL = Path(<span class="c">"/sys/class/thermal/thermal_zone0/temp"</span>)
+
+_lock = threading.Lock()
+_con = None
+_state = {<span class="c">"temp"</span>: None, <span class="c">"ts"</span>: None}
+
+<span class="k">def</span> read_ds18b20():
+    <span class="k">for</span> d <span class="k">in</span> W1.glob(<span class="c">"28-*"</span>):
+        <span class="k">try</span>:
+            txt = (d / <span class="c">"w1_slave"</span>).read_text()
+            <span class="k">if</span> <span class="c">"YES"</span> <span class="k">in</span> txt:
+                <span class="k">return</span> int(txt.rsplit(<span class="c">"t="</span>, 1)[1]) / 1000.0
+        <span class="k">except</span> (OSError, ValueError):
+            <span class="k">pass</span>
+    <span class="k">return</span> None
+
+<span class="k">def</span> read_cpu_temp():
+    <span class="k">try</span>:
+        <span class="k">return</span> int(THERMAL.read_text()) / 1000.0
+    <span class="k">except</span> (OSError, ValueError):
+        <span class="k">return</span> None
+
+<span class="k">def</span> disk_pct():
+    st = os.statvfs(<span class="c">"/"</span>)
+    <span class="k">return</span> round(100 * (st.f_blocks - st.f_bfree) / st.f_blocks, 1)
+
+<span class="k">def</span> init_db():
+    <span class="k">global</span> _con
+    _con = sqlite3.connect(DB, check_same_thread=False)
+    _con.execute(<span class="c">"""CREATE TABLE IF NOT EXISTS samples(
+        ts TEXT PRIMARY KEY, ambient REAL, cpu REAL, disk REAL)"""</span>)
+    _con.commit()
+
+<span class="k">def</span> sample_loop():
+    <span class="k">while</span> True:
+        ts = datetime.now(timezone.utc).isoformat(timespec=<span class="c">"seconds"</span>)
+        ambient, cpu, disk = read_ds18b20(), read_cpu_temp(), disk_pct()
+        <span class="k">with</span> _lock:
+            _con.execute(<span class="c">"INSERT OR REPLACE INTO samples VALUES (?,?,?,?)"</span>,
+                         (ts, ambient, cpu, disk))
+            _con.execute(<span class="c">"DELETE FROM samples WHERE substr(ts,1,10) &lt; date('now','-30 day')"</span>)
+            _con.commit()
+        _state.update(temp=ambient, ts=ts)
+        time.sleep(60)
+
+<span class="k">class</span> Handler(BaseHTTPRequestHandler):
+    <span class="k">def</span> do_GET(self):
+        <span class="k">if</span> self.path == <span class="c">"/health"</span>:
+            ok = _state[<span class="c">"ts"</span>] <span class="k">is not</span> None
+            body = json.dumps({<span class="c">"ok"</span>: ok, **_state})
+            code = 200 <span class="k">if</span> ok <span class="k">else</span> 503
+        <span class="k">elif</span> self.path == <span class="c">"/metrics"</span>:
+            body = (f<span class="c">"ambient_c {int(_state['temp'] or 0)}\n"</span>
+                    f<span class="c">"cpu_c {int(read_cpu_temp() or 0)}\n"</span>
+                    f<span class="c">"disk_pct {disk_pct()}\n"</span>)
+            code = 200
+        <span class="k">else</span>:
+            body, code = <span class="c">"not found\n"</span>, 404
+        data = body.encode()
+        self.send_response(code)
+        self.send_header(<span class="c">"Content-Type"</span>, <span class="c">"application/json"</span>)
+        self.send_header(<span class="c">"Content-Length"</span>, str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    <span class="k">def</span> log_message(self, *args):
+        <span class="k">pass</span>          <span class="c"># 日志交给 journald，不要写 access log</span>
+
+<span class="k">if</span> __name__ == <span class="c">"__main__"</span>:
+    init_db()
+    threading.Thread(target=sample_loop, daemon=<span class="k">True</span>).start()
+    ThreadingHTTPServer((<span class="c">"0.0.0.0"</span>, PORT), Handler).serve_forever()</pre>
+  <div class="note"><b>为什么用 daemon 线程 + 主线程服务 HTTP：</b>采集是周期任务，HTTP 要被随时访问。两者共享一个 sqlite 连接，所以用 <code>_lock</code> 串行化写入。如果采集变得更重，就拆成两个进程，用文件或 socket 通信。</div>
+
+  <h2>14.3 服务单元与部署</h2>
+  <pre>$ sudo tee /etc/systemd/system/sensor.service &gt;/dev/null &lt;&lt;'EOF'
+[Unit]
+Description=Edge sensor collector
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lab
+WorkingDirectory=/home/lab/sensor
+Environment=DATA_DIR=/home/lab/sensor/data
+Environment=PORT=8080
+ExecStart=/usr/bin/python3 /home/lab/sensor/collector.py
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/lab/sensor/data
+
+[Install]
+WantedBy=multi-user.target
+EOF</pre>
+  <pre>$ sudo systemctl daemon-reload
+$ sudo systemctl enable --now sensor
+$ systemctl status sensor --no-pager
+$ curl -s localhost:8080/health | python3 -m json.tool
+$ curl -s localhost:8080/metrics
+$ sqlite3 ~/sensor/data/metrics.db 'select count(*) from samples'</pre>
+  <p><code>ProtectSystem=strict</code> 会把整个文件系统改成只读，只留 <code>ReadWritePaths</code> 里的目录可写。这类沙箱选项能提前暴露「程序偷偷写了别处」的问题，也能在程序被控时限制损害。</p>
+
+  <h2>14.4 上报云端：缓冲 + 幂等 + 退避</h2>
+  <p>把数据 POST 到云端，最容易忽略的是「网络断了怎么办」。正确做法是本地入队、后台发送、成功再删。把下面这段接到 <code>sample_loop</code> 末尾即可。</p>
+  <pre><span class="k">import</span> urllib.request, urllib.error
+
+OUTBOX = DATA / <span class="c">"outbox.jsonl"</span>
+ENDPOINT = os.environ.get(<span class="c">"ENDPOINT"</span>, <span class="c">""</span>)
+
+<span class="k">def</span> enqueue(row):
+    <span class="k">with</span> OUTBOX.open(<span class="c">"a"</span>) <span class="k">as</span> f:
+        f.write(json.dumps(row) + <span class="c">"\n"</span>)
+
+<span class="k">def</span> flush_outbox():
+    <span class="k">if</span> <span class="k">not</span> ENDPOINT <span class="k">or not</span> OUTBOX.exists():
+        <span class="k">return</span>
+    kept = []
+    <span class="k">for</span> line <span class="k">in</span> OUTBOX.read_text().splitlines():
+        req = urllib.request.Request(ENDPOINT, data=line.encode(),
+              headers={<span class="c">"Content-Type"</span>: <span class="c">"application/json"</span>,
+                       <span class="c">"Idempotency-Key"</span>: json.loads(line)[<span class="c">"ts"</span>]})
+        <span class="k">try</span>:
+            urllib.request.urlopen(req, timeout=10).read()
+        <span class="k">except</span> (urllib.error.URLError, TimeoutError):
+            kept.append(line)          <span class="c"># 失败的留着下次再发</span>
+    OUTBOX.write_text(<span class="c">"\n"</span>.join(kept) + (<span class="c">"\n"</span> <span class="k">if</span> kept <span class="k">else</span> <span class="c">""</span>))</pre>
+  <p>三个原则：<b>①</b> 本地先落盘再发（断电不丢）；<b>②</b> 用时间戳做幂等键，重发不会产生重复记录；<b>③</b> 失败保留、下个周期重试，不要在循环里 sleep 等网络。</p>
+
+  <h2>14.5 验收与回滚</h2>
+  <table>
+    <thead><tr><th style="width:34%">验收项</th><th>命令 / 期望</th></tr></thead>
+    <tbody>
+      <tr><td>重启后自启</td><td><code>sudo reboot</code> → <code>systemctl is-active sensor</code> → <code>active</code></td></tr>
+      <tr><td>崩溃自愈</td><td><code>sudo pkill -f collector.py</code> → 5 秒内服务重新起来</td></tr>
+      <tr><td>数据在增长</td><td>等两分钟，<code>sqlite3 ... 'select count(*) from samples'</code> 增加</td></tr>
+      <tr><td>接口可用</td><td><code>curl -s localhost:8080/health</code> 返回 <code>"ok": true</code></td></tr>
+      <tr><td>内存稳定</td><td>跑一天，<code>systemd-cgtop</code> 里内存不持续上涨</td></tr>
+      <tr><td>回滚</td><td><code>systemctl disable --now sensor</code>；代码在 git，<code>git checkout</code> 回上一版</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ref"><b>下一步可以加的东西：</b>把 <code>/metrics</code> 接给 Prometheus；用第 9 章的 timer 每天生成一次报表；用第 10 章打成 arm64 镜像，现场只留 <code>docker compose up -d</code>。但先把上面四步跑稳，再谈扩展。</div>
+</section>
+
+<!-- ======================= 附录 A ======================= -->
+<section class="chapter appendix" id="appA">
+  <div class="kicker">APPENDIX A</div>
+  <h1 class="ch-title">命令速查</h1>
+  <p class="ch-lead">按场景分类，每一条都可以直接粘贴。带 <code>$</code> 的不需 root，其余需 <code>sudo</code>。</p>
+
+  <table>
+    <thead><tr><th style="width:24%">场景</th><th>命令</th></tr></thead>
+    <tbody>
+      <tr><td>系统信息</td><td><code>uname -a</code> · <code>cat /etc/os-release</code> · <code>cat /proc/device-tree/model</code></td></tr>
+      <tr><td>温度/降频</td><td><code>vcgencmd measure_temp</code> · <code>vcgencmd get_throttled</code> · <code>vcgencmd measure_clock arm</code></td></tr>
+      <tr><td>配置生效值</td><td><code>vcgencmd get_config int</code> · <code>vcgencmd get_config str</code></td></tr>
+      <tr><td>固件</td><td><code>rpi-eeprom-update</code> · <code>rpi-eeprom-config --edit</code> · <code>rpi-eeprom-config &gt; backup.txt</code></td></tr>
+      <tr><td>GPIO 总览</td><td><code>gpiodetect</code> · <code>gpioinfo gpiochip0</code> · <code>pinctrl get 17</code></td></tr>
+      <tr><td>GPIO 读写</td><td><code>gpioget GPIO17</code> · <code>gpioset --hold-period 20ms -t0 GPIO17=1</code></td></tr>
+      <tr><td>GPIO 事件</td><td><code>gpiomon --edges=falling --num-events=1 GPIO17</code></td></tr>
+      <tr><td>I2C</td><td><code>i2cdetect -y 1</code> · <code>i2cget -y 1 0x76 0xD0 b</code> · <code>ls /dev/i2c-*</code></td></tr>
+      <tr><td>SPI</td><td><code>ls /dev/spidev*</code> · <code>spi-config -d /dev/spidev0.0 -q</code></td></tr>
+      <tr><td>串口</td><td><code>ls -l /dev/ttyAMA*</code> · <code>minicom -D /dev/ttyAMA0 -b 115200</code> · <code>stty -F /dev/ttyAMA0 115200</code></td></tr>
+      <tr><td>1-Wire</td><td><code>ls /sys/bus/w1/devices/</code> · <code>cat /sys/bus/w1/devices/28-*/w1_slave</code></td></tr>
+      <tr><td>PWM</td><td><code>ls /sys/class/pwm/</code> · <code>cat /sys/class/pwm/pwmchip0/pwm0/duty_cycle</code></td></tr>
+      <tr><td>相机</td><td><code>rpicam-hello --list-cameras</code> · <code>rpicam-still -o t.jpg -t 2000</code></td></tr>
+      <tr><td>服务</td><td><code>systemctl status X</code> · <code>journalctl -u X -f</code> · <code>systemctl reset-failed X</code></td></tr>
+      <tr><td>网络</td><td><code>nmcli device status</code> · <code>ip -br addr</code> · <code>ss -tulpn</code> · <code>iw dev wlan0 link</code></td></tr>
+      <tr><td>防火墙</td><td><code>nft list ruleset</code> · <code>nft -c -f /etc/nftables.conf</code></td></tr>
+      <tr><td>存储</td><td><code>lsblk -f</code> · <code>df -h</code> · <code>iostat -x 1</code> · <code>sudo fstrim -av</code></td></tr>
+      <tr><td>容器</td><td><code>docker ps</code> · <code>docker compose pull &amp;&amp; up -d</code> · <code>docker system df</code></td></tr>
+      <tr><td>日志容量</td><td><code>journalctl --disk-usage</code> · <code>sudo journalctl --vacuum-size=100M</code></td></tr>
+      <tr><td>启动耗时</td><td><code>systemd-analyze blame</code> · <code>systemd-analyze critical-chain</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 附录 B ======================= -->
+<section class="chapter appendix" id="appB">
+  <div class="kicker">APPENDIX B</div>
+  <h1 class="ch-title">config.txt 与 cmdline.txt 常用项</h1>
+  <p class="ch-lead">两个文件都在 <code>/boot/firmware/</code>。前者给固件与设备树，后者是内核命令行；改完必须重启。</p>
+
+  <table>
+    <thead><tr><th style="width:42%">写法</th><th>作用 / 注意</th></tr></thead>
+    <tbody>
+      <tr><td><code>dtparam=i2c_arm=on</code></td><td>启用 I2C1（GPIO2/3）</td></tr>
+      <tr><td><code>dtparam=i2c_arm_baudrate=400000</code></td><td>I2C 速率提到 400kHz</td></tr>
+      <tr><td><code>dtparam=spi=on</code></td><td>启用 SPI0（<code>/dev/spidev0.x</code>）</td></tr>
+      <tr><td><code>dtparam=pciex1</code></td><td>启用 PCIe x1（第三方 M.2 HAT 常用）</td></tr>
+      <tr><td><code>dtparam=pciex1_gen=3</code></td><td>PCIe 改 Gen3，非官方保证，可能不稳</td></tr>
+      <tr><td><code>dtoverlay=w1-gpio,gpiopin=4</code></td><td>1-Wire 总路线，DS18B20 接 GPIO4</td></tr>
+      <tr><td><code>dtoverlay=pwm-2chan,pin=12,func=4,pin2=13,func2=4</code></td><td>硬件 PWM 两路</td></tr>
+      <tr><td><code>enable_uart=1</code></td><td>打开 GPIO14/15 的 UART</td></tr>
+      <tr><td><code>dtparam=strict_gpiod</code></td><td>让 libgpiod 遵守「进程退出就释放电平」的标准行为</td></tr>
+      <tr><td><code>hdmi_force_hotplug=1</code></td><td>无显示器也输出 HDMI，适合远程接屏</td></tr>
+      <tr><td><code>hdmi_group=2</code> / <code>hdmi_mode=82</code></td><td>强制 1920×1080@60；无显示时调试用</td></tr>
+      <tr><td><code>dtparam=audio=on</code></td><td>启用板载音频（Pi 5 仅 HDMI）</td></tr>
+      <tr><td><code>camera_auto_detect=1</code></td><td>自动探测 CSI 相机（默认开）</td></tr>
+      <tr><td><code>dtoverlay=disable-wifi</code> / <code>disable-bt</code></td><td>关掉无线/蓝牙，减少攻击面与功耗</td></tr>
+      <tr><td><code>arm_freq=2800</code> / <code>over_voltage=2</code></td><td>超频；需散热，生产环境不建议</td></tr>
+      <tr><td><code>gpu_mem=128</code></td><td>Pi 4 及更早有效；Pi 5 改用 CMA，无需设置</td></tr>
+    </tbody>
+  </table>
+
+  <h3>cmdline.txt 常见参数</h3>
+  <table>
+    <thead><tr><th style="width:38%">参数</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><td><code>root=PARTUUID=xxxx</code></td><td>根分区定位；克隆/换卡后必须与 <code>blkid</code> 一致</td></tr>
+      <tr><td><code>rootwait</code></td><td>等存储设备就绪再挂载，USB/NVMe 启动必备</td></tr>
+      <tr><td><code>console=serial0,115200</code></td><td>串口控制台；接自制设备时删掉这一项</td></tr>
+      <tr><td><code>fsck.repair=yes</code></td><td>启动时自动修文件系统，断电场景建议保留</td></tr>
+      <tr><td><code>quiet</code></td><td>少打日志；排障时删掉能看到完整启动过程</td></tr>
+      <tr><td><code>cgroup_enable=memory</code></td><td>老内核需要；新版默认已启用 cgroup v2</td></tr>
+    </tbody>
+  </table>
+  <div class="warn"><b>cmdline.txt 只能是一行。</b>任何换行都会导致内核参数解析失败，机器卡在启动阶段。用 <code>nano</code> 编辑时注意别按回车；改完用 <code>cat -A /boot/firmware/cmdline.txt</code> 确认没有多余换行符。</div>
+</section>
+
+<!-- ======================= 附录 C ======================= -->
+<section class="chapter appendix" id="appC">
+  <div class="kicker">APPENDIX C</div>
+  <h1 class="ch-title">40 针引脚对照表</h1>
+  <p class="ch-lead">左列与右列分别对应物理针号；以 BCM 编号为准。<span style="color:#9C1B31">红色</span>为电源，灰色为地。</p>
+
+  <table class="pinmap">
+    <thead><tr><th class="pin" style="width:9%">左针</th><th style="width:33%">左列信号</th><th class="right" style="width:33%">右列信号</th><th class="pin" style="width:9%">右针</th></tr></thead>
+    <tbody>
+      <tr><td class="pin">1</td><td class="pwr">3V3</td><td class="pwr">5V</td><td class="pin">2</td></tr>
+      <tr><td class="pin">3</td><td class="fn">GPIO2 · I2C1 SDA</td><td class="pwr">5V</td><td class="pin">4</td></tr>
+      <tr><td class="pin">5</td><td class="fn">GPIO3 · I2C1 SCL</td><td class="gnd">GND</td><td class="pin">6</td></tr>
+      <tr><td class="pin">7</td><td class="fn">GPIO4 · 1-Wire / GPCLK0</td><td class="fn">GPIO14 · UART TXD</td><td class="pin">8</td></tr>
+      <tr><td class="pin">9</td><td class="gnd">GND</td><td class="fn">GPIO15 · UART RXD</td><td class="pin">10</td></tr>
+      <tr><td class="pin">11</td><td class="fn">GPIO17</td><td class="fn">GPIO18 · PWM0 / PCM CLK</td><td class="pin">12</td></tr>
+      <tr><td class="pin">13</td><td class="fn">GPIO27</td><td class="gnd">GND</td><td class="pin">14</td></tr>
+      <tr><td class="pin">15</td><td class="fn">GPIO22</td><td class="fn">GPIO23</td><td class="pin">16</td></tr>
+      <tr><td class="pin">17</td><td class="pwr">3V3</td><td class="fn">GPIO24</td><td class="pin">18</td></tr>
+      <tr><td class="pin">19</td><td class="fn">GPIO10 · SPI0 MOSI</td><td class="gnd">GND</td><td class="pin">20</td></tr>
+      <tr><td class="pin">21</td><td class="fn">GPIO9 · SPI0 MISO</td><td class="fn">GPIO25</td><td class="pin">22</td></tr>
+      <tr><td class="pin">23</td><td class="fn">GPIO11 · SPI0 SCLK</td><td class="fn">GPIO8 · SPI0 CE0</td><td class="pin">24</td></tr>
+      <tr><td class="pin">25</td><td class="gnd">GND</td><td class="fn">GPIO7 · SPI0 CE1</td><td class="pin">26</td></tr>
+      <tr><td class="pin">27</td><td class="fn">GPIO0 · ID_SD（HAT）</td><td class="fn">GPIO1 · ID_SC（HAT）</td><td class="pin">28</td></tr>
+      <tr><td class="pin">29</td><td class="fn">GPIO5</td><td class="gnd">GND</td><td class="pin">30</td></tr>
+      <tr><td class="pin">31</td><td class="fn">GPIO6</td><td class="fn">GPIO12 · PWM0</td><td class="pin">32</td></tr>
+      <tr><td class="pin">33</td><td class="fn">GPIO13 · PWM1</td><td class="gnd">GND</td><td class="pin">34</td></tr>
+      <tr><td class="pin">35</td><td class="fn">GPIO19 · PWM1 / MISO1</td><td class="fn">GPIO16</td><td class="pin">36</td></tr>
+      <tr><td class="pin">37</td><td class="fn">GPIO26</td><td class="fn">GPIO20 · SPI1 MOSI</td><td class="pin">38</td></tr>
+      <tr><td class="pin">39</td><td class="gnd">GND</td><td class="fn">GPIO21 · SPI1 SCLK</td><td class="pin">40</td></tr>
+    </tbody>
+  </table>
+  <p class="small">注：GPIO0/1（针 27/28）在装了 HAT 的机器上被 EEPROM 占用，不要当普通 IO。SPI1 默认未启用，需 <code>dtoverlay=spi1-3cs</code>。</p>
+
+  <h2>C.1 四种常见接法</h2>
+  <table>
+    <thead><tr><th style="width:22%">外设</th><th style="width:28%">接线</th><th>关键点</th></tr></thead>
+    <tbody>
+      <tr><td>I2C 传感器 / OLED</td><td>VCC→3V3（针 1）· GND→针 6 · SDA→GPIO2 · SCL→GPIO3</td><td>先 <code>i2cdetect -y 1</code> 看到地址再接代码</td></tr>
+      <tr><td>DS18B20 测温</td><td>VCC→3V3 · GND→GND · DQ→GPIO4，DQ 与 3V3 之间加 4.7kΩ</td><td>不开强上拉时不要并联多个长线探头</td></tr>
+      <tr><td>按键 / 限位开关</td><td>一端→GPIO27，另一端→GND，启用内部上拉</td><td>加 <code>bounce_time</code>，长线并 100nF</td></tr>
+      <tr><td>舵机 / 继电器</td><td>信号→GPIO12 或 GPIO17 · 电源用外部 · GND 共地</td><td>舵机不要从 5V 针取电；继电器加续流二极管</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================= 附录 D ======================= -->
+<section class="chapter appendix" id="appD">
+  <div class="kicker">APPENDIX D</div>
+  <h1 class="ch-title">参考资料与延伸阅读</h1>
+  <p class="ch-lead">树莓派的官方文档质量很高，但版本演化快。遇到不确定的细节，优先看下面这些一手来源，而不是博客。</p>
+
+  <table>
+    <thead><tr><th style="width:34%">来源</th><th>用途</th></tr></thead>
+    <tbody>
+      <tr><td>raspberrypi.com/documentation</td><td>官方计算机文档：config.txt、GPIO、相机、EEPROM 的权威说明</td></tr>
+      <tr><td>datasheets.raspberrypi.com</td><td>Pi 5 / RP1 / CM5 的芯片与板级手册，引脚复用表在这里</td></tr>
+      <tr><td>pinout.xyz</td><td>交互式 40 针图，适合接线时对照</td></tr>
+      <tr><td>libgpiod.readthedocs.io</td><td>v2 工具与 API；注意版本，v1 参数不同</td></tr>
+      <tr><td>gpiozero.readthedocs.io</td><td>Python 组件库；看 pin factory 一节解决「找不到引脚工厂」</td></tr>
+      <tr><td>datasheets.scruss 的 picamera2 手册</td><td>picamera2 官方 PDF 手册，例程最全</td></tr>
+      <tr><td>rpi-eeprom 仓库（GitHub）</td><td>BOOT_ORDER 代码表、固件发布说明</td></tr>
+      <tr><td>Raspberry Pi 论坛 / Stack Exchange</td><td>具体报错搜索；先搜错误原文再提问</td></tr>
+    </tbody>
+  </table>
+
+  <h3>版本对应备忘</h3>
+  <table>
+    <thead><tr><th style="width:26%">发行版</th><th style="width:22%">Debian</th><th>主要差异</th></tr></thead>
+    <tbody>
+      <tr><td>Bullseye（旧）</td><td>11</td><td>sysfs GPIO 仍可用；<code>raspistill</code>；<code>wpa_supplicant</code></td></tr>
+      <tr><td>Bookworm</td><td>12</td><td>NetworkManager；libcamera；<code>/boot/firmware</code></td></tr>
+      <tr><td><b>Trixie（本书）</b></td><td>13</td><td>Wayland/labwc；PipeWire；PEP 668；deb822 源；Python 3.13</td></tr>
+    </tbody>
+  </table>
+  <p>看到一篇教程时，先找它的日期和系统版本。2023 年之前的 GPIO/相机教程在 Pi 5 上基本不能直接用——这不是你操作错了。</p>
+
+  <div class="ref" style="margin-top:6mm"><b>写在最后：</b>树莓派的价值不在于它便宜，而在于它把「服务器运维」「硬件接口」「网络实验」三件事压进一块 85×56mm 的板子里。先把一台机器跑稳，再谈第四台、第五台；先把供电和备份做对，再追求功能。这两句话能挡掉大多数深夜救砖。</div>
+</section>
+
+</body>
+</html>

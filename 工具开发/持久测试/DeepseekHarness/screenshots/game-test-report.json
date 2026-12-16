@@ -1,0 +1,4387 @@
+{
+  "results": [
+    {
+      "name": "主菜单可见",
+      "pass": true,
+      "extra": {
+        "start": true,
+        "pause": false,
+        "hud": false,
+        "inventory": false,
+        "death": false,
+        "fatal": false
+      }
+    },
+    {
+      "name": "初始无致命错误",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "存在生存/创造模式按钮",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "无存档时\"继续游戏\"禁用",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "菜单进入创造模式",
+      "pass": true,
+      "extra": {
+        "state": "playing",
+        "mode": "creative"
+      }
+    },
+    {
+      "name": "创造模式进入游戏",
+      "pass": true,
+      "extra": "creative"
+    },
+    {
+      "name": "视距内区块已加载",
+      "pass": true,
+      "extra": 83
+    },
+    {
+      "name": "WebGL2 可用",
+      "pass": true,
+      "extra": {
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+        "renderer": "WebKit WebGL",
+        "error": 0
+      }
+    },
+    {
+      "name": "渲染无 GL 错误",
+      "pass": true,
+      "extra": 0
+    },
+    {
+      "name": "创造模式快捷栏有物品",
+      "pass": true,
+      "extra": {
+        "id": 1,
+        "count": 64
+      }
+    },
+    {
+      "name": "找到空旷测试地点",
+      "pass": true,
+      "extra": {
+        "x": 2,
+        "z": 2,
+        "gy": 43
+      }
+    },
+    {
+      "name": "创造模式准星命中地面",
+      "pass": true,
+      "extra": {
+        "x": 2,
+        "y": 43,
+        "z": 2,
+        "id": 5,
+        "nx": 0,
+        "ny": 1,
+        "nz": 0,
+        "dist": 3.6207829429348255
+      }
+    },
+    {
+      "name": "破坏方块产生粒子精灵",
+      "pass": true,
+      "extra": {
+        "sprites": 187,
+        "particles": 8
+      }
+    },
+    {
+      "name": "创造模式左键破坏",
+      "pass": true,
+      "extra": 0
+    },
+    {
+      "name": "创造模式右键放置方块",
+      "pass": true,
+      "extra": {
+        "got": 1,
+        "at": [
+          2,
+          43,
+          2
+        ]
+      }
+    },
+    {
+      "name": "创造模式放置不消耗物品",
+      "pass": true,
+      "extra": {
+        "before": 64,
+        "after": 64
+      }
+    },
+    {
+      "name": "创造模式物品栏打开",
+      "pass": true,
+      "extra": true
+    },
+    {
+      "name": "创造物品栏包含方块与物品",
+      "pass": true,
+      "extra": 157
+    },
+    {
+      "name": "点击创造物品栏可取方块",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "创造物品栏放入快捷栏",
+      "pass": true,
+      "extra": {
+        "id": 4,
+        "count": 64
+      }
+    },
+    {
+      "name": "进入生存模式",
+      "pass": true,
+      "extra": "survival"
+    },
+    {
+      "name": "生存模式初始满生命满饥饿",
+      "pass": true,
+      "extra": {
+        "health": 20,
+        "hunger": 19.997700800000004
+      }
+    },
+    {
+      "name": "生存模式快捷栏为空",
+      "pass": true,
+      "extra": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "生存模式区块加载",
+      "pass": true,
+      "extra": 93
+    },
+    {
+      "name": "生命/饥饿 HUD 显示",
+      "pass": true,
+      "extra": {
+        "hearts": 10,
+        "hunger": 10,
+        "visible": true,
+        "display": "flex"
+      }
+    },
+    {
+      "name": "生存模式可行走",
+      "pass": true,
+      "extra": {
+        "from": {
+          "x": 2.5,
+          "y": 44,
+          "z": 2.5
+        },
+        "to": {
+          "x": 3.93,
+          "y": 44,
+          "z": 1.37
+        }
+      }
+    },
+    {
+      "name": "生存模式可跳跃",
+      "pass": true,
+      "extra": {
+        "before": 44,
+        "after": 45.62
+      }
+    },
+    {
+      "name": "找到可挖掘地点",
+      "pass": true,
+      "extra": {
+        "x": 4,
+        "z": 1,
+        "gy": 43,
+        "top": 5
+      }
+    },
+    {
+      "name": "准星命中可挖掘方块",
+      "pass": true,
+      "extra": {
+        "x": 4,
+        "y": 43,
+        "z": 1,
+        "id": 5,
+        "nx": 0,
+        "ny": 1,
+        "nz": 0,
+        "dist": 1.6411337318828707
+      }
+    },
+    {
+      "name": "长按显示挖掘进度",
+      "pass": true,
+      "extra": 0.233
+    },
+    {
+      "name": "生存模式挖掘破坏方块",
+      "pass": true,
+      "extra": 0
+    },
+    {
+      "name": "掉落物被拾取进入背包",
+      "pass": true,
+      "extra": 3
+    },
+    {
+      "name": "背包中找到原木",
+      "pass": true,
+      "extra": 1
+    },
+    {
+      "name": "合成格出现木板配方",
+      "pass": true,
+      "extra": {
+        "id": 10,
+        "count": 4
+      }
+    },
+    {
+      "name": "点击合成输出",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "合成木板进入背包",
+      "pass": true,
+      "extra": 4
+    },
+    {
+      "name": "苹果装备到快捷栏",
+      "pass": true,
+      "extra": 1
+    },
+    {
+      "name": "吃苹果恢复饥饿度",
+      "pass": true,
+      "extra": 8.9981332
+    },
+    {
+      "name": "吃苹果消耗物品",
+      "pass": true,
+      "extra": 1
+    },
+    {
+      "name": "生成猪与僵尸",
+      "pass": true,
+      "extra": {
+        "pig": 23,
+        "zombie": 24
+      }
+    },
+    {
+      "name": "瞄准猪",
+      "pass": true,
+      "extra": {
+        "yaw": 1.5707963267948966,
+        "pitch": -0.6262148783288365
+      }
+    },
+    {
+      "name": "生物出现在世界中",
+      "pass": true,
+      "extra": {
+        "mobs": 2,
+        "sprites": 22
+      }
+    },
+    {
+      "name": "视线前方生成测试猪",
+      "pass": true,
+      "extra": {
+        "id": 25,
+        "px": 6.5,
+        "pz": 2.7,
+        "gy": 42
+      }
+    },
+    {
+      "name": "瞄准测试猪",
+      "pass": true,
+      "extra": {
+        "health": 10
+      }
+    },
+    {
+      "name": "视野中生物可被攻击",
+      "pass": true,
+      "extra": {
+        "mobHit": {
+          "id": 25,
+          "dist": 2.24
+        },
+        "targetDist": 2.11
+      }
+    },
+    {
+      "name": "左键触发攻击冷却",
+      "pass": true,
+      "extra": {
+        "attackCd": 0.303
+      }
+    },
+    {
+      "name": "挥剑攻击使猪掉血",
+      "pass": true,
+      "extra": [
+        9
+      ]
+    },
+    {
+      "name": "击杀猪掉落生猪排物品",
+      "pass": true,
+      "extra": [
+        {
+          "id": 123,
+          "count": 1,
+          "x": 7.12,
+          "y": 43,
+          "z": 2.84
+        }
+      ]
+    },
+    {
+      "name": "掉落生猪排被拾取",
+      "pass": true,
+      "extra": 1
+    },
+    {
+      "name": "生成夜间僵尸",
+      "pass": true,
+      "extra": 26
+    },
+    {
+      "name": "僵尸近身攻击玩家",
+      "pass": true,
+      "extra": 14
+    },
+    {
+      "name": "生成羊/牛/蜘蛛/苦力怕",
+      "pass": true,
+      "extra": {
+        "kinds": [
+          "sheep",
+          "cow",
+          "spider",
+          "creeper"
+        ],
+        "all": [
+          {
+            "kind": "sheep",
+            "id": 27
+          },
+          {
+            "kind": "cow",
+            "id": 28
+          },
+          {
+            "kind": "spider",
+            "id": 29
+          },
+          {
+            "kind": "creeper",
+            "id": 30
+          },
+          {
+            "kind": "cow",
+            "id": 31
+          }
+        ]
+      }
+    },
+    {
+      "name": "苦力怕爆炸伤害玩家",
+      "pass": true,
+      "extra": {
+        "value": 11.046737025962647
+      }
+    },
+    {
+      "name": "准备存档状态场地",
+      "pass": true,
+      "extra": {
+        "tx": 4,
+        "tz": 8,
+        "gy": 46
+      }
+    },
+    {
+      "name": "装备全套铁盔甲",
+      "pass": true,
+      "extra": 15
+    },
+    {
+      "name": "工具耐久与熔炉/箱子状态",
+      "pass": true,
+      "extra": {
+        "armor": 15,
+        "dur": {
+          "dur": 24,
+          "max": 251
+        },
+        "furnace": {
+          "input": {
+            "id": 125,
+            "count": 2
+          },
+          "fuel": null,
+          "output": null,
+          "burn": 24,
+          "burnMax": 24,
+          "cook": 0.05,
+          "lit": true
+        },
+        "chest": [
+          {
+            "id": 2,
+            "count": 1
+          },
+          {
+            "id": 110,
+            "count": 1,
+            "dur": 60
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "spawn": {
+          "x": 1.5,
+          "y": 47,
+          "z": 8.5
+        }
+      }
+    },
+    {
+      "name": "床重生点已设置",
+      "pass": true,
+      "extra": {
+        "x": 1.5,
+        "y": 47,
+        "z": 8.5
+      }
+    },
+    {
+      "name": "搭建繁殖场景",
+      "pass": true,
+      "extra": {
+        "px": 4,
+        "pz": 10,
+        "gy": 46,
+        "id1": 33,
+        "id2": 34
+      }
+    },
+    {
+      "name": "喂小麦繁殖出幼年牛",
+      "pass": true,
+      "extra": {
+        "feed1": {
+          "ok": true,
+          "baby": null
+        },
+        "feed2": {
+          "ok": true,
+          "baby": 35
+        },
+        "babies": [
+          {
+            "id": 35,
+            "kind": "cow",
+            "x": 5.95,
+            "y": 47,
+            "z": 10.99,
+            "health": 5,
+            "baby": true,
+            "scale": 0.5,
+            "grow": 89.8,
+            "yaw": -1.09
+          }
+        ]
+      }
+    },
+    {
+      "name": "幼年动物成长",
+      "pass": true,
+      "extra": {
+        "id": 35,
+        "kind": "cow",
+        "x": 5.19,
+        "y": 47,
+        "z": 10.59,
+        "health": 10,
+        "baby": false,
+        "scale": 1,
+        "grow": 0,
+        "yaw": -1.09
+      }
+    },
+    {
+      "name": "喂面包繁殖出小村民",
+      "pass": true,
+      "extra": {
+        "feed1": {
+          "ok": true,
+          "baby": null
+        },
+        "feed2": {
+          "ok": true,
+          "baby": 38
+        },
+        "babies": [
+          {
+            "id": 38,
+            "kind": "villager",
+            "x": 6.11,
+            "y": 47,
+            "z": 11.14,
+            "health": 10,
+            "baby": true,
+            "profession": "blacksmith",
+            "level": 1,
+            "trades": 0,
+            "scale": 0.5,
+            "grow": 89.7,
+            "yaw": -2.36
+          }
+        ]
+      }
+    },
+    {
+      "name": "小村民成长为成年村民",
+      "pass": true,
+      "extra": [
+        {
+          "id": 36,
+          "kind": "villager",
+          "x": 5.5,
+          "y": 47,
+          "z": 11,
+          "health": 20,
+          "baby": false,
+          "profession": "farmer",
+          "level": 1,
+          "trades": 0,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 2.95
+        },
+        {
+          "id": 37,
+          "kind": "villager",
+          "x": 7,
+          "y": 47,
+          "z": 11,
+          "health": 20,
+          "baby": false,
+          "profession": "librarian",
+          "level": 1,
+          "trades": 0,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 1.26
+        },
+        {
+          "id": 38,
+          "kind": "villager",
+          "x": 5.62,
+          "y": 47,
+          "z": 11.63,
+          "health": 20,
+          "baby": false,
+          "profession": "blacksmith",
+          "level": 1,
+          "trades": 0,
+          "scale": 1,
+          "grow": 0,
+          "yaw": -2.36
+        }
+      ]
+    },
+    {
+      "name": "夜晚火把照明",
+      "pass": true,
+      "extra": {
+        "x": 6,
+        "z": 14,
+        "gy": 46
+      }
+    },
+    {
+      "name": "熔炉界面打开",
+      "pass": true,
+      "extra": {
+        "x": 16,
+        "z": 18,
+        "gy": 43
+      }
+    },
+    {
+      "name": "熔炉产出铁锭",
+      "pass": true,
+      "extra": {
+        "x": 16,
+        "z": 18,
+        "gy": 43
+      }
+    },
+    {
+      "name": "工作台打开合成界面",
+      "pass": true,
+      "extra": {
+        "state": "inventory",
+        "seed": 1109999801,
+        "mode": "survival",
+        "fps": 20,
+        "chunks": 182,
+        "drawnChunks": 118,
+        "triangles": 148670,
+        "sprites": 13,
+        "pos": {
+          "x": 26.5,
+          "y": 45,
+          "z": 33.5
+        },
+        "spawn": {
+          "x": 1.5,
+          "y": 47,
+          "z": 8.5
+        },
+        "yaw": 0,
+        "pitch": -0.5,
+        "fly": false,
+        "health": 20,
+        "hunger": 19.973604800000064,
+        "air": 300,
+        "armorPoints": 15,
+        "armor": [
+          {
+            "id": 129,
+            "dur": 165
+          },
+          {
+            "id": 130,
+            "dur": 240
+          },
+          {
+            "id": 131,
+            "dur": 225
+          },
+          {
+            "id": 132,
+            "dur": 195
+          }
+        ],
+        "heldDurability": null,
+        "dead": false,
+        "onGround": true,
+        "invuln": 0,
+        "fallStartY": 45.001,
+        "falling": false,
+        "damageLog": [
+          {
+            "amount": 3,
+            "cause": "zombie",
+            "y": 42.160000000000004,
+            "t": 30008
+          },
+          {
+            "amount": 3,
+            "cause": "zombie",
+            "y": 41.02208333333334,
+            "t": 31521
+          },
+          {
+            "amount": 8.953262974037353,
+            "cause": "creeper",
+            "y": 49,
+            "t": 38760
+          }
+        ],
+        "hurtCause": "creeper",
+        "time": 0.5023453333333356,
+        "selected": 7,
+        "hotbar": [
+          {
+            "id": 5,
+            "count": 3
+          },
+          {
+            "id": 101,
+            "count": 1
+          },
+          {
+            "id": 110,
+            "count": 1,
+            "dur": 60
+          },
+          {
+            "id": 123,
+            "count": 1
+          },
+          {
+            "id": 2,
+            "count": 3
+          },
+          {
+            "id": 119,
+            "count": 1,
+            "dur": 24
+          },
+          {
+            "id": 148,
+            "count": 4
+          },
+          {
+            "id": 149,
+            "count": 4
+          },
+          null
+        ],
+        "inventory": [
+          {
+            "id": 5,
+            "count": 3
+          },
+          {
+            "id": 101,
+            "count": 1
+          },
+          {
+            "id": 110,
+            "count": 1,
+            "dur": 60
+          },
+          {
+            "id": 123,
+            "count": 1
+          },
+          {
+            "id": 2,
+            "count": 3
+          },
+          {
+            "id": 119,
+            "count": 1,
+            "dur": 24
+          },
+          {
+            "id": 148,
+            "count": 4
+          },
+          {
+            "id": 149,
+            "count": 4
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          {
+            "id": 10,
+            "count": 4
+          },
+          {
+            "id": 8,
+            "count": 3
+          },
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "entities": 2,
+        "particles": 11,
+        "mobCount": 0,
+        "villagers": 0,
+        "mobList": [],
+        "furnaces": 1,
+        "chests": 1,
+        "hoppers": 0,
+        "redstoneBlocks": 0,
+        "weather": {
+          "state": "clear",
+          "intensity": 0
+        },
+        "crops": 0,
+        "structures": 28,
+        "dungeons": 13,
+        "mineshafts": 6,
+        "spawners": 13,
+        "tnts": 0,
+        "mining": 0,
+        "attackCd": 0,
+        "mouse0": false,
+        "targetDist": 1.71,
+        "mobHit": null,
+        "target": {
+          "x": 26,
+          "y": 45,
+          "z": 31,
+          "id": 24,
+          "nx": 0,
+          "ny": 0,
+          "nz": 1,
+          "dist": 1.7092408909868235
+        },
+        "gl": {
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+          "renderer": "WebKit WebGL",
+          "error": 0
+        },
+        "lastError": null,
+        "ui": {
+          "start": false,
+          "pause": false,
+          "hud": false,
+          "inventory": true,
+          "death": false,
+          "fatal": false
+        }
+      }
+    },
+    {
+      "name": "挖掘消耗工具耐久",
+      "pass": true,
+      "extra": {
+        "dur": {
+          "dur": 9,
+          "max": 60
+        },
+        "block": 0
+      }
+    },
+    {
+      "name": "盔甲防御点",
+      "pass": true,
+      "extra": {
+        "value": 15
+      }
+    },
+    {
+      "name": "箱子界面显示物品",
+      "pass": true,
+      "extra": [
+        {
+          "id": 2,
+          "count": 1
+        },
+        {
+          "id": 110,
+          "count": 1,
+          "dur": 60
+        }
+      ]
+    },
+    {
+      "name": "农田与小麦生长阶段",
+      "pass": true,
+      "extra": 31
+    },
+    {
+      "name": "右键床睡觉跳过黑夜",
+      "pass": true,
+      "extra": 0.24094433333333098
+    },
+    {
+      "name": "生成村庄小屋",
+      "pass": true,
+      "extra": {
+        "x": -1,
+        "z": 8,
+        "baseY": 46,
+        "chest": {
+          "x": 1,
+          "y": 47,
+          "z": 10
+        },
+        "furnace": {
+          "x": 3,
+          "y": 47,
+          "z": 10
+        },
+        "crafting": {
+          "x": 1,
+          "y": 47,
+          "z": 12
+        },
+        "bed": {
+          "x": 3,
+          "y": 47,
+          "z": 12
+        },
+        "door": {
+          "x": 2,
+          "y": 47,
+          "z": 8
+        }
+      }
+    },
+    {
+      "name": "小屋家具齐全",
+      "pass": true,
+      "extra": {
+        "chest": 27,
+        "furnace": 25,
+        "bed": 29,
+        "door": 42
+      }
+    },
+    {
+      "name": "小屋宝箱有战利品",
+      "pass": true,
+      "extra": [
+        null,
+        null,
+        {
+          "id": 23,
+          "count": 4
+        },
+        null,
+        null,
+        {
+          "id": 101,
+          "count": 3
+        },
+        null,
+        null,
+        {
+          "id": 149,
+          "count": 1
+        },
+        null,
+        null,
+        {
+          "id": 105,
+          "count": 1
+        },
+        null,
+        null,
+        null,
+        null,
+        {
+          "id": 144,
+          "count": 1
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "村民交易扣除材料",
+      "pass": true,
+      "extra": {
+        "before": 8,
+        "after": 4
+      }
+    },
+    {
+      "name": "村民拥有职业与等级",
+      "pass": true,
+      "extra": {
+        "id": 40,
+        "profession": "librarian",
+        "level": 1,
+        "trades": 0,
+        "offers": [
+          {
+            "give": {
+              "id": 103,
+              "count": 3
+            },
+            "get": {
+              "id": 105,
+              "count": 1
+            },
+            "name": "铁锭换钻石"
+          },
+          {
+            "give": {
+              "id": 102,
+              "count": 3
+            },
+            "get": {
+              "id": 103,
+              "count": 1
+            },
+            "name": "煤炭换铁锭"
+          },
+          {
+            "give": {
+              "id": 141,
+              "count": 3
+            },
+            "get": {
+              "id": 129,
+              "count": 1
+            },
+            "name": "皮革换头盔"
+          }
+        ]
+      }
+    },
+    {
+      "name": "交易 3 次后村民升级",
+      "pass": true,
+      "extra": {
+        "id": 40,
+        "profession": "librarian",
+        "level": 2,
+        "trades": 3,
+        "offers": [
+          {
+            "give": {
+              "id": 103,
+              "count": 3
+            },
+            "get": {
+              "id": 105,
+              "count": 1
+            },
+            "name": "铁锭换钻石"
+          },
+          {
+            "give": {
+              "id": 102,
+              "count": 3
+            },
+            "get": {
+              "id": 103,
+              "count": 1
+            },
+            "name": "煤炭换铁锭"
+          },
+          {
+            "give": {
+              "id": 103,
+              "count": 5
+            },
+            "get": {
+              "id": 128,
+              "count": 3
+            },
+            "name": "铁锭换木炭"
+          }
+        ]
+      }
+    },
+    {
+      "name": "升级后解锁新报价",
+      "pass": true,
+      "extra": {
+        "id": 40,
+        "profession": "librarian",
+        "level": 2,
+        "trades": 3,
+        "offers": [
+          {
+            "give": {
+              "id": 103,
+              "count": 3
+            },
+            "get": {
+              "id": 105,
+              "count": 1
+            },
+            "name": "铁锭换钻石"
+          },
+          {
+            "give": {
+              "id": 102,
+              "count": 3
+            },
+            "get": {
+              "id": 103,
+              "count": 1
+            },
+            "name": "煤炭换铁锭"
+          },
+          {
+            "give": {
+              "id": 103,
+              "count": 5
+            },
+            "get": {
+              "id": 128,
+              "count": 3
+            },
+            "name": "铁锭换木炭"
+          }
+        ]
+      }
+    },
+    {
+      "name": "生成村庄广场",
+      "pass": true,
+      "extra": {
+        "x": -1,
+        "z": 1,
+        "baseY": 50,
+        "house": {
+          "x": 0,
+          "z": 2,
+          "baseY": 50,
+          "chest": {
+            "x": 2,
+            "y": 51,
+            "z": 4
+          },
+          "furnace": {
+            "x": 4,
+            "y": 51,
+            "z": 4
+          },
+          "crafting": {
+            "x": 2,
+            "y": 51,
+            "z": 6
+          },
+          "bed": {
+            "x": 4,
+            "y": 51,
+            "z": 6
+          },
+          "door": {
+            "x": 3,
+            "y": 51,
+            "z": 2
+          }
+        },
+        "well": {
+          "x": 8,
+          "z": 3
+        },
+        "center": {
+          "x": 5,
+          "z": 7
+        }
+      }
+    },
+    {
+      "name": "村庄水井与村民点",
+      "pass": true,
+      "extra": {
+        "water": 13,
+        "ring": 4,
+        "spawns": 26
+      }
+    },
+    {
+      "name": "生成地下城",
+      "pass": true,
+      "extra": {
+        "x": 14,
+        "y": 22,
+        "z": 8,
+        "spawner": {
+          "x": 17,
+          "y": 23,
+          "z": 11
+        },
+        "chests": [
+          {
+            "x": 15,
+            "y": 23,
+            "z": 9
+          },
+          {
+            "x": 19,
+            "y": 23,
+            "z": 13
+          }
+        ],
+        "center": {
+          "x": 17,
+          "y": 23,
+          "z": 11
+        }
+      }
+    },
+    {
+      "name": "地下城布置正确",
+      "pass": true,
+      "extra": {
+        "spawner": 39,
+        "chest1": 27,
+        "chest2": 27,
+        "torch": 23,
+        "light": 13,
+        "dungeons": {
+          "count": 18,
+          "spawners": 18
+        }
+      }
+    },
+    {
+      "name": "打开地下城宝箱",
+      "pass": true,
+      "extra": "chest"
+    },
+    {
+      "name": "地下城宝箱有战利品",
+      "pass": true,
+      "extra": [
+        {
+          "id": 103,
+          "count": 1
+        },
+        {
+          "id": 132,
+          "count": 1,
+          "dur": 240
+        },
+        {
+          "id": 102,
+          "count": 5
+        },
+        {
+          "id": 149,
+          "count": 3
+        },
+        {
+          "id": 23,
+          "count": 2
+        },
+        {
+          "id": 104,
+          "count": 3
+        },
+        {
+          "id": 148,
+          "count": 5
+        }
+      ]
+    },
+    {
+      "name": "刷怪笼生成僵尸",
+      "pass": true,
+      "extra": {
+        "value": [
+          {
+            "id": 44,
+            "kind": "villager",
+            "x": 3.5,
+            "y": 51,
+            "z": -0.5,
+            "health": 20,
+            "baby": false,
+            "profession": "blacksmith",
+            "level": 1,
+            "trades": 0,
+            "scale": 1,
+            "grow": 0,
+            "yaw": 3.57
+          },
+          {
+            "id": 45,
+            "kind": "zombie",
+            "x": 25.34,
+            "y": 13.3,
+            "z": -5.34,
+            "health": 20,
+            "baby": false,
+            "scale": 1,
+            "grow": 0,
+            "yaw": -2.71
+          },
+          {
+            "id": 46,
+            "kind": "villager",
+            "x": 8.5,
+            "y": 51,
+            "z": 10.5,
+            "health": 20,
+            "baby": false,
+            "profession": "librarian",
+            "level": 1,
+            "trades": 0,
+            "scale": 1,
+            "grow": 0,
+            "yaw": 1.54
+          }
+        ]
+      }
+    },
+    {
+      "name": "生成废弃矿井",
+      "pass": true,
+      "extra": {
+        "x": 19,
+        "z": 10,
+        "y": 22,
+        "chests": [
+          {
+            "x": 9,
+            "y": 22,
+            "z": 10
+          },
+          {
+            "x": 29,
+            "y": 22,
+            "z": 10
+          },
+          {
+            "x": 19,
+            "y": 22,
+            "z": 0
+          },
+          {
+            "x": 19,
+            "y": 22,
+            "z": 20
+          }
+        ]
+      }
+    },
+    {
+      "name": "矿井木架/地板/火把/宝箱",
+      "pass": true,
+      "extra": {
+        "floor": 10,
+        "torch": 23,
+        "post": 8,
+        "beam": 8,
+        "chest": 27,
+        "mineshafts": {
+          "count": 8
+        }
+      }
+    },
+    {
+      "name": "打开矿井宝箱",
+      "pass": true,
+      "extra": "chest"
+    },
+    {
+      "name": "矿井宝箱有战利品",
+      "pass": true,
+      "extra": [
+        {
+          "id": 149,
+          "count": 2
+        },
+        {
+          "id": 104,
+          "count": 1
+        },
+        {
+          "id": 148,
+          "count": 2
+        },
+        {
+          "id": 103,
+          "count": 5
+        },
+        {
+          "id": 149,
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "搭建 TNT 试验场",
+      "pass": true,
+      "extra": {
+        "px": 19,
+        "pz": 10,
+        "gy": 42
+      }
+    },
+    {
+      "name": "右键点燃 TNT",
+      "pass": true,
+      "extra": {
+        "block": 41,
+        "tnts": 1
+      }
+    },
+    {
+      "name": "TNT 连锁爆炸全部消失",
+      "pass": true,
+      "extra": {
+        "value": []
+      }
+    },
+    {
+      "name": "TNT 爆炸破坏地形",
+      "pass": true,
+      "extra": {
+        "air": 308,
+        "total": 324
+      }
+    },
+    {
+      "name": "搭建门/栅栏场地",
+      "pass": true,
+      "extra": {
+        "px": 19,
+        "pz": 15,
+        "gy": 42
+      }
+    },
+    {
+      "name": "放置木门（上下两格）",
+      "pass": true,
+      "extra": {
+        "lower": 42,
+        "upper": 43
+      }
+    },
+    {
+      "name": "右键打开木门",
+      "pass": true,
+      "extra": {
+        "lower": 44,
+        "upper": 45
+      }
+    },
+    {
+      "name": "右键关闭木门",
+      "pass": true,
+      "extra": {
+        "lower": 42,
+        "upper": 43
+      }
+    },
+    {
+      "name": "按朝向放置四向门 (东向变体)",
+      "pass": true,
+      "extra": {
+        "x": 21,
+        "y": 43,
+        "z": 17,
+        "open": false
+      }
+    },
+    {
+      "name": "四向门开启保留朝向",
+      "pass": true,
+      "extra": {
+        "orient": "e",
+        "upper": false,
+        "open": true
+      }
+    },
+    {
+      "name": "压力板触发开门",
+      "pass": true,
+      "extra": {
+        "lower": 44,
+        "upper": 45
+      }
+    },
+    {
+      "name": "离开压力板关门",
+      "pass": true,
+      "extra": {
+        "lower": 42,
+        "upper": 43
+      }
+    },
+    {
+      "name": "放置木栅栏",
+      "pass": true,
+      "extra": 46
+    },
+    {
+      "name": "搭建红石线路",
+      "pass": true,
+      "extra": {
+        "px": 19,
+        "pz": 19,
+        "gy": 42
+      }
+    },
+    {
+      "name": "拉杆通电点亮红石线并开门",
+      "pass": true,
+      "extra": {
+        "lever": 70,
+        "wire1": 68,
+        "wire2": 68,
+        "door": 44,
+        "state": {
+          "blocks": [
+            "19,43,19",
+            "20,43,19",
+            "21,43,19"
+          ],
+          "doors": [
+            "22,43,19"
+          ]
+        }
+      }
+    },
+    {
+      "name": "关闭拉杆熄灭红石线并关门",
+      "pass": true,
+      "extra": {
+        "lever": 69,
+        "wire1": 67,
+        "door": 42
+      }
+    },
+    {
+      "name": "搭建红石灯场景",
+      "pass": true,
+      "extra": {
+        "px": 21,
+        "pz": 22,
+        "gy": 42
+      }
+    },
+    {
+      "name": "红石火把点亮红石线并点亮红石灯",
+      "pass": true,
+      "extra": {
+        "torch": 73,
+        "wire": 68,
+        "lamp": 76,
+        "light": 14
+      }
+    },
+    {
+      "name": "移除电源后红石灯熄灭",
+      "pass": true,
+      "extra": {
+        "lamp": 75
+      }
+    },
+    {
+      "name": "红石块持续供电",
+      "pass": true,
+      "extra": {
+        "lamp": 76
+      }
+    },
+    {
+      "name": "搭建中继器线路",
+      "pass": true,
+      "extra": {
+        "px": 22,
+        "pz": 26,
+        "gy": 42
+      }
+    },
+    {
+      "name": "未放置中继器时灯不亮",
+      "pass": true,
+      "extra": {
+        "lamp": 75
+      }
+    },
+    {
+      "name": "中继器放大信号点亮灯",
+      "pass": true,
+      "extra": {
+        "repeater": 82,
+        "wireOut": 68,
+        "lamp": 76
+      }
+    },
+    {
+      "name": "搭建台阶/楼梯场地",
+      "pass": true,
+      "extra": {
+        "px": 40,
+        "pz": 30,
+        "gy": 42
+      }
+    },
+    {
+      "name": "放置木台阶/木楼梯",
+      "pass": true,
+      "extra": {
+        "slab": 47,
+        "stairs": 48
+      }
+    },
+    {
+      "name": "自动踏上台阶与楼梯",
+      "pass": true,
+      "extra": {
+        "y": 43.55,
+        "gy": 42,
+        "z": 28.85
+      }
+    },
+    {
+      "name": "搭建漏斗自动化场景",
+      "pass": true,
+      "extra": {
+        "px": 40,
+        "pz": 28,
+        "gy": 43
+      }
+    },
+    {
+      "name": "漏斗自动把粗铁送入熔炉并产出铁锭",
+      "pass": true,
+      "extra": {
+        "furnace": {
+          "input": {
+            "id": 125,
+            "count": 2
+          },
+          "fuel": {
+            "id": 102,
+            "count": 2
+          },
+          "output": {
+            "id": 103,
+            "count": 1
+          },
+          "burn": 21.05,
+          "burnMax": 24,
+          "cook": 0,
+          "lit": true
+        },
+        "chest": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hopper": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "hoppers": 1
+      }
+    },
+    {
+      "name": "打开漏斗 5 格界面",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "漏斗界面取出物品到背包",
+      "pass": true,
+      "extra": {
+        "before": 3,
+        "after": 6,
+        "left": [
+          null,
+          null,
+          null,
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "name": "关闭漏斗界面",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "搭建铁轨并放置矿车",
+      "pass": true,
+      "extra": {
+        "px": 4,
+        "pz": 1,
+        "gy": 50,
+        "cartId": 1
+      }
+    },
+    {
+      "name": "铁轨与矿车存在",
+      "pass": true,
+      "extra": {
+        "rail": 85,
+        "carts": [
+          {
+            "id": 1,
+            "x": 6.5,
+            "y": 51.08,
+            "z": 1.5,
+            "axis": "x",
+            "riding": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "骑矿车沿铁轨前进",
+      "pass": true,
+      "extra": {
+        "start": {
+          "id": 1,
+          "x": 6.5,
+          "y": 51.08,
+          "z": 1.5,
+          "axis": "x",
+          "riding": true
+        },
+        "end": {
+          "id": 1,
+          "x": 13.09,
+          "y": 51.08,
+          "z": 1.5,
+          "axis": "x",
+          "riding": true
+        }
+      }
+    },
+    {
+      "name": "离开矿车",
+      "pass": true,
+      "extra": {
+        "state": "playing",
+        "carts": [
+          {
+            "id": 1,
+            "x": 13.38,
+            "y": 51.08,
+            "z": 1.5,
+            "axis": "x",
+            "riding": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "搭建弓箭场景",
+      "pass": true,
+      "extra": {
+        "px": 13,
+        "pz": 2,
+        "gy": 50,
+        "cow": 55
+      }
+    },
+    {
+      "name": "弓箭命中生物造成伤害",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 55,
+          "kind": "cow",
+          "x": 13.5,
+          "y": 51,
+          "z": -3,
+          "health": 10,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 2.49
+        },
+        "after": {
+          "id": 55,
+          "kind": "cow",
+          "x": 13.5,
+          "y": 51.04,
+          "z": -5.75,
+          "health": 1,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 2.49
+        }
+      }
+    },
+    {
+      "name": "蓄力射箭消耗箭矢",
+      "pass": true,
+      "extra": {
+        "before": 6,
+        "after": 5
+      }
+    },
+    {
+      "name": "生成骷髅射手",
+      "pass": true,
+      "extra": {
+        "px": 13,
+        "pz": 4,
+        "gy": 50,
+        "sk": 58
+      }
+    },
+    {
+      "name": "骷髅射箭伤害玩家",
+      "pass": true,
+      "extra": {
+        "waited": true,
+        "health": 18.4
+      }
+    },
+    {
+      "name": "搭建动力铁轨线路",
+      "pass": true,
+      "extra": {
+        "px": 13,
+        "pz": 9,
+        "gy": 50,
+        "cartId": 2
+      }
+    },
+    {
+      "name": "动力铁轨通电后自动推动矿车",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 2,
+          "x": 15.5,
+          "y": 51.08,
+          "z": 9.5,
+          "axis": "x",
+          "riding": false
+        },
+        "after": {
+          "id": 2,
+          "x": 17.6,
+          "y": 51.08,
+          "z": 9.5,
+          "axis": "x",
+          "riding": false
+        },
+        "rail": 89
+      }
+    },
+    {
+      "name": "搭建附魔台与经验值",
+      "pass": true,
+      "extra": {
+        "px": 23,
+        "pz": 11,
+        "gy": 50
+      }
+    },
+    {
+      "name": "附魔台生成 3 个附魔选项",
+      "pass": true,
+      "extra": [
+        {
+          "type": "unbreaking",
+          "level": 1,
+          "cost": 1,
+          "name": "耐久 I",
+          "color": "#d9c27a"
+        },
+        {
+          "type": "mending",
+          "level": 1,
+          "cost": 1,
+          "name": "经验修补 I",
+          "color": "#8ae8d0"
+        },
+        {
+          "type": "unbreaking",
+          "level": 1,
+          "cost": 1,
+          "name": "耐久 I",
+          "color": "#d9c27a"
+        }
+      ]
+    },
+    {
+      "name": "附魔成功并消耗经验等级",
+      "pass": true,
+      "extra": {
+        "held": {
+          "id": 110,
+          "ench": {
+            "unbreaking": 1
+          },
+          "name": "木镐"
+        },
+        "xpBefore": {
+          "xp": 60,
+          "level": 3
+        },
+        "xpAfter": {
+          "xp": 40,
+          "level": 2
+        }
+      }
+    },
+    {
+      "name": "搭建钓鱼水塘",
+      "pass": true,
+      "extra": {
+        "px": 23,
+        "pz": 13,
+        "gy": 50
+      }
+    },
+    {
+      "name": "抛竿后浮漂出现",
+      "pass": true,
+      "extra": {
+        "cast": true,
+        "state": {
+          "x": 23.5,
+          "y": 51.9,
+          "z": 13.5,
+          "bite": false,
+          "timer": 5.91
+        }
+      }
+    },
+    {
+      "name": "收竿钓到生鱼",
+      "pass": true,
+      "extra": {
+        "before": 0,
+        "after": 1
+      }
+    },
+    {
+      "name": "搭建铁砧与损坏工具",
+      "pass": true,
+      "extra": {
+        "px": 23,
+        "pz": 17,
+        "gy": 50
+      }
+    },
+    {
+      "name": "铁砧消耗铁锭与经验修复工具",
+      "pass": true,
+      "extra": {
+        "quote": {
+          "full": false,
+          "dur": 24,
+          "max": 60,
+          "missing": 36,
+          "ingots": 5,
+          "levels": 2
+        },
+        "beforeIron": 8,
+        "afterIron": 3,
+        "beforeXp": {
+          "xp": 100,
+          "level": 5
+        },
+        "afterXp": {
+          "xp": 60,
+          "level": 3
+        },
+        "dur": {
+          "dur": 60,
+          "max": 60
+        }
+      }
+    },
+    {
+      "name": "生成两只鸡",
+      "pass": true,
+      "extra": {
+        "px": 23,
+        "pz": 19,
+        "gy": 50,
+        "a": 61,
+        "b": 62
+      }
+    },
+    {
+      "name": "喂种子繁殖出小鸡",
+      "pass": true,
+      "extra": [
+        {
+          "id": 63,
+          "kind": "chicken",
+          "x": 25.03,
+          "y": 51,
+          "z": 17.67,
+          "health": 2,
+          "baby": true,
+          "scale": 0.5,
+          "grow": 89.6,
+          "yaw": -0.6
+        }
+      ]
+    },
+    {
+      "name": "鸡下蛋并拾取鸡蛋",
+      "pass": true,
+      "extra": 1
+    },
+    {
+      "name": "准备鸡蛋与投掷场地",
+      "pass": true,
+      "extra": {
+        "px": 25,
+        "pz": 23,
+        "gy": 50
+      }
+    },
+    {
+      "name": "投掷鸡蛋孵化小鸡",
+      "pass": true,
+      "extra": {
+        "babies": [
+          {
+            "id": 66,
+            "kind": "chicken",
+            "x": 25.5,
+            "y": 51.04,
+            "z": 21.5,
+            "health": 2,
+            "baby": true,
+            "scale": 0.5,
+            "grow": 89.6,
+            "yaw": 5.82
+          }
+        ],
+        "before": 17
+      }
+    },
+    {
+      "name": "搭建下界传送门",
+      "pass": true,
+      "extra": {
+        "px": 25,
+        "pz": 26,
+        "gy": 50,
+        "portal": 95,
+        "portal2": 95,
+        "dim": "overworld"
+      }
+    },
+    {
+      "name": "进入下界维度",
+      "pass": true,
+      "extra": {
+        "dimension": "nether",
+        "stats": {
+          "value": {
+            "dimension": "nether",
+            "nether": true,
+            "pos": {
+              "x": 5.5,
+              "y": 45.027748859999996,
+              "z": 4.5
+            }
+          }
+        },
+        "portal": {
+          "state": "playing",
+          "timer": 0.52,
+          "cooldown": 0,
+          "feet": 95,
+          "head": 95,
+          "pos": {
+            "x": 25,
+            "y": 51,
+            "z": 26.5
+          }
+        }
+      }
+    },
+    {
+      "name": "下界生成僵尸猪人",
+      "pass": true,
+      "extra": [
+        {
+          "id": 1,
+          "kind": "pigman",
+          "x": 5.5,
+          "y": 45.02,
+          "z": 0.5,
+          "health": 20,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 4.87
+        }
+      ]
+    },
+    {
+      "name": "下界要塞生成下界砖",
+      "pass": true,
+      "extra": {
+        "pos": {
+          "x": 27.5,
+          "y": 45.1,
+          "z": 3.5,
+          "corridor": {
+            "x": 13.5,
+            "y": 45.1,
+            "z": 3.5
+          },
+          "chest": {
+            "x": 29,
+            "y": 45,
+            "z": 5
+          }
+        },
+        "wall": 97
+      }
+    },
+    {
+      "name": "岩浆伤害玩家",
+      "pass": true,
+      "extra": {
+        "before": 20,
+        "after": 18.8
+      }
+    },
+    {
+      "name": "返回主世界",
+      "pass": true,
+      "extra": "overworld"
+    },
+    {
+      "name": "准备经验球场地",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 26,
+        "gy": 50
+      }
+    },
+    {
+      "name": "生成经验球",
+      "pass": true,
+      "extra": [
+        {
+          "x": 26.47,
+          "y": 51.96,
+          "z": 24.48,
+          "amount": 25
+        }
+      ]
+    },
+    {
+      "name": "经验球被拾取并增加经验",
+      "pass": true,
+      "extra": {
+        "before": {
+          "xp": 61,
+          "level": 3
+        },
+        "after": {
+          "xp": 86,
+          "level": 4
+        }
+      }
+    },
+    {
+      "name": "生成烈焰人",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 28,
+        "gy": 50,
+        "blaze": 2
+      }
+    },
+    {
+      "name": "烈焰人火球伤害玩家",
+      "pass": true,
+      "extra": {
+        "waited": true,
+        "health": 18
+      }
+    },
+    {
+      "name": "搭建岩浆池与抗火药水",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 30,
+        "gy": 50
+      }
+    },
+    {
+      "name": "饮用抗火药水获得抗火效果",
+      "pass": true,
+      "extra": {
+        "fireResist": 60,
+        "speed": 0,
+        "strength": 0,
+        "poison": 0,
+        "slowness": 0,
+        "regen": 0
+      }
+    },
+    {
+      "name": "抗火状态下岩浆不造成伤害",
+      "pass": true,
+      "extra": 20
+    },
+    {
+      "name": "准备铁桶与水塘",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 30,
+        "gy": 51
+      }
+    },
+    {
+      "name": "铁桶装满水",
+      "pass": true,
+      "extra": {
+        "filled": true,
+        "held": {
+          "id": 169,
+          "ench": {},
+          "name": "水桶"
+        }
+      }
+    },
+    {
+      "name": "水桶放置水源",
+      "pass": true,
+      "extra": 13
+    },
+    {
+      "name": "准备 buff 药水场地",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 33,
+        "gy": 51
+      }
+    },
+    {
+      "name": "迅捷药水生效",
+      "pass": true,
+      "extra": {
+        "fireResist": 58.1,
+        "speed": 44.9,
+        "strength": 0,
+        "poison": 0,
+        "slowness": 0,
+        "regen": 0
+      }
+    },
+    {
+      "name": "力量药水生效",
+      "pass": true,
+      "extra": {
+        "fireResist": 58,
+        "speed": 44.8,
+        "strength": 44.9,
+        "poison": 0,
+        "slowness": 0,
+        "regen": 0
+      }
+    },
+    {
+      "name": "搭建铁砧合并场景",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 35,
+        "gy": 51
+      }
+    },
+    {
+      "name": "铁砧合并两件附魔装备",
+      "pass": true,
+      "extra": {
+        "combined": true,
+        "held": {
+          "id": 110,
+          "ench": {
+            "sharpness": 2,
+            "unbreaking": 2
+          },
+          "name": "木镐"
+        },
+        "swords": [
+          6,
+          5
+        ],
+        "xp": [
+          {
+            "xp": 146,
+            "level": 7
+          },
+          {
+            "xp": 86,
+            "level": 4
+          }
+        ]
+      }
+    },
+    {
+      "name": "生成末影人并准备末影珍珠",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 37,
+        "gy": 51,
+        "em": 5
+      }
+    },
+    {
+      "name": "投掷末影珍珠并传送",
+      "pass": true,
+      "extra": {
+        "before": 4,
+        "after": 3,
+        "moved": 6.5
+      }
+    },
+    {
+      "name": "搭建末地传送门",
+      "pass": true,
+      "extra": {
+        "px": 26,
+        "pz": 32,
+        "gy": 51
+      }
+    },
+    {
+      "name": "进入末地维度",
+      "pass": true,
+      "extra": {
+        "dimension": "end",
+        "end": true,
+        "pos": {
+          "x": 3.5,
+          "y": 60.006168860000024,
+          "z": 1.5
+        }
+      }
+    },
+    {
+      "name": "末影龙出现且满生命",
+      "pass": true,
+      "extra": {
+        "health": 200,
+        "max": 200,
+        "dead": false,
+        "x": 27.8,
+        "y": 71,
+        "z": 3.6
+      }
+    },
+    {
+      "name": "末影龙被击败",
+      "pass": true,
+      "extra": {
+        "health": 0,
+        "max": 200,
+        "dead": true,
+        "x": 3.5,
+        "y": 62.5,
+        "z": -4.5
+      }
+    },
+    {
+      "name": "末影龙掉落龙蛋与鞘翅",
+      "pass": true,
+      "extra": {
+        "egg": 1,
+        "elytra": 1
+      }
+    },
+    {
+      "name": "穿戴鞘翅滑翔",
+      "pass": true,
+      "extra": {
+        "gliding": true,
+        "vy": -2.2,
+        "onGround": false
+      }
+    },
+    {
+      "name": "末地城已生成",
+      "pass": true,
+      "extra": {
+        "x": 40.5,
+        "y": 47.1,
+        "z": 40.5,
+        "tower": {
+          "x": 40,
+          "y": 46,
+          "z": 40
+        }
+      }
+    },
+    {
+      "name": "末地城出现潜影贝",
+      "pass": true,
+      "extra": [
+        {
+          "id": 2,
+          "kind": "shulker",
+          "x": 42.5,
+          "y": 45.32,
+          "z": 40.5,
+          "health": 30,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 4.15
+        }
+      ]
+    },
+    {
+      "name": "从末地返回主世界",
+      "pass": true,
+      "extra": "overworld"
+    },
+    {
+      "name": "生成狼并准备骨头",
+      "pass": true,
+      "extra": {
+        "px": 40,
+        "pz": 40,
+        "gy": 42,
+        "wolf": 3
+      }
+    },
+    {
+      "name": "骨头驯服狼",
+      "pass": true,
+      "extra": {
+        "tamed": true,
+        "wolf": {
+          "id": 3,
+          "kind": "wolf",
+          "tamed": true,
+          "x": 40.53,
+          "y": 43,
+          "z": 37.57,
+          "health": 20,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": -3.14
+        },
+        "bones": [
+          4,
+          4
+        ]
+      }
+    },
+    {
+      "name": "获得潜影盒并准备物品",
+      "pass": true,
+      "extra": {
+        "px": 40,
+        "pz": 42,
+        "gy": 42
+      }
+    },
+    {
+      "name": "打开潜影盒 27 格界面",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "潜影盒保存放入的物品",
+      "pass": true,
+      "extra": [
+        {
+          "id": 2,
+          "count": 3
+        },
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "name": "搭建水面与船",
+      "pass": true,
+      "extra": {
+        "px": 40,
+        "pz": 44,
+        "gy": 42,
+        "boatId": 1
+      }
+    },
+    {
+      "name": "划船前进",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 1,
+          "x": 40.5,
+          "y": 43.9,
+          "z": 41.5,
+          "riding": false
+        },
+        "after": {
+          "id": 1,
+          "x": 40.5,
+          "y": 43.9,
+          "z": 40.68,
+          "riding": true
+        }
+      }
+    },
+    {
+      "name": "下船",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "准备弩与目标",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 40,
+        "gy": 43,
+        "cow": 4
+      }
+    },
+    {
+      "name": "弩命中造成伤害",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 4,
+          "kind": "cow",
+          "x": 41.5,
+          "y": 44,
+          "z": 36,
+          "health": 10,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 1.32
+        },
+        "after": {
+          "id": 4,
+          "kind": "cow",
+          "x": 41.5,
+          "y": 44.04,
+          "z": 34.35,
+          "health": 1,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 1.32
+        }
+      }
+    },
+    {
+      "name": "准备盾牌与骷髅",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 42,
+        "gy": 43,
+        "sk": 7
+      }
+    },
+    {
+      "name": "盾牌格挡减少箭矢伤害",
+      "pass": true,
+      "extra": {
+        "before": 20,
+        "after": 19.68,
+        "blocking": {
+          "blocking": true
+        }
+      }
+    },
+    {
+      "name": "准备剧毒与迟缓药水",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 44,
+        "gy": 43
+      }
+    },
+    {
+      "name": "剧毒药水持续扣血",
+      "pass": true,
+      "extra": {
+        "before": 19.68,
+        "after": 19.28,
+        "effects": {
+          "fireResist": 39.7,
+          "speed": 26.5,
+          "strength": 26.6,
+          "poison": 17.8,
+          "slowness": 0,
+          "regen": 0
+        }
+      }
+    },
+    {
+      "name": "迟缓药水生效",
+      "pass": true,
+      "extra": {
+        "fireResist": 39.4,
+        "speed": 26.3,
+        "strength": 26.3,
+        "poison": 17.5,
+        "slowness": 29.7,
+        "regen": 0
+      }
+    },
+    {
+      "name": "准备击退/火焰附魔武器",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 46,
+        "gy": 43,
+        "zb": 8
+      }
+    },
+    {
+      "name": "击退/火焰附魔生效",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 8,
+          "kind": "zombie",
+          "x": 41.5,
+          "y": 44,
+          "z": 42,
+          "health": 20,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 3.57
+        },
+        "after": {
+          "id": 8,
+          "kind": "zombie",
+          "x": 41.5,
+          "y": 44.01,
+          "z": 39.72,
+          "health": 17,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 3.57
+        },
+        "moved": 2.28
+      }
+    },
+    {
+      "name": "生成史莱姆与女巫",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 48,
+        "gy": 51,
+        "sl": 9,
+        "wt": 10
+      }
+    },
+    {
+      "name": "史莱姆掉落黏液球",
+      "pass": true,
+      "extra": [
+        {
+          "id": 189,
+          "count": 2
+        }
+      ]
+    },
+    {
+      "name": "生成恶魂",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 50,
+        "gy": 51,
+        "gh": 12
+      }
+    },
+    {
+      "name": "恶魂发射火球",
+      "pass": true,
+      "extra": {
+        "before": 1,
+        "after": 3
+      }
+    },
+    {
+      "name": "生成铁傀儡与僵尸",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 52,
+        "gy": 51,
+        "gm": 13,
+        "zb": 14
+      }
+    },
+    {
+      "name": "铁傀儡攻击怪物",
+      "pass": true,
+      "extra": {
+        "golem": {
+          "id": 13,
+          "kind": "golem",
+          "x": 40.17,
+          "y": 52,
+          "z": 48.89,
+          "health": 100,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 1.69
+        },
+        "zombie": {
+          "id": 14,
+          "kind": "zombie",
+          "x": 43.11,
+          "y": 52.04,
+          "z": 49.45,
+          "health": 13,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": -2.8
+        }
+      }
+    },
+    {
+      "name": "准备金苹果与低生命",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 54,
+        "gy": 51
+      }
+    },
+    {
+      "name": "金苹果回血与再生",
+      "pass": true,
+      "extra": {
+        "before": 10,
+        "after": 14,
+        "effects": {
+          "fireResist": 0,
+          "speed": 0,
+          "strength": 0,
+          "poison": 0,
+          "slowness": 0,
+          "regen": 9.6
+        }
+      }
+    },
+    {
+      "name": "再生药水生效",
+      "pass": true,
+      "extra": {
+        "fireResist": 0,
+        "speed": 0,
+        "strength": 0,
+        "poison": 0,
+        "slowness": 0,
+        "regen": 11.7
+      }
+    },
+    {
+      "name": "生成马并准备鞍",
+      "pass": true,
+      "extra": {
+        "px": 41,
+        "pz": 56,
+        "gy": 51,
+        "horse": 15
+      }
+    },
+    {
+      "name": "骑马前进",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 15,
+          "kind": "horse",
+          "x": 42.9,
+          "y": 52,
+          "z": 52.93,
+          "health": 30,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 2.16
+        },
+        "after": {
+          "id": 15,
+          "kind": "horse",
+          "x": 44.44,
+          "y": 52,
+          "z": 50.97,
+          "health": 30,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 2.16
+        },
+        "moved": 2.49
+      }
+    },
+    {
+      "name": "生成猫并准备生鱼",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 51,
+        "gy": 51,
+        "cat": 16
+      }
+    },
+    {
+      "name": "生鱼驯服猫",
+      "pass": true,
+      "extra": {
+        "tamed": true,
+        "cat": {
+          "id": 16,
+          "kind": "cat",
+          "tamed": true,
+          "x": 45.5,
+          "y": 52,
+          "z": 48.53,
+          "health": 10,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": -3.14
+        }
+      }
+    },
+    {
+      "name": "生成凋灵骷髅",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 53,
+        "gy": 51,
+        "ws": 17
+      }
+    },
+    {
+      "name": "凋灵骷髅掉落骨头",
+      "pass": true,
+      "extra": [
+        {
+          "id": 102,
+          "count": 1
+        },
+        {
+          "id": 177,
+          "count": 2
+        },
+        {
+          "id": 194,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "准备凋灵召唤材料",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 55,
+        "gy": 51
+      }
+    },
+    {
+      "name": "召唤凋灵 Boss",
+      "pass": true,
+      "extra": {
+        "health": 300,
+        "max": 300,
+        "dead": false
+      }
+    },
+    {
+      "name": "击败凋灵掉落星",
+      "pass": true,
+      "extra": {
+        "dead": {
+          "health": 0,
+          "max": 300,
+          "dead": true
+        },
+        "before": 0,
+        "after": 1
+      }
+    },
+    {
+      "name": "生成蝙蝠与鱿鱼",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 57,
+        "gy": 51,
+        "squid": 18,
+        "bat": 19
+      }
+    },
+    {
+      "name": "鱿鱼掉落墨囊",
+      "pass": true,
+      "extra": [
+        {
+          "id": 196,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "放置并装备盔甲架",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 59,
+        "gy": 51,
+        "id": 1
+      }
+    },
+    {
+      "name": "盔甲架读取装备",
+      "pass": true,
+      "extra": [
+        {
+          "id": 1,
+          "x": 45.5,
+          "y": 52,
+          "z": 57,
+          "armor": {
+            "head": {
+              "id": 129,
+              "count": 1
+            },
+            "chest": {
+              "id": 130,
+              "count": 1
+            },
+            "legs": null,
+            "feet": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "准备雷暴场景",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 61,
+        "gy": 51
+      }
+    },
+    {
+      "name": "切换为雷暴天气",
+      "pass": true,
+      "extra": {
+        "state": "thunder",
+        "intensity": 1
+      }
+    },
+    {
+      "name": "雷暴产生闪电",
+      "pass": true,
+      "extra": {
+        "before": 0,
+        "after": 1
+      }
+    },
+    {
+      "name": "放置并激活信标",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 63,
+        "gy": 51
+      }
+    },
+    {
+      "name": "信标提供范围增益",
+      "pass": true,
+      "extra": {
+        "beams": 1,
+        "effects": {
+          "fireResist": 0,
+          "speed": 19.9,
+          "strength": 19.9,
+          "poison": 0,
+          "slowness": 0,
+          "regen": 9.9
+        }
+      }
+    },
+    {
+      "name": "放置酿造台",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 65,
+        "gy": 51
+      }
+    },
+    {
+      "name": "酿造台产出迅捷药水",
+      "pass": true,
+      "extra": {
+        "brewed": true,
+        "before": 0,
+        "after": 1
+      }
+    },
+    {
+      "name": "准备三叉戟与目标",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 67,
+        "gy": 51,
+        "cow": 20
+      }
+    },
+    {
+      "name": "三叉戟命中造成伤害",
+      "pass": true,
+      "extra": {
+        "before": {
+          "id": 20,
+          "kind": "cow",
+          "x": 45.5,
+          "y": 52,
+          "z": 63,
+          "health": 10,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 5.69
+        },
+        "after": {
+          "id": 20,
+          "kind": "cow",
+          "x": 45.5,
+          "y": 52.04,
+          "z": 60.75,
+          "health": 2,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 5.69
+        }
+      }
+    },
+    {
+      "name": "放置物品展示框",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 69,
+        "gy": 51,
+        "id": 1
+      }
+    },
+    {
+      "name": "展示框放入钻石",
+      "pass": true,
+      "extra": [
+        {
+          "id": 1,
+          "x": 45.5,
+          "y": 53.5,
+          "z": 67.51,
+          "item": 105
+        }
+      ]
+    },
+    {
+      "name": "书架强化附魔台",
+      "pass": true,
+      "extra": {
+        "px": 45,
+        "pz": 71,
+        "gy": 51,
+        "options": [
+          {
+            "type": "mending",
+            "level": 1,
+            "cost": 1,
+            "name": "经验修补 I",
+            "color": "#8ae8d0"
+          },
+          {
+            "type": "unbreaking",
+            "level": 3,
+            "cost": 3,
+            "name": "耐久 III",
+            "color": "#d9c27a"
+          },
+          {
+            "type": "unbreaking",
+            "level": 3,
+            "cost": 3,
+            "name": "耐久 III",
+            "color": "#d9c27a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "书架提高附魔等级",
+      "pass": true,
+      "extra": [
+        {
+          "type": "mending",
+          "level": 1,
+          "cost": 1,
+          "name": "经验修补 I",
+          "color": "#8ae8d0"
+        },
+        {
+          "type": "unbreaking",
+          "level": 3,
+          "cost": 3,
+          "name": "耐久 III",
+          "color": "#d9c27a"
+        },
+        {
+          "type": "unbreaking",
+          "level": 3,
+          "cost": 3,
+          "name": "耐久 III",
+          "color": "#d9c27a"
+        }
+      ]
+    },
+    {
+      "name": "生成沙漠神殿",
+      "pass": true,
+      "extra": {
+        "info": {
+          "x": 58.5,
+          "y": 61.001,
+          "z": 76.5,
+          "baseY": 60,
+          "chest": {
+            "x": 58,
+            "y": 61,
+            "z": 76
+          }
+        },
+        "templeCount": 1
+      }
+    },
+    {
+      "name": "神殿宝箱存在",
+      "pass": true,
+      "extra": 27
+    },
+    {
+      "name": "生成掠夺者",
+      "pass": true,
+      "extra": {
+        "px": 58,
+        "pz": 84,
+        "gy": 51,
+        "pl": 22
+      }
+    },
+    {
+      "name": "掠夺者弩箭伤害玩家",
+      "pass": true,
+      "extra": {
+        "before": 18,
+        "after": 18
+      }
+    },
+    {
+      "name": "生成流浪商人",
+      "pass": true,
+      "extra": {
+        "px": 58,
+        "pz": 86,
+        "gy": 51,
+        "tr": 23,
+        "offers": [
+          {
+            "give": {
+              "id": 200,
+              "count": 3
+            },
+            "get": {
+              "id": 191,
+              "count": 1
+            },
+            "name": "绿宝石换金苹果"
+          },
+          {
+            "give": {
+              "id": 200,
+              "count": 2
+            },
+            "get": {
+              "id": 152,
+              "count": 8
+            },
+            "name": "绿宝石换箭"
+          },
+          {
+            "give": {
+              "id": 200,
+              "count": 5
+            },
+            "get": {
+              "id": 105,
+              "count": 1
+            },
+            "name": "绿宝石换钻石"
+          }
+        ]
+      }
+    },
+    {
+      "name": "流浪商人提供绿宝石交易",
+      "pass": true,
+      "extra": [
+        {
+          "give": {
+            "id": 200,
+            "count": 3
+          },
+          "get": {
+            "id": 191,
+            "count": 1
+          },
+          "name": "绿宝石换金苹果"
+        },
+        {
+          "give": {
+            "id": 200,
+            "count": 2
+          },
+          "get": {
+            "id": 152,
+            "count": 8
+          },
+          "name": "绿宝石换箭"
+        },
+        {
+          "give": {
+            "id": 200,
+            "count": 5
+          },
+          "get": {
+            "id": 105,
+            "count": 1
+          },
+          "name": "绿宝石换钻石"
+        }
+      ]
+    },
+    {
+      "name": "发起村庄袭击",
+      "pass": true,
+      "extra": {
+        "px": 58,
+        "pz": 88,
+        "gy": 51,
+        "started": true,
+        "status": {
+          "active": true,
+          "wave": 1,
+          "maxWave": 3,
+          "alive": 2
+        }
+      }
+    },
+    {
+      "name": "袭击第一波刷出敌人",
+      "pass": true,
+      "extra": {
+        "active": true,
+        "wave": 1,
+        "maxWave": 3,
+        "alive": 2
+      }
+    },
+    {
+      "name": "击退三波袭击并领取奖励",
+      "pass": true,
+      "extra": {
+        "raid": null,
+        "xp": [
+          {
+            "xp": 372,
+            "level": 18
+          },
+          {
+            "xp": 432,
+            "level": 21
+          }
+        ]
+      }
+    },
+    {
+      "name": "生成掠夺者前哨站",
+      "pass": true,
+      "extra": {
+        "info": {
+          "x": 73.5,
+          "y": 61.001,
+          "z": 93.5,
+          "baseY": 60,
+          "chest": {
+            "x": 73,
+            "y": 61,
+            "z": 93
+          }
+        },
+        "count": 2
+      }
+    },
+    {
+      "name": "前哨站宝箱存在",
+      "pass": true,
+      "extra": 27
+    },
+    {
+      "name": "生成掠夺者队长",
+      "pass": true,
+      "extra": {
+        "px": 73,
+        "pz": 102,
+        "gy": 50,
+        "capt": 35,
+        "village": null
+      }
+    },
+    {
+      "name": "击杀队长获得不祥之兆",
+      "pass": true,
+      "extra": 29.7
+    },
+    {
+      "name": "不祥之兆触发村庄袭击",
+      "pass": true,
+      "extra": {
+        "active": true,
+        "wave": 1,
+        "maxWave": 3,
+        "alive": 2
+      }
+    },
+    {
+      "name": "准备弓附魔目标",
+      "pass": true,
+      "extra": {
+        "px": 75,
+        "pz": 104,
+        "gy": 50,
+        "cow": 40
+      }
+    },
+    {
+      "name": "力量/火焰弓造成伤害",
+      "pass": true,
+      "extra": {
+        "arrow": {
+          "ok": true,
+          "dmg": 15,
+          "flame": true,
+          "knockback": 0
+        },
+        "before": {
+          "id": 40,
+          "kind": "cow",
+          "x": 75.5,
+          "y": 51,
+          "z": 100,
+          "health": 10,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 3.59
+        }
+      }
+    },
+    {
+      "name": "准备指南针",
+      "pass": true,
+      "extra": {
+        "px": 75,
+        "pz": 106,
+        "gy": 50
+      }
+    },
+    {
+      "name": "指南针显示方向与距离",
+      "pass": true,
+      "extra": "指南针 · 西北 124m"
+    },
+    {
+      "name": "时钟显示时间",
+      "pass": true,
+      "extra": "时钟 · 09:36 白天"
+    },
+    {
+      "name": "生成雪屋",
+      "pass": true,
+      "extra": {
+        "info": {
+          "x": 90.5,
+          "y": 60.001,
+          "z": 111.5,
+          "baseY": 59,
+          "chest": {
+            "x": 90,
+            "y": 60,
+            "z": 111
+          }
+        },
+        "count": 2
+      }
+    },
+    {
+      "name": "雪屋宝箱存在",
+      "pass": true,
+      "extra": 27
+    },
+    {
+      "name": "准备烟花火箭",
+      "pass": true,
+      "extra": {
+        "px": 90,
+        "pz": 120,
+        "gy": 74,
+        "before": 4,
+        "after": 3,
+        "b0": 0,
+        "b1": 1,
+        "launched": true,
+        "fx": [
+          {
+            "x": 90.5,
+            "y": 88.81,
+            "z": 117.84,
+            "life": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "烟花火箭升空并爆炸",
+      "pass": true,
+      "extra": {
+        "px": 90,
+        "pz": 120,
+        "gy": 74,
+        "before": 4,
+        "after": 3,
+        "b0": 0,
+        "b1": 1,
+        "launched": true,
+        "fx": [
+          {
+            "x": 90.5,
+            "y": 88.81,
+            "z": 117.84,
+            "life": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "name": "准备精准采集",
+      "pass": true,
+      "extra": {
+        "px": 90,
+        "pz": 122,
+        "gy": 45,
+        "before": 0
+      }
+    },
+    {
+      "name": "精准采集掉落钻石矿方块",
+      "pass": true,
+      "extra": {
+        "before": 0,
+        "after": 1,
+        "block": 0,
+        "drop": 19,
+        "dropCount": 1
+      }
+    },
+    {
+      "name": "经验修补恢复耐久",
+      "pass": true,
+      "extra": {
+        "dur": 21,
+        "max": 251
+      }
+    },
+    {
+      "name": "装备水下附魔",
+      "pass": true,
+      "extra": {
+        "respiration": 3,
+        "depthStrider": 3,
+        "air": 300,
+        "underwater": true
+      }
+    },
+    {
+      "name": "水下呼吸减缓氧气消耗",
+      "pass": true,
+      "extra": {
+        "respiration": 3,
+        "depthStrider": 3,
+        "air": 295.9,
+        "underwater": true
+      }
+    },
+    {
+      "name": "不死图腾免于死亡",
+      "pass": true,
+      "extra": {
+        "px": 90,
+        "pz": 124,
+        "gy": 50,
+        "before": 1,
+        "after": 0,
+        "health": 10,
+        "dead": false,
+        "vindicator": 44
+      }
+    },
+    {
+      "name": "生成卫道士",
+      "pass": true,
+      "extra": 44
+    },
+    {
+      "name": "生成唤魔者",
+      "pass": true,
+      "extra": 45
+    },
+    {
+      "name": "唤魔者施放尖牙并伤害玩家",
+      "pass": true,
+      "extra": {
+        "before": 20,
+        "after": 17.6,
+        "fangs": true
+      }
+    },
+    {
+      "name": "唤魔者掉落不死图腾",
+      "pass": true,
+      "extra": [
+        {
+          "id": 189,
+          "count": 2
+        },
+        {
+          "id": 102,
+          "count": 1
+        },
+        {
+          "id": 177,
+          "count": 2
+        },
+        {
+          "id": 194,
+          "count": 1
+        },
+        {
+          "id": 196,
+          "count": 1
+        },
+        {
+          "id": 198,
+          "count": 1
+        },
+        {
+          "id": 152,
+          "count": 3
+        },
+        {
+          "id": 152,
+          "count": 2
+        },
+        {
+          "id": 152,
+          "count": 2
+        },
+        {
+          "id": 200,
+          "count": 1
+        },
+        {
+          "id": 124,
+          "count": 2
+        },
+        {
+          "id": 200,
+          "count": 1
+        },
+        {
+          "id": 152,
+          "count": 1
+        },
+        {
+          "id": 152,
+          "count": 1
+        },
+        {
+          "id": 200,
+          "count": 1
+        },
+        {
+          "id": 152,
+          "count": 1
+        },
+        {
+          "id": 200,
+          "count": 1
+        },
+        {
+          "id": 139,
+          "count": 2
+        },
+        {
+          "id": 141,
+          "count": 2
+        },
+        {
+          "id": 204,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "name": "准备唤魔者召唤恼鬼",
+      "pass": true,
+      "extra": 47
+    },
+    {
+      "name": "唤魔者召唤恼鬼",
+      "pass": true,
+      "extra": [
+        {
+          "id": 48,
+          "kind": "vex",
+          "x": 93.24,
+          "y": 53.38,
+          "z": 125.31,
+          "health": 14,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 6.21
+        },
+        {
+          "id": 49,
+          "kind": "vex",
+          "x": 95.61,
+          "y": 53.38,
+          "z": 125.29,
+          "health": 14,
+          "baby": false,
+          "scale": 1,
+          "grow": 0,
+          "yaw": 5.57
+        }
+      ]
+    },
+    {
+      "name": "生成林地府邸",
+      "pass": true,
+      "extra": {
+        "info": {
+          "x": 111.5,
+          "y": 46.001,
+          "z": 129.5,
+          "baseY": 45,
+          "chest": {
+            "x": 106,
+            "y": 47,
+            "z": 130
+          }
+        },
+        "count": 1
+      }
+    },
+    {
+      "name": "府邸宝箱存在",
+      "pass": true,
+      "extra": 27
+    },
+    {
+      "name": "装备荆棘胸甲并生成僵尸",
+      "pass": true,
+      "extra": {
+        "px": 111,
+        "pz": 129,
+        "gy": 54,
+        "zombie": 53
+      }
+    },
+    {
+      "name": "荆棘反伤攻击者",
+      "pass": true,
+      "extra": {
+        "before": 20,
+        "after": 16
+      }
+    },
+    {
+      "name": "玩家受到本次伤害",
+      "pass": true,
+      "extra": 18.8
+    },
+    {
+      "name": "准备自然结构发现",
+      "pass": true,
+      "extra": {
+        "px": 111,
+        "pz": 131,
+        "gy": 54,
+        "ig": 2,
+        "op": 2,
+        "ma": 1
+      }
+    },
+    {
+      "name": "自动发现雪屋",
+      "pass": true,
+      "extra": {
+        "before": 2,
+        "after": 3
+      }
+    },
+    {
+      "name": "自动发现林地府邸",
+      "pass": true,
+      "extra": {
+        "before": 1,
+        "after": 2
+      }
+    },
+    {
+      "name": "自动发现掠夺者前哨站",
+      "pass": true,
+      "extra": {
+        "before": 2,
+        "after": 3
+      }
+    },
+    {
+      "name": "天气切换为雨天",
+      "pass": true,
+      "extra": {
+        "state": "rain",
+        "intensity": 0.91
+      }
+    },
+    {
+      "name": "天气切换为雪天",
+      "pass": true,
+      "extra": {
+        "state": "snow",
+        "intensity": 0.78
+      }
+    },
+    {
+      "name": "天气恢复晴朗",
+      "pass": true,
+      "extra": {
+        "state": "clear",
+        "intensity": 0.05
+      }
+    },
+    {
+      "name": "坠落造成伤害",
+      "pass": true,
+      "extra": 14
+    },
+    {
+      "name": "生命归零进入死亡界面",
+      "pass": true,
+      "extra": {
+        "state": "dead",
+        "ui": {
+          "start": false,
+          "pause": false,
+          "hud": false,
+          "inventory": false,
+          "death": true,
+          "fatal": false
+        }
+      }
+    },
+    {
+      "name": "点击重生回到游戏",
+      "pass": true,
+      "extra": {
+        "state": "playing",
+        "health": 20
+      }
+    },
+    {
+      "name": "重生界面关闭",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "生存存档写入",
+      "pass": true,
+      "extra": {
+        "v": 2,
+        "mode": "survival",
+        "inv": 36,
+        "health": 20,
+        "hunger": 19.999200000000002,
+        "furnaces": 1,
+        "chests": 7,
+        "armor": 4,
+        "spawn": {
+          "x": 1.5,
+          "y": 48.001,
+          "z": 8.5
+        }
+      }
+    },
+    {
+      "name": "熔炉状态写入存档",
+      "pass": true,
+      "extra": {
+        "pre": 1,
+        "saved": 1
+      }
+    },
+    {
+      "name": "箱子内容写入存档",
+      "pass": true,
+      "extra": 7
+    },
+    {
+      "name": "盔甲装备写入存档",
+      "pass": true,
+      "extra": 4
+    },
+    {
+      "name": "床重生点写入存档",
+      "pass": true,
+      "extra": {
+        "x": 1.5,
+        "y": 48.001,
+        "z": 8.5
+      }
+    },
+    {
+      "name": "有存档时继续游戏可用",
+      "pass": true,
+      "extra": null
+    },
+    {
+      "name": "读档进入生存模式",
+      "pass": true,
+      "extra": "survival"
+    },
+    {
+      "name": "读档恢复背包物品",
+      "pass": true,
+      "extra": 120
+    },
+    {
+      "name": "读档恢复熔炉状态",
+      "pass": true,
+      "extra": 1
+    },
+    {
+      "name": "读档恢复盔甲装备",
+      "pass": true,
+      "extra": {
+        "points": 15,
+        "count": 4
+      }
+    },
+    {
+      "name": "读档恢复工具耐久",
+      "pass": true,
+      "extra": 24
+    },
+    {
+      "name": "读档恢复床重生点",
+      "pass": true,
+      "extra": {
+        "x": 1.5,
+        "y": 55,
+        "z": 8.5
+      }
+    },
+    {
+      "name": "读档恢复箱子内容",
+      "pass": true,
+      "extra": [
+        2,
+        110
+      ]
+    },
+    {
+      "name": "破坏箱子清除容器状态",
+      "pass": true,
+      "extra": {
+        "block": 0,
+        "state": null
+      }
+    },
+    {
+      "name": "读档恢复生命值",
+      "pass": true,
+      "extra": 20
+    },
+    {
+      "name": "运行全程无 JS 异常",
+      "pass": true,
+      "extra": []
+    }
+  ],
+  "exceptions": [],
+  "logs": [],
+  "screenshots": [
+    {
+      "file": "01-menu.png"
+    },
+    {
+      "file": "02-creative-menu-start.png"
+    },
+    {
+      "file": "03-creative-inventory.png"
+    },
+    {
+      "file": "04-survival-spawn.png"
+    },
+    {
+      "file": "05-survival-mining.png"
+    },
+    {
+      "file": "06-crafting.png"
+    },
+    {
+      "file": "09-mobs.png"
+    },
+    {
+      "file": "16-new-mobs.png"
+    },
+    {
+      "file": "17-explosion.png"
+    },
+    {
+      "file": "35-breeding.png"
+    },
+    {
+      "file": "37-villager-breeding.png"
+    },
+    {
+      "file": "10-lighting.png"
+    },
+    {
+      "file": "11-furnace.png"
+    },
+    {
+      "file": "12-crafting-table.png"
+    },
+    {
+      "file": "13-armor.png"
+    },
+    {
+      "file": "14-armor-hud.png"
+    },
+    {
+      "file": "15-chest.png"
+    },
+    {
+      "file": "18-farm.png"
+    },
+    {
+      "file": "19-bed.png"
+    },
+    {
+      "file": "20-house.png"
+    },
+    {
+      "file": "21-house-loot.png"
+    },
+    {
+      "file": "22-villager.png"
+    },
+    {
+      "file": "39-villager-profession.png"
+    },
+    {
+      "file": "23-village.png"
+    },
+    {
+      "file": "24-dungeon.png"
+    },
+    {
+      "file": "27-mineshaft.png"
+    },
+    {
+      "file": "25-tnt-armed.png"
+    },
+    {
+      "file": "25-tnt.png"
+    },
+    {
+      "file": "30-pressureplate.png"
+    },
+    {
+      "file": "26-door-fence.png"
+    },
+    {
+      "file": "31-redstone.png"
+    },
+    {
+      "file": "32-redstone-lamp.png"
+    },
+    {
+      "file": "38-repeater.png"
+    },
+    {
+      "file": "28-stairs.png"
+    },
+    {
+      "file": "29-hopper.png"
+    },
+    {
+      "file": "29-hopper.png"
+    },
+    {
+      "file": "36-hopper-ui.png"
+    },
+    {
+      "file": "40-minecart.png"
+    },
+    {
+      "file": "41-bow.png"
+    },
+    {
+      "file": "42-skeleton.png"
+    },
+    {
+      "file": "43-powered-rail.png"
+    },
+    {
+      "file": "44-enchant.png"
+    },
+    {
+      "file": "45-fishing.png"
+    },
+    {
+      "file": "46-anvil.png"
+    },
+    {
+      "file": "47-chicken.png"
+    },
+    {
+      "file": "48-egg.png"
+    },
+    {
+      "file": "49-nether.png"
+    },
+    {
+      "file": "54-fortress.png"
+    },
+    {
+      "file": "50-xp-orb.png"
+    },
+    {
+      "file": "51-blaze.png"
+    },
+    {
+      "file": "52-potion.png"
+    },
+    {
+      "file": "53-bucket.png"
+    },
+    {
+      "file": "55-potion-buff.png"
+    },
+    {
+      "file": "56-anvil-merge.png"
+    },
+    {
+      "file": "57-enderman.png"
+    },
+    {
+      "file": "59-dragon.png"
+    },
+    {
+      "file": "61-elytra.png"
+    },
+    {
+      "file": "58-end.png"
+    },
+    {
+      "file": "62-end-city.png"
+    },
+    {
+      "file": "60-wolf.png"
+    },
+    {
+      "file": "63-shulker-box.png"
+    },
+    {
+      "file": "64-boat.png"
+    },
+    {
+      "file": "65-crossbow.png"
+    },
+    {
+      "file": "66-shield.png"
+    },
+    {
+      "file": "67-poison-potions.png"
+    },
+    {
+      "file": "68-enchant-effects.png"
+    },
+    {
+      "file": "69-slime-witch.png"
+    },
+    {
+      "file": "70-ghast.png"
+    },
+    {
+      "file": "71-golem.png"
+    },
+    {
+      "file": "72-golden-apple.png"
+    },
+    {
+      "file": "73-horse.png"
+    },
+    {
+      "file": "74-cat.png"
+    },
+    {
+      "file": "75-wither-skeleton.png"
+    },
+    {
+      "file": "76-wither.png"
+    },
+    {
+      "file": "77-bat-squid.png"
+    },
+    {
+      "file": "78-armor-stand.png"
+    },
+    {
+      "file": "79-thunder.png"
+    },
+    {
+      "file": "80-beacon.png"
+    },
+    {
+      "file": "81-brewing.png"
+    },
+    {
+      "file": "82-trident.png"
+    },
+    {
+      "file": "83-item-frame.png"
+    },
+    {
+      "file": "87-bookshelf-enchant.png"
+    },
+    {
+      "file": "88-desert-temple.png"
+    },
+    {
+      "file": "90-pillager.png"
+    },
+    {
+      "file": "91-trader.png"
+    },
+    {
+      "file": "92-raid.png"
+    },
+    {
+      "file": "93-outpost.png"
+    },
+    {
+      "file": "94-omen-raid.png"
+    },
+    {
+      "file": "95-bow-enchant.png"
+    },
+    {
+      "file": "96-compass.png"
+    },
+    {
+      "file": "96-clock.png"
+    },
+    {
+      "file": "97-igloo.png"
+    },
+    {
+      "file": "98-firework.png"
+    },
+    {
+      "file": "99-silk-mending.png"
+    },
+    {
+      "file": "100-water-enchant.png"
+    },
+    {
+      "file": "101-totem-vindicator.png"
+    },
+    {
+      "file": "102-evoker-fangs.png"
+    },
+    {
+      "file": "103-vex.png"
+    },
+    {
+      "file": "104-mansion.png"
+    },
+    {
+      "file": "105-thorns.png"
+    },
+    {
+      "file": "106-discovery.png"
+    },
+    {
+      "file": "33-weather-rain.png"
+    },
+    {
+      "file": "34-weather-snow.png"
+    },
+    {
+      "file": "07-death.png"
+    },
+    {
+      "file": "08-survival-loaded.png"
+    }
+  ],
+  "time": "2026-12-14T09:50:10.826Z"
+}

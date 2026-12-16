@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>pizza guide extra</title>
+<style>
+  html,body{margin:0;background:#1b1b1b;color:#eee;font:12px/1.5 monospace;}
+  #stage{position:relative;width:420px;height:900px;margin:0 auto;border:2px solid #0f0;overflow:hidden;}
+  iframe{width:420px;height:900px;border:0;display:block;}
+  #report{position:absolute;left:0;top:0;right:0;background:rgba(0,0,0,.9);padding:8px;white-space:pre-wrap;font-size:11px;max-height:900px;overflow:auto;z-index:9;color:#cfe;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="f" src="about:blank"></iframe>
+  <pre id="report">running…</pre>
+</div>
+<script>
+const f = document.getElementById('f');
+f.src = 'index.html?guide=1&t=' + Date.now();
+const rep = document.getElementById('report');
+const lines = [];
+function say(s){ lines.push(s); rep.textContent = lines.join('\n'); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function W(){ return f.contentWindow; }
+function D(){ return f.contentDocument; }
+function G(){ return W().__G; }
+function step(){ return W().__guideStep(); }
+async function until(fn, ms){
+  const t = Date.now();
+  while (Date.now() - t < (ms || 9000)) { if (fn()) return true; await sleep(120); }
+  return false;
+}
+function R(sel){
+  const el = D().querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+}
+function ov(a, b){ return a && b && a[0] < b[0]+b[2] && b[0] < a[0]+a[2] && a[1] < b[1]+b[3] && b[1] < a[1]+a[3]; }
+function clickSt(id){ const b = D().querySelector('.st[data-st="' + id + '"]'); if (b) b.click(); }
+function clickPop(s){ const b = D().querySelector('#popover ' + s); if (b) b.click(); }
+function layoutProblems(tag){
+  const g = R('#guide'), bad = [];
+  const tks = Array.from(D().querySelectorAll('.ticket')).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
+  if (g) {
+    tks.forEach((r, i) => { if (ov(g, r)) bad.push('压小票#' + i); });
+    if (ov(g, R('#stations'))) bad.push('压工位栏');
+    if (ov(g, R('#current'))) bad.push('压订单面板');
+    if (D().getElementById('popover').classList.contains('show') && ov(g, R('#popover'))) bad.push('压弹出层');
+    if (ov(g, R('#topbar'))) bad.push('压顶栏');
+    if (g[0] < 0 || g[1] < 0 || g[0]+g[2] > W().innerWidth+1 || g[1]+g[3] > W().innerHeight+1) bad.push('超出视口');
+  }
+  say('  [' + tag + '] vp=' + W().innerWidth + 'x' + W().innerHeight + ' step=' + step() + ' 气泡=' + (g ? g.join(',') : '隐藏') + ' 问题: ' + (bad.length ? bad.join('; ') : '无'));
+  return bad.length;
+}
+
+(async function run(){
+  try {
+    await new Promise(r => { if (f.contentDocument && f.contentDocument.readyState === 'complete' && f.contentWindow.__G) r(); else f.addEventListener('load', r, { once: true }); });
+    await until(() => D().getElementById('btnStart'));
+    D().getElementById('btnStart').click();
+    const gotTicket = await until(() => D().querySelector('.ticket'));
+    say('第一位客人小票出现=' + gotTicket);
+    D().querySelector('.ticket').click();
+    await until(() => step() === 'dough');
+    say('== 引导 UI 稳定性（稳定期 3 秒）==');
+    say('起始 step=' + step());
+    await sleep(1500);                        // 等步骤切换的那一次更新落定
+
+    // 1) DOM 变更计数 + 每帧 transform 变化
+    window.__mut = {};
+    const MO = W().MutationObserver;
+    const obs = new MO(function (list) {
+      list.forEach(function (m) {
+        const k = (m.target.id || m.target.className) + '.' + m.attributeName;
+        window.__mut[k] = (window.__mut[k] || 0) + 1;
+      });
+    });
+    obs.observe(D().getElementById('guide'), { attributes: true, attributeFilter: ['style', 'class'] });
+    obs.observe(D().getElementById('guideRing'), { attributes: true, attributeFilter: ['style', 'class'] });
+    let tfChanges = 0, frames = 0;
+    let lastG = D().getElementById('guide').style.transform;
+    let lastR = D().getElementById('guideRing').style.transform;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 3000) {
+      await new Promise(r => W().requestAnimationFrame(r));
+      frames++;
+      const g = D().getElementById('guide').style.transform;
+      const rr = D().getElementById('guideRing').style.transform;
+      if (g !== lastG) { tfChanges++; lastG = g; }
+      if (rr !== lastR) { tfChanges++; lastR = rr; }
+    }
+    obs.disconnect();
+    say('帧数=' + frames + ' transform 变化次数=' + tfChanges + '（应为 0）');
+    say('DOM 属性变更=' + JSON.stringify(window.__mut) + '（稳定后应为 0）');
+
+    // 2) 烤焦分支
+    say('== 烤焦分支 ==');
+    clickSt('dough'); await until(() => G().plate && G().plate.dough);
+    clickSt('sauce'); await until(() => G().plate && G().plate.sauce);
+    clickSt('toppings'); await until(() => D().getElementById('popover').classList.contains('show'));
+    const need = G().customers[0].ticket.toppings;
+    for (const tp of need) { clickPop('[data-top="' + tp + '"]'); await sleep(200); }
+    clickSt('oven'); await until(() => G().oven.length);
+    say('进炉后 step=' + step());
+    G().oven[0].t = 14;                       // doneness = 14/15 ≈ 0.93 > 0.9
+    const isBurnt = await until(() => step() === 'burnt', 5000);
+    say('强制烤焦后 step=' + step() + (isBurnt ? ' ✓' : ' ✗'));
+    say('提示="' + D().getElementById('guideBody').innerText + '"');
+    clickSt('oven'); await until(() => G().oven.length === 0);
+    await sleep(300);
+    say('点烤箱取出后 step=' + step() + ' oven=' + G().oven.length + ' shelf=' + G().shelf.length
+      + (step() === 'dough' ? ' ✓ 回到重做' : ' ✗'));
+
+    // 3) 成品和小票对不上 → 倒掉
+    say('== 错配成品分支 ==');
+    G().shelf.push({ toppings: ['香肠'], quality: 0.5 });
+    const isTrash = await until(() => step() === 'trash', 5000);
+    await sleep(450);                         // 等气泡文本随 UI tick 刷新
+    say('塞入错配披萨后 step=' + step() + (isTrash ? ' ✓' : ' ✗'));
+    say('提示="' + D().getElementById('guideBody').innerText + '"');
+    clickSt('trash'); await until(() => G().shelf.length === 0);
+    await sleep(300);
+    say('点倒掉后 step=' + step() + ' shelf=' + G().shelf.length + (step() === 'dough' ? ' ✓' : ' ✗'));
+
+    // 4) 中途改变窗口尺寸
+    say('== 中途 resize ==');
+    f.style.width = '1280px'; f.style.height = '720px';
+    await until(() => W().innerWidth > 1000, 4000);
+    await sleep(1200);
+    layoutProblems('切到宽屏');
+    f.style.width = '420px'; f.style.height = '900px';
+    await until(() => W().innerWidth < 500, 4000);
+    await sleep(1200);
+    layoutProblems('切回窄屏');
+
+    say('== DONE ==');
+  } catch (e) { say('ERROR: ' + (e && e.stack ? e.stack : e)); }
+})();
+</script>
+</body>
+</html>

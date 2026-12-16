@@ -1,0 +1,39 @@
+{% extends 'layout.html' %}
+{% set page_title = 'ポイント' %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-common.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-coins.css') }}">
+{% endblock %}
+{% block content %}
+<section class="account-main">
+  <div class="account-page-heading">
+    <p>ホーム / マイページ / ポイント</p>
+    <h1>ポイント</h1><a href="{{ url_for('index',view='mypage') }}">マイページへ戻る</a>
+  </div>
+
+  <h2>保有ポイント {{ balance }}pt</h2>
+
+  <section class="account-card">
+    <h2>ボーナス付与条件</h2>
+    <ul class="account-ledger">
+      {% for rule in rules %}<li>{{ rule.label }}：{{ rule.amount }}pt（{{ rule.note }}）</li>{% endfor %}
+    </ul>
+    <p>ボーナスは条件を満たすと自動で付与されます。受け取りの操作は必要ありません。</p>
+    <a class="account-button" href="{{ url_for('show_charge') }}">チャージ画面へ</a>
+  </section>
+
+  <section class="account-card">
+    <h2>獲得履歴</h2>
+    {% if ledger %}
+    <div class="coin-history-table">
+      <div class="coin-history-table-header"><span>日時</span><span>内容</span><span>増減</span><span>残高</span></div>
+      {% for row in ledger %}<article class="coin-history-row">
+        <time>{{ row.created_at }}</time>
+        <strong>{{ {'bonus':'ボーナス','bid':'入札','purchase':'落札売上','refund':'返還','charge':'チャージ'}[row.transaction_type] }}</strong>
+        <strong>{{ '%+d'|format(row.amount) }}pt</strong><span>{{ row.balance_after }}pt</span>
+      </article>{% endfor %}
+    </div>
+    {% else %}<p class="account-empty">まだ履歴はありません。</p>{% endif %}
+  </section>
+</section>
+{% endblock %}

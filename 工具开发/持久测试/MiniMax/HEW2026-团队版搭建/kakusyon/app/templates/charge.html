@@ -1,0 +1,25 @@
+{% extends 'layout.html' %}
+{% set page_title = 'チャージ' %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-common.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-coins.css') }}">
+{% endblock %}
+{% block content %}
+<section class="account-main">
+  <div class="account-page-heading">
+    <p>ホーム / マイページ / ポイント / チャージ</p>
+    <h1>チャージ</h1><a href="{{ url_for('index',view='mypage') }}">マイページへ戻る</a>
+  </div>
+
+  <section class="account-card">
+    <h2>このイベントではチャージ機能を提供していません</h2>
+    <p>ポイント加算は、登録ボーナス（1,000pt）、初出品ボーナス（300pt）、
+       正式保存ボーナス（1日1回100pt）でのみ行われます。</p>
+    <p>外部サービスへの決済・クレジットカードの入力・課金は行えません。
+       Ver0.5 では範囲外のため、遷移先としてこの画面を表示しています。</p>
+    <p class="trade-muted">現在の保有ポイント：{{ balance }}pt</p>
+    <a class="account-button-secondary" href="{{ url_for('show_payment') }}">支払い画面へ</a>
+    <a class="account-button-secondary" href="{{ url_for('show_bonus_points') }}">ボーナス条件・履歴へ</a>
+  </section>
+</section>
+{% endblock %}

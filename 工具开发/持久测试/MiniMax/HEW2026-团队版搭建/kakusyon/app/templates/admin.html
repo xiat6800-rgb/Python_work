@@ -1,0 +1,69 @@
+{% extends 'layout.html' %}
+{% set page_title = '管理' %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-common.css') }}">
+{% endblock %}
+{% block content %}
+<section class="account-main">
+  <div class="account-page-heading">
+    <p>ホーム / 管理</p>
+    <h1>管理</h1><a href="{{ url_for('index') }}">作品一覧へ戻る</a>
+  </div>
+
+  <section class="account-card">
+    <h2>開催中の出品</h2>
+    <p class="trade-muted">管理者は理由を指定して出品を取り消せます。取り消すと未返還のポイントを全額返還し、自動入札を停止します。</p>
+    {% if active %}
+    <ul class="account-ledger">
+      {% for item in active %}
+      <li>
+        <strong>{{ item.title }}</strong>（出品 {{ item.current_price }}pt）
+        <form method="post" action="{{ url_for('cancel_auction_as_admin', auction=item.id) }}">
+          <label>理由
+            <input type="text" name="reason" required maxlength="200" placeholder="取り消しの理由">
+          </label>
+          <button class="account-button-secondary" type="submit">出品を取り消す</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="trade-muted">開催中の出品はありません。</p>{% endif %}
+  </section>
+
+  <section class="account-card">
+    <h2>作品一覧</h2>
+    <p class="trade-muted">管理者は理由を指定して作品を非公開にできます。開催中の出品は取り消しと未返還分の返還も行います。</p>
+    {% if artworks %}
+    <ul class="account-ledger">
+      {% for item in artworks %}
+      <li>
+        <strong>{{ item.title }}</strong>
+        <span class="trade-muted">{{ item.status }}{% if item.hidden_at %}・非公開{% endif %}</span>
+        {% if item.hidden_at %}
+        <span class="trade-muted">非公開の理由：{{ item.hidden_reason }}</span>
+        <form method="post" action="{{ url_for('restore_artwork_visibility', artwork=item.id) }}">
+          <label>理由
+            <input type="text" name="reason" required maxlength="200" placeholder="公開復帰の理由">
+          </label>
+          <button class="account-button-secondary" type="submit">公開に戻す</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('hide_artwork', artwork=item.id) }}">
+          <label>理由
+            <input type="text" name="reason" required maxlength="200" placeholder="非公開化の理由">
+          </label>
+          <button class="account-button-secondary" type="submit">作品を非公開にする</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="trade-muted">作品はありません。</p>{% endif %}
+  </section>
+
+  <section class="account-card">
+    <h2>コメント監査</h2>
+    <p><a class="account-button-secondary" href="{{ url_for('show_comment_audit') }}">コメントの監査画面へ</a></p>
+  </section>
+</section>
+{% endblock %}

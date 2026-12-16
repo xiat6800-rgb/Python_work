@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>popover occlusion check</title>
+<style>
+  html,body{margin:0;background:#1b1b1b;color:#eee;font:12px/1.5 monospace;}
+  #stage{position:relative;width:420px;height:900px;margin:0 auto;border:2px solid #0f0;overflow:hidden;}
+  iframe{width:420px;height:900px;border:0;display:block;}
+  #report{position:absolute;left:0;top:0;right:0;background:rgba(0,0,0,.9);padding:8px;white-space:pre-wrap;font-size:11px;max-height:900px;overflow:auto;z-index:9;color:#cfe;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="f" src="about:blank"></iframe>
+  <pre id="report">running…</pre>
+</div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('w')) {
+  document.getElementById('stage').style.width = q.get('w') + 'px';
+  document.getElementById('stage').style.height = (q.get('h') || 900) + 'px';
+  document.getElementById('f').style.width = q.get('w') + 'px';
+  document.getElementById('f').style.height = (q.get('h') || 900) + 'px';
+}
+const f = document.getElementById('f');
+f.src = 'index.html?guide=0&t=' + Date.now();
+const rep = document.getElementById('report');
+const lines = [];
+function say(s){ lines.push(s); rep.textContent = lines.join('\n'); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function W(){ return f.contentWindow; }
+function D(){ return f.contentDocument; }
+function R(el){ if(!el) return null; const r = el.getBoundingClientRect(); return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]; }
+function ov(a,b){ return a && b && a[0] < b[0]+b[2] && b[0] < a[0]+a[2] && a[1] < b[1]+b[3] && b[1] < a[1]+a[3]; }
+// 弹出层区域里，被哪个元素盖住了（elementFromPoint 命中的是最上层）
+function coveredBy(pop){
+  const d = D();
+  const names = ['#current','#stations','#bottom','#guide','#guideRing','#toast','#tray','#topbar','.ticket'];
+  const hit = {};
+  for (let y = pop[1]; y < pop[1]+pop[3]; y += 6) {
+    for (let x = pop[0]; x < pop[0]+pop[2]; x += 8) {
+      const el = d.elementFromPoint(x, y);
+      if (!el) continue;
+      const key = el.id ? '#'+el.id : (el.className ? '.'+String(el.className).split(' ')[0] : el.tagName);
+      hit[key] = (hit[key]||0) + 1;
+    }
+  }
+  return hit;
+}
+function report(tag){
+  const d = D();
+  const pop = d.getElementById('popover');
+  if (!pop.classList.contains('show')) { say('  [' + tag + '] 弹出层未显示'); return; }
+  const pr = R(pop);
+  const cur = R(d.getElementById('current'));
+  const stn = R(d.getElementById('stations'));
+  const bot = R(d.getElementById('bottom'));
+  const hit = coveredBy(pr);
+  const tks = Array.from(d.querySelectorAll('.ticket')).map(e => R(e));
+  const tkHit = tks.filter(t => ov(pr, t)).length;
+  say('  [' + tag + '] popover=' + pr.join(',') + ' 高度=' + pr[3]);
+  say('     #current=' + (cur||[]).join(',') + ' #stations=' + (stn||[]).join(',') + ' #bottom=' + (bot||[]).join(','));
+  say('     与#current重叠=' + ov(pr,cur) + ' 与#stations重叠=' + ov(pr,stn) + ' 与#bottom重叠=' + ov(pr,bot) + ' 压住小票数=' + tkHit);
+  say('     弹出层区域实际命中元素: ' + JSON.stringify(hit));
+  // 可点性：所有 .pbtn 的命中中心必须落在弹出层自身
+  const btns = Array.from(d.querySelectorAll('#popover .pbtn'));
+  let dead = 0;
+  btns.forEach(b => {
+    const r = b.getBoundingClientRect();
+    const el = d.elementFromPoint(Math.round(r.x + r.width/2), Math.round(r.y + r.height/2));
+    if (!el || !b.contains(el)) dead++;
+  });
+  say('     弹出层按钮数=' + btns.length + ' 点不到/被遮=' + dead + (dead === 0 ? ' ✓' : ' ✗'));
+}
+(async function run(){
+  try {
+    await new Promise(r => f.addEventListener('load', r, { once: true }));
+    await sleep(600);
+    D().getElementById('btnStart').click();
+    await sleep(1500);
+    say('== ' + W().innerWidth + 'x' + W().innerHeight + ' 弹出层遮挡检查 ==');
+    // 先做面饼，才能进配料步骤
+    D().querySelector('.st[data-st="dough"]').click();
+    await sleep(1400);
+    D().querySelector('.st[data-st="sauce"]').click();
+    await sleep(1000);
+
+    D().querySelector('.st[data-st="toppings"]').click();
+    await sleep(400);
+    report('配料弹出层');
+    say('     按钮列表: ' + Array.from(D().querySelectorAll('#popover [data-top]')).map(b => b.dataset.top).join(','));
+    say('     弹出层内容: ' + D().getElementById('popover').innerText.replace(/\n/g,' | '));
+
+    D().querySelector('.st[data-st="fryer"]').click();
+    await sleep(400);
+    report('油炸弹出层');
+
+    D().querySelector('.st[data-st="drink"]').click();
+    await sleep(400);
+    report('饮料弹出层');
+
+    // 点击生效验证：配料台点「蘑菇」应真的放上配料
+    say('== 点击生效验证 ==');
+    D().querySelector('.st[data-st="toppings"]').click();
+    await sleep(400);
+    const btn = D().querySelector('#popover [data-top="蘑菇"]');
+    const br = btn.getBoundingClientRect();
+    say('蘑菇按钮矩形=' + [Math.round(br.x),Math.round(br.y),Math.round(br.width),Math.round(br.height)].join(','));
+    btn.click();
+    await sleep(400);
+    say('点「蘑菇」后 plate.tops=' + JSON.stringify(W().__G.plate.toppings)
+      + (W().__G.plate.toppings.indexOf('蘑菇') >= 0 ? ' ✓ 生效' : ' ✗ 没生效'));
+    say('小票勾选: ' + Array.from(D().querySelectorAll('.ticket .tk-dot')).map(x => x.dataset.tp + (x.classList.contains('on') ? '✓' : '·')).join(' '));
+
+    say('== DONE ==');
+  } catch (e) { say('ERROR: ' + (e && e.stack ? e.stack : e)); }
+})();
+</script>
+</body>
+</html>

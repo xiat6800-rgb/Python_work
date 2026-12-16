@@ -1,0 +1,29 @@
+{% extends "setup.html" %}
+{% block setup_fallback %}
+    <form action="/draw/canvas" method="get">
+        <div>
+            <!-- モード -->
+            <label><input type="radio" name="mode" value="simple" checked>通常モード</label>
+            <label><input type="radio" name="mode" value="pro">プロモード</label>
+        </div>
+        <div>
+            <!-- 描く時間 -->
+            <label><input type="radio" name="time" value="10">10秒</label>
+            <label><input type="radio" name="time" value="short" checked>30秒</label>
+            <label><input type="radio" name="time" value="mid">1分</label>
+            <label><input type="radio" name="time" value="300">5分</label>
+        </div>
+        <div>
+            <!-- テーマ -->
+            <label><input type="radio" name="theme" value="free" checked>free</label>
+            <label><input type="radio" name="theme" value="vehicle">乗り物</label>
+            <label><input type="radio" name="theme" value="animal">動物</label>
+            <label><input type="radio" name="theme" value="insect">昆虫</label>
+            <label><input type="radio" name="theme" value="plant">植物</label>
+            <label><input type="radio" name="theme" value="food">食べ物</label>
+            <label><input type="radio" name="theme" value="chara">キャラクター</label>
+            <label><input type="radio" name="theme" value="domae">堂前和希</label>
+        </div>
+        <input type="submit">
+    </form>
+{% endblock %}

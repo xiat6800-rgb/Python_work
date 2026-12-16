@@ -1,0 +1,106 @@
+{% extends 'layout.html' %}
+{% set page_title = '制作配信' %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-common.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/artwork-cards.css') }}">
+{% endblock %}
+{% block content %}
+<section class="account-main">
+  <div class="account-page-heading">
+    <p>ホーム / 制作配信</p>
+    <h1>制作配信</h1><a href="{{ url_for('index') }}">作品一覧へ戻る</a>
+  </div>
+
+  <section class="account-card">
+    <h2>{{ stream.title or '制作配信' }}</h2>
+    <p>作者 {{ stream.author_name }}</p>
+    <p>配信状態：
+      <strong id="stream-status" data-stream-status="{{ stream.status }}">
+        {% if stream.status == 'live' %}配信中
+        {% elif stream.status == 'paused' %}一時中断
+        {% elif stream.status == 'ended' %}終了
+        {% else %}配信準備中{% endif %}
+      </strong>
+    </p>
+    {% if stream.image_path %}
+    <div class="trade-card-image artwork-watermark"><img src="{{ url_for('get_drawing',filename=stream.image_path) }}" alt=""></div>
+    {% else %}
+    <p class="trade-muted">画像は正式保存後に表示されます。</p>
+    {% endif %}
+    {% if stream.status == 'ended' %}
+    <p class="trade-muted">終了した配信は再開できません。</p>
+    {% else %}
+    <p class="trade-muted">配信方式・共有範囲・切断検知の方法は技術選定中のため、
+      現在は配信の状態とコメントのみを公開しています。</p>
+    {% endif %}
+  </section>
+
+  {% if is_author %}
+  <section class="account-card">
+    <h2>配信の操作</h2>
+    <div class="account-ledger">
+      {% if stream.status == 'prepared' %}
+      <form method="post" action="{{ url_for('start_stream', stream=stream.id) }}">
+        <button class="account-button" type="submit">配信を開始する</button>
+      </form>
+      {% elif stream.status == 'live' %}
+      <form method="post" action="{{ url_for('pause_stream', stream=stream.id) }}">
+        <button class="account-button-secondary" type="submit">一時中断する</button>
+      </form>
+      {% endif %}
+      {% if stream.status == 'paused' and can_resume %}
+      <form method="post" action="{{ url_for('resume_stream', stream=stream.id) }}">
+        <button class="account-button" type="submit">配信を再開する</button>
+      </form>
+      {% endif %}
+      {% if stream.status != 'ended' %}
+      <form method="post" action="{{ url_for('end_stream', stream=stream.id) }}">
+        <button class="account-button-secondary" type="submit">配信を終了する</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="account-card">
+    <h2>コメント</h2>
+    {% if comments %}
+    <ul class="account-ledger" id="stream-comments">
+      {% for comment in comments %}
+      <li id="comment-{{ comment.id }}">
+        <strong>{{ comment.user_name }}</strong>
+        <time>{{ comment.created_at }}</time>
+        <p>{{ comment.body }}</p>
+        {% if session.get('user_id') == comment.user_id %}
+        <form method="post" action="{{ url_for('delete_own_comment', comment=comment.id) }}">
+          <button class="account-button-secondary" type="submit">削除</button>
+        </form>
+        {% endif %}
+        {% if is_author or is_admin %}
+        <form method="post" action="{{ url_for('hide_comment', comment=comment.id) }}">
+          <input type="hidden" name="reason" value="配信者・管理者による非表示">
+          <button class="account-button-secondary" type="submit">非表示</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="trade-muted">まだコメントはありません。</p>{% endif %}
+
+    {% if session.get('user_id') %}
+      {% if stream.status == 'live' %}
+      <form method="post" action="{{ url_for('post_comment', stream=stream.id) }}">
+        <label>コメント
+          <textarea name="body" maxlength="200" rows="3" required></textarea>
+        </label>
+        <button class="account-button" type="submit">投稿する</button>
+      </form>
+      {% else %}
+      <p class="trade-muted">配信中のみコメントを投稿できます。</p>
+      {% endif %}
+    {% else %}
+    <p class="trade-muted"><a href="{{ url_for('login_page') }}">ログイン</a>するとコメントを投稿できます。</p>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

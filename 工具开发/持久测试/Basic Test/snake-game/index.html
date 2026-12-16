@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#f4f6fb" />
+  <meta name="description" content="一个零依赖、可直接在浏览器运行的贪吃蛇小游戏" />
+  <title>贪吃蛇 · Snake Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🐍</span>
+        <div class="brand-text">
+          <h1 class="brand-title">贪吃蛇</h1>
+          <p class="brand-subtitle">经典重现 · 轻量好玩</p>
+        </div>
+      </div>
+    </header>
+
+    <section class="scoreboard" aria-label="分数面板">
+      <div class="score-card">
+        <span class="score-label">当前分数</span>
+        <strong class="score-value" id="score">0</strong>
+      </div>
+      <div class="score-card score-card--best">
+        <span class="score-label">最高分</span>
+        <strong class="score-value" id="best-score">0</strong>
+      </div>
+      <div class="score-card">
+        <span class="score-label">速度等级</span>
+        <strong class="score-value" id="speed-level">1</strong>
+      </div>
+    </section>
+
+    <section class="game-card">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="game-canvas" width="480" height="480" aria-label="贪吃蛇游戏区域"></canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-content">
+            <h2 id="overlay-title">准备好了吗？</h2>
+            <p id="overlay-desc">使用方向键或 WASD 控制移动，空格键暂停</p>
+            <button class="btn btn--primary" id="overlay-button" type="button">开始游戏</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="controls-buttons">
+          <button class="btn btn--primary" id="toggle-button" type="button">开始游戏</button>
+          <button class="btn btn--secondary" id="restart-button" type="button">重新开始</button>
+        </div>
+        <p class="hint" id="status-hint">方向键 / WASD 移动 · 空格暂停 · 移动端可滑动或使用方向键</p>
+      </div>
+
+      <div class="dpad" aria-label="移动端方向控制">
+        <button class="dpad-btn dpad-btn--up" data-direction="up" type="button" aria-label="向上">▲</button>
+        <button class="dpad-btn dpad-btn--left" data-direction="left" type="button" aria-label="向左">◀</button>
+        <button class="dpad-btn dpad-btn--down" data-direction="down" type="button" aria-label="向下">▼</button>
+        <button class="dpad-btn dpad-btn--right" data-direction="right" type="button" aria-label="向右">▶</button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <p>吃食物得分 · 分数越高速度越快 · 撞墙或撞到自己即结束</p>
+    </footer>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>

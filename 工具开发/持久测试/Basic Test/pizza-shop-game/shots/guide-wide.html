@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>pizza guide wide</title>
+<style>
+  html,body{margin:0;background:#1b1b1b;color:#eee;font:12px/1.5 monospace;}
+  #stage{position:relative;width:1280px;height:720px;margin:0;border:2px solid #0f0;overflow:hidden;}
+  iframe{width:1280px;height:720px;border:0;display:block;}
+  #report{position:absolute;left:0;top:0;right:0;background:rgba(0,0,0,.88);padding:8px;white-space:pre-wrap;font-size:11px;max-height:720px;overflow:auto;z-index:9;color:#cfe;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <iframe id="f" src="about:blank"></iframe>
+  <pre id="report">running…</pre>
+</div>
+<script>
+const f = document.getElementById('f');
+f.src = 'index.html?guide=1&t=' + Date.now();
+const rep = document.getElementById('report');
+const lines = [];
+function say(s){ lines.push(s); rep.textContent = lines.join('\n'); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function W(){ return f.contentWindow; }
+function D(){ return f.contentDocument; }
+function step(){ return W().__guideStep(); }
+function R(sel){
+  const el = D().querySelector(sel);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)];
+}
+function ov(a, b){ return a && b && a[0] < b[0]+b[2] && b[0] < a[0]+a[2] && a[1] < b[1]+b[3] && b[1] < a[1]+a[3]; }
+function check(tag){
+  const g = R('#guide'), bad = [];
+  const tks = Array.from(D().querySelectorAll('.ticket')).map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]; });
+  if (g) {
+    tks.forEach((r, i) => { if (ov(g, r)) bad.push('压小票#' + i); });
+    if (ov(g, R('#stations'))) bad.push('压工位栏');
+    if (ov(g, R('#current'))) bad.push('压订单面板');
+    if (D().getElementById('popover').classList.contains('show') && ov(g, R('#popover'))) bad.push('压弹出层');
+    if (ov(g, R('#topbar'))) bad.push('压顶栏');
+    if (ov(g, R('#tray'))) bad.push('压托盘条');
+    if (g[0] < 0 || g[1] < 0 || g[0]+g[2] > W().innerWidth+1 || g[1]+g[3] > W().innerHeight+1) bad.push('超出视口');
+  }
+  say('  [' + tag + '] step=' + step() + ' 气泡=' + (g ? g.join(',') : '隐藏') + ' 高亮=' + (R('#guideRing') || '隐藏').toString() + ' 问题: ' + (bad.length ? bad.join('; ') : '无'));
+  return bad.length;
+}
+function clickSt(id){ const b = D().querySelector('.st[data-st="' + id + '"]'); if (b) b.click(); }
+function clickPop(s){ const b = D().querySelector('#popover ' + s); if (b) b.click(); }
+
+(async function run(){
+  try {
+    await new Promise(r => f.addEventListener('load', r, { once: true }));
+    await sleep(500);
+    const pr = R('#panelBox');
+    say('== 宽屏 ' + W().innerWidth + 'x' + W().innerHeight + ' ==');
+    say('开始面板矩形=' + pr.join(',') + (pr[0]+pr[2] > W().innerWidth+1 || pr[1]+pr[3] > W().innerHeight+1 ? ' ✗溢出' : ' OK'));
+    D().getElementById('btnStart').click();
+    await sleep(1600);
+    let problems = 0;
+    problems += check('小票步骤');
+    D().querySelector('.ticket').click(); await sleep(300);
+    problems += check('擀面步骤');
+    clickSt('dough'); await sleep(1300);
+    problems += check('酱料步骤');
+    clickSt('sauce'); await sleep(900);
+    clickSt('toppings'); await sleep(350);
+    problems += check('配料步骤（弹出层打开）');
+    const need = W().__G.customers[0].ticket.toppings;
+    for (const tp of need) { clickPop('[data-top="' + tp + '"]'); await sleep(220); }
+    clickSt('oven'); await sleep(400);
+    problems += check('进炉后');
+    // 等到可以出炉
+    for (let i = 0; i < 60; i++) {
+      await sleep(300);
+      const s = step();
+      if (s === 'take') { clickSt('oven'); await sleep(400); break; }
+      if (s === 'drink' || s === 'fry') { say('  （并行步骤 ' + s + '，本轮跳过）'); clickSt(s === 'drink' ? 'drink' : 'fryer'); await sleep(250); const t = W().__G.customers[0].ticket; clickPop(s === 'drink' ? '[data-drink="' + t.drink + '"]' : '[data-fry="' + t.extra + '"]'); await sleep(1100); }
+      if (s === 'frytake') { clickSt('fryer'); await sleep(300); }
+    }
+    problems += check('上餐前');
+    clickSt('serve'); await sleep(700);
+    say('上餐后 served=' + W().__G.served + ' guide.on=' + W().__guideOn());
+    say('布局问题总数=' + problems);
+    say('== DONE ==');
+  } catch (e) { say('ERROR: ' + (e && e.stack ? e.stack : e)); }
+})();
+</script>
+</body>
+</html>

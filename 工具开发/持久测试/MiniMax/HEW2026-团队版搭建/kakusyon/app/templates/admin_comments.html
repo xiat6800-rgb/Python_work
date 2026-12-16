@@ -1,0 +1,32 @@
+{% extends 'layout.html' %}
+{% set page_title = 'コメント監査' %}
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static',filename='zip-ui/stylecss/account-common.css') }}">
+{% endblock %}
+{% block content %}
+<section class="account-main">
+  <div class="account-page-heading">
+    <p>ホーム / 管理 / コメント監査</p>
+    <h1>コメント監査</h1><a href="{{ url_for('show_admin_dashboard') }}">管理画面へ戻る</a>
+  </div>
+
+  <section class="account-card">
+    <p class="trade-muted">削除・非表示の操作記録です。本文は保存期限（最初の操作から暦月1か月後）、
+      期限到達後は定期消去の実行前でも表示しません。監査記録には本文を複製していません。</p>
+    {% if audit %}
+    <div class="coin-history-table">
+      <div class="coin-history-table-header"><span>コメント</span><span>状態</span><span>本文</span><span>操作</span><span>日時</span></div>
+      {% for row in audit %}
+      <article class="coin-history-row">
+        <strong>#{{ row.comment_id }} {{ row.author_name }}</strong>
+        <span>{{ {'visible':'公開','hidden':'非表示','deleted':'削除'}[row.status] }}</span>
+        <span>{{ row.body or '（期限到達済みのため非表示）' }}</span>
+        <span>{{ {'delete':'本人削除','hide':'非表示'}.get(row.action, '-') }}{% if row.audit_reason %}（{{ row.audit_reason }}）{% endif %}</span>
+        <time>{{ row.audit_at or row.created_at }}</time>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="trade-muted">監査記録はありません。</p>{% endif %}
+  </section>
+</section>
+{% endblock %}

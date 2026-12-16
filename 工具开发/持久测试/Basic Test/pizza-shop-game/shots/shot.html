@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>pizza shot</title>
+<style>
+  html,body{margin:0;padding:0;background:#111;overflow:hidden;}
+  iframe{border:0;display:block;}
+</style>
+</head>
+<body>
+<script>
+  const q = new URLSearchParams(location.search);
+  const W = +(q.get('w') || 420), H = +(q.get('h') || 900);
+  const f = document.createElement('iframe');
+  f.width = W; f.height = H;
+  f.src = 'index.html?guide=0&t=' + Date.now();
+  document.body.appendChild(f);
+  f.addEventListener('load', async () => {
+    const w = f.contentWindow, d = f.contentDocument;
+    window.__errs = [];
+    w.addEventListener('error', function (ev) {
+      window.__errs.push((ev.message || '') + ' @' + (ev.filename || '') + ':' + (ev.lineno || ''));
+    });
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    await sleep(400);
+    const b = d.getElementById('btnStart');
+    if (b) b.click();
+    await sleep(900);
+    const G = w.__G;
+    if (G) {
+      G.wave = 1; G.pendingSpawn = []; G.waveBreak = 999;
+      for (let i = 0; i < 3; i++) { w.__spawn && w.__spawn(); }
+    }
+    await sleep(2500);
+    // 隐藏遮罩类元素，只保留场景 + HUD
+    ['overlay', 'banner', 'result'].forEach(id => { const el = d.getElementById(id); if (el) el.style.display = 'none'; });
+    // 诊断：小票锚点 vs 顾客屏幕位置
+    try {
+      const V = Object.getPrototypeOf(w.__camera.position).constructor;
+      const v = new V();
+      const rows = [];
+      w.__G.customers.forEach(c => {
+        const p = c.mesh.position;
+        v.set(p.x, p.y + 1.42 * 1.45, p.z).project(w.__camera);
+        const ax = Math.round((v.x * 0.5 + 0.5) * w.innerWidth);
+        const r = c.el ? c.el.getBoundingClientRect() : null;
+        rows.push(c.id + ' slot' + c.ticket.slot + ' worldX=' + p.x.toFixed(2) + ' anchor=' + ax
+          + ' rect=' + (r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',') : 'null')
+          + ' tf=' + (c.el ? c.el.style.transform : ''));
+      });
+      const diag = document.createElement('pre');
+      diag.id = 'diag';
+      diag.textContent = 'CAM=' + w.__camera.position.toArray().map(n => n.toFixed(2)).join(',')
+        + ' vp=' + w.innerWidth + 'x' + w.innerHeight + '\n' + rows.join('\n')
+        + '\nERRS=' + JSON.stringify(window.__errs || []);
+      document.body.appendChild(diag);
+    } catch (e) {
+      const diag = document.createElement('pre');
+      diag.id = 'diag';
+      diag.textContent = 'DIAG_ERR ' + e;
+      document.body.appendChild(diag);
+    }
+    document.title = 'ready';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "requests": [
+    {
+      "prompt": "Cel-shaded anime background art in the style of a late-1990s Japanese detective TV anime: the interior of a private home study-library belonging to a well-off Tokyo family, the private study of a brilliant young detective. Tall dark walnut bookshelves cover the far wall, packed tightly with hardbound novels, encyclopedias and reference volumes of varying heights and colors. A mahogany writing desk with a green banker's lamp, an open notebook and scattered papers stands in the center, a worn leather armchair and a patterned wool rug beside it. A dark cast-iron fireplace with a mantel clock, a floor globe, a violin case leaning in the corner, and framed architectural prints on the plaster walls. Warm late-afternoon light falls through a tall window with sheer curtains, faint dust motes in the air. Painterly background painting with clean linework, muted teal, deep brown and warm amber palette, wide interior composition. No people, no characters, no text, no lettering, no signage.",
+      "aspect_ratio": "16:9",
+      "area": "4K",
+      "n": 1,
+      "output_file": "kudo-residence-study"
+    }
+  ]
+}
